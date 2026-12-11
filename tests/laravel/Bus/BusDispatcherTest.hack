@@ -26,6 +26,9 @@ use type Illuminate\Queue\QueueRoutes;
  * (queue attributes read from the command's class hierarchy),
  * testDispatcherCanDispatchStandAloneHandler (map() of command classes to
  * handler classes: a Hack command is its own closure or a named job).
+ *
+ * testPipeThroughWrapsCommandsRunInProcess is a Hack addition for
+ * pipeThrough(), whose pipes are HackCompat\Bus\CommandPipe objects.
  */
 final class BusDispatcherTest extends TestCase {
     const string QUEUEABLE = 'BusDispatcherQueueable';
@@ -125,6 +128,27 @@ final class BusDispatcherTest extends TestCase {
         await $db->close();
     }
 
+    public async function testPipeThroughWrapsCommandsRunInProcess(
+    ): Awaitable<void> {
+        $dispatcher = new Dispatcher();
+        $log = new \HH\Lib\Ref(vec<string>[]);
+        $dispatcher->pipeThrough(vec[
+            new BusDispatcherTestPipe('outer', $log),
+            new BusDispatcherTestPipe('inner', $log),
+        ]);
+
+        $result = await $dispatcher->dispatchNow(async () ==> {
+            $log->value[] = 'command';
+            return 'handled';
+        });
+
+        self::assertSame('handled', $result);
+        self::assertSame(
+            vec['outer', 'inner', 'command', 'inner done', 'outer done'],
+            $log->value,
+        );
+    }
+
     public async function testOnConnectionOnJobWhenDispatching(
     ): Awaitable<void> {
         list($dispatcher, $queue, $db) = await $this->dispatcher();
@@ -194,6 +218,23 @@ final class BusDispatcherTest extends TestCase {
 
     private static function command(string $name): QueuedCommand {
         return new QueuedCommand(shape('name' => $name, 'payload' => ''));
+    }
+}
+
+final class BusDispatcherTestPipe implements \HackCompat\Bus\CommandPipe {
+    public function __construct(
+        private string $name,
+        private \HH\Lib\Ref<vec<string>> $log,
+    ) {}
+
+    public async function handle<T>(
+        (function(): Awaitable<T>) $command,
+        (function((function(): Awaitable<T>)): Awaitable<T>) $next,
+    ): Awaitable<T> {
+        $this->log->value[] = $this->name;
+        $result = await $next($command);
+        $this->log->value[] = $this->name.' done';
+        return $result;
     }
 }
 

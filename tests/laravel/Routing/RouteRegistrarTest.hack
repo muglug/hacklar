@@ -45,8 +45,8 @@ use type Illuminate\Routing\{Route, Router};
  *   testResourceWithMiddlewareAsStringable, testCanSetMiddlewareCanOnGroups,
  *   testCanSetMiddlewareCanWithModelsOnGroups,
  *   testCanSetMiddlewareCanNestedOnGroups.
- * - withTrashed() on routes and resources is covered with model bindings
- *   in RoutingRouteTest: testGetRouteWithTrashed, testResourceWithTrashed.
+ * - withTrashed() on routes is covered with model bindings in
+ *   RoutingRouteTest: testGetRouteWithTrashed.
  * - Backed enums as names and domains (both are strings):
  *   testCanSetRouteNameUsingStringBackedEnum,
  *   testCannotSetRouteNameUsingIntegerBackedEnum,
@@ -655,6 +655,44 @@ final class RouteRegistrarTest extends TestCase {
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             self::assertEquals(vec['1a2b3c'], Vec\keys($route->wheres));
         }
+    }
+
+    public function testResourceWithTrashed(): void {
+        $handler = self::respond('ok');
+        $this->router
+            ->pendingResource(
+                'users',
+                null,
+                shape('index' => $handler, 'destroy' => $handler),
+            )
+            ->only(vec['index', 'destroy'])
+            ->withTrashed(vec['index', 'destroy'])
+            ->register();
+
+        $routes = $this->router->getRoutes()->getRoutes();
+        self::assertCount(2, $routes);
+        foreach ($routes as $route)
+            self::assertTrue($route->allowsTrashedBindings());
+    }
+
+    // Hack addition: the default trashed actions and resource metadata.
+    public function testResourceTrashedDefaultsAndMetadata(): void {
+        $handler = self::respond('ok');
+        $this->router
+            ->pendingResource(
+                'users',
+                null,
+                shape('index' => $handler, 'show' => $handler),
+            )
+            ->only(vec['index', 'show'])
+            ->withTrashed()
+            ->metadata(dict['head' => dict['title' => 'Users']])
+            ->register();
+
+        $routes = $this->router->getRoutes()->getRoutes();
+        self::assertFalse($routes[0]->allowsTrashedBindings());
+        self::assertTrue($routes[1]->allowsTrashedBindings());
+        self::assertEquals('Users', $routes[1]->getMetadata('head.title'));
     }
 
     public function testSetFallbackRoute(): void {

@@ -145,6 +145,10 @@ final class File extends Facade {
         return static::getFacadeRoot()->glob($pattern, $flags);
     }
 
+    public static function guessExtension(string $path): ?string {
+        return static::getFacadeRoot()->guessExtension($path);
+    }
+
     public static function hasSameHash(
         string $firstFile,
         string $secondFile,

@@ -112,6 +112,22 @@ class PendingResourceRegistration {
         return $this;
     }
 
+    // Add metadata to the resource routes.
+    public function metadata(RouteMetadata $metadata): this {
+        $this->options['metadata'] = RouteGroup::mergeMetadata(
+            $this->options['metadata'] ?? dict[],
+            $metadata,
+        );
+        return $this;
+    }
+
+    // Allow soft deleted models to be bound by the given actions; by
+    // default show, edit and update.
+    public function withTrashed(vec<string> $methods = vec[]): this {
+        $this->options['trashed'] = $methods;
+        return $this;
+    }
+
     public function shallow(bool $shallow = true): this {
         $this->options['shallow'] = $shallow;
         return $this;

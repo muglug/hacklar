@@ -35,6 +35,7 @@ final class MailChannel
         if (!($message is MailMessage))
             throw
                 new \RuntimeException('Notification is missing toMail method.');
+        await $this->readStorageAttachments($message);
         return await $this->mailer
             ->mailer($message->mailer)
             ->send(
@@ -45,6 +46,31 @@ final class MailChannel
                 ),
                 $this->messageBuilder($notifiable, $notification, $message),
             );
+    }
+
+    // Read the message's storage attachments into its raw attachments
+    // through the container's filesystem manager.
+    private async function readStorageAttachments(
+        MailMessage $message,
+    ): Awaitable<void> {
+        if (C\is_empty($message->diskAttachments)) return;
+        $storage = \Illuminate\Container\Container::getInstance()
+            ->get<\Illuminate\Filesystem\FilesystemManager>();
+        foreach ($message->diskAttachments as $attachment) {
+            $path = $attachment['path'];
+            $data = await $storage->disk($attachment['disk'])->get($path);
+            if ($data is null)
+                throw
+                    new \Illuminate\Contracts\Filesystem\FileNotFoundException(
+                        'File not found at path: '.$path,
+                    );
+            $message->attachData(
+                $data,
+                $attachment['name'],
+                $attachment['options'],
+            );
+        }
+        $message->diskAttachments = vec[];
     }
 
     // Get the mailer Closure for the message.

@@ -50,6 +50,12 @@ final class QueueManager
     private dict<string, \Hacklar\ImmediateQueue> $immediate = dict[];
     private keyset<string> $resolved = keyset[];
 
+    // Register a callback to add fields to each job payload; Laravel's
+    // static hook on the base queue.
+    public function createPayloadUsing(?CreatePayloadCallback $callback): void {
+        Queue::createPayloadUsing($callback);
+    }
+
     public function __construct(
         private string $defaultConnection = 'database',
         private string $defaultQueue = 'default',

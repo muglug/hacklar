@@ -15,6 +15,9 @@ use type Illuminate\Http\Request;
  * the Hack handler's default for a request without an Accept header is
  * JSON.
  *
+ * testThrottleAndDontRetry is a Hack addition for throttle(), dontRetry()
+ * and dontRetryWhen(), which forward to the handler.
+ *
  * Left out: the ModelNotFoundException half of testStopIgnoring. It
  * checks the list's contents; a ModelNotFoundException stays unreported
  * after it is removed, through RecordsNotFoundException, as in Laravel.
@@ -31,6 +34,31 @@ final class ExceptionsTest extends TestCase {
 
         self::assertInstanceOf(Exceptions::class, $exceptions);
         self::assertTrue($handler->shouldReport($http));
+    }
+
+    public function testThrottleAndDontRetry(): void {
+        $handler = new Handler();
+        $exceptions = new Exceptions($handler);
+        $runtime = new \RuntimeException('runtime');
+        $logic = new \LogicException('logic');
+
+        self::assertSame(
+            $exceptions,
+            $exceptions->throttle(
+                $e ==> $e is \LogicException
+                    ? \Illuminate\Support\Lottery::odds(0)
+                    : null,
+            ),
+        );
+        self::assertTrue($handler->shouldReport($runtime));
+        self::assertFalse($handler->shouldReport($logic));
+
+        self::assertFalse($handler->shouldStopRetries($runtime));
+        $exceptions->dontRetry(vec[\RuntimeException::class]);
+        self::assertTrue($handler->shouldStopRetries($runtime));
+        self::assertFalse($handler->shouldStopRetries($logic));
+        $exceptions->dontRetryWhen($e ==> $e->getMessage() === 'logic');
+        self::assertTrue($handler->shouldStopRetries($logic));
     }
 
     public async function testShouldRenderJsonWhen(): Awaitable<void> {

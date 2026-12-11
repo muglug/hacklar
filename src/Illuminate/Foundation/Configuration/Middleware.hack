@@ -30,9 +30,54 @@ final class Middleware {
         vec<(function(vec<RouteMiddleware>): vec<RouteMiddleware>)>,
     > $groupEdits = dict[];
 
+    // The rate limiter the api group throttles with, if any.
+    private ?string $apiLimiter = null;
+    private bool $throttleWithRedis = false;
+
     public function __construct(
         private vec<MiddlewareHandler> $defaults = vec[],
     ) {}
+
+    // Configure the api group to be throttled by the named rate limiter;
+    // the limiter and Redis are resolved when a request arrives.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function throttleApi(
+        string $limiter = 'api',
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        bool $redis = false,
+    ): this {
+        $this->apiLimiter = $limiter;
+        if ($redis) $this->throttleWithRedis();
+        return $this;
+    }
+
+    // Configure the throttling middleware to use Redis.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function throttleWithRedis(): this {
+        $this->throttleWithRedis = true;
+        return $this;
+    }
+
+    // The api group's throttle middleware, as Laravel's throttle:<limiter>.
+    private function apiThrottle(string $limiter): MiddlewareHandler {
+        $redis = $this->throttleWithRedis;
+        return (
+            \Illuminate\Http\Request $request,
+            \HackCompat\Handler $next,
+        ) ==> {
+            $limiters =
+                \Illuminate\Support\Facades\RateLimiter::getFacadeRoot();
+            $throttle = $redis
+                ? new \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis(
+                    $limiters,
+                    \Illuminate\Support\Facades\Redis::getFacadeRoot(),
+                )
+                : new \Illuminate\Routing\Middleware\ThrottleRequests(
+                    $limiters,
+                );
+            return $throttle->handle($request, $next, $limiter);
+        };
+    }
 
     public function prepend(MiddlewareList $middleware): this {
         $this->prepends = Vec\concat(self::wrap($middleware), $this->prepends);
@@ -142,6 +187,10 @@ final class Middleware {
 
     public function getMiddlewareGroups(): dict<string, vec<RouteMiddleware>> {
         $groups = $this->groups;
+        $limiter = $this->apiLimiter;
+        // Laravel's default api group, which a group() definition replaces.
+        if ($limiter is nonnull && !C\contains_key($groups, 'api'))
+            $groups['api'] = vec[$this->apiThrottle($limiter)];
         foreach ($this->groupEdits as $group => $edits) {
             $middleware = $groups[$group] ?? vec[];
             foreach ($edits as $edit)

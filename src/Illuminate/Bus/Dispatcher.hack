@@ -18,6 +18,9 @@ final class Dispatcher implements QueueingDispatcher {
 
     private \Illuminate\Queue\QueueRoutes $queueRoutes;
 
+    // The pipes commands run in process are sent through.
+    private vec<\HackCompat\Bus\CommandPipe> $pipes = vec[];
+
     public function __construct(
         private ?QueueResolver $queueResolver = null,
         ?\Illuminate\Queue\QueueRoutes $queueRoutes = null,
@@ -52,7 +55,20 @@ final class Dispatcher implements QueueingDispatcher {
     public function dispatchNow<T>(
         (function(): Awaitable<T>) $command,
     ): Awaitable<T> {
-        return $command();
+        $then = ((function(): Awaitable<T>) $command) ==> $command();
+        foreach (\HH\Lib\Vec\reverse($this->pipes) as $pipe) {
+            $next = $then;
+            $then = ((function(): Awaitable<T>) $command) ==>
+                $pipe->handle($command, $next);
+        }
+        return $then($command);
+    }
+
+    // Set the pipes commands run in process are sent through.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function pipeThrough(vec<\HackCompat\Bus\CommandPipe> $pipes): this {
+        $this->pipes = $pipes;
+        return $this;
     }
 
     public function dispatchToQueue(QueuedCommand $command): Awaitable<string> {

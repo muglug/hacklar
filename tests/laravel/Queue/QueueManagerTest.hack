@@ -24,6 +24,24 @@ use type Hacklar\Test\Laravel\TestCase;
  *   are typed strings with no payload hooks.
  */
 final class QueueManagerTest extends TestCase {
+    // Hack addition: createPayloadUsing() registers the base queue's hook.
+    public async function testCreatePayloadUsingAddsPayloadFields(
+    ): Awaitable<void> {
+        $manager = new QueueManager();
+        $seen = new \HH\Lib\Ref(vec<?string>[]);
+        $manager->createPayloadUsing(($_connection, $queue, $_payload) ==> {
+            $seen->value[] = $queue;
+            return dict['custom' => 'taylor'];
+        });
+        try {
+            await (new QueueManagerTestQueue())->push('job', 'data');
+        } finally {
+            $manager->createPayloadUsing(null);
+        }
+
+        self::assertSame(vec['default'], $seen->value);
+    }
+
     public async function testDefaultConnectionCanBeResolved(
     ): Awaitable<void> {
         $manager = new QueueManager('sync');
@@ -121,6 +139,53 @@ final class QueueManagerTest extends TestCase {
 
 enum QueueConnectionName: string as string {
     Sync = 'sync';
+}
+
+final class QueueManagerTestQueue extends \Illuminate\Queue\Queue {
+    public function outbox(): \Hacklar\QueueOutbox {
+        return (new \Illuminate\Queue\NullQueue())->outbox();
+    }
+
+    <<__Override>>
+    public function newJob(
+        \Hacklar\QueueJob $_reserved,
+        string $_name,
+        string $_queue,
+        string $_connection,
+        ?\Hacklar\QueuedCommand $_command,
+        ?\Hacklar\JobPolicy $_policy,
+    ): \Illuminate\Queue\Jobs\Job {
+        throw new \LogicException('The test queue holds no jobs');
+    }
+
+    public async function publish(
+        string $_id,
+        string $_name,
+        string $_payload,
+        int $_at,
+    ): Awaitable<void> {}
+
+    public async function claim(): Awaitable<?\Hacklar\QueueJob> {
+        return null;
+    }
+
+    public async function finish(
+        \Hacklar\QueueJob $_job,
+        ?int $_resumeAt,
+    ): Awaitable<void> {}
+
+    public async function status(): Awaitable<\Hacklar\QueueStatus> {
+        return
+            shape('ready' => 0, 'delayed' => 0, 'reserved' => 0, 'failed' => 0);
+    }
+
+    public async function failed(): Awaitable<vec<\HackCompat\RawRow>> {
+        return vec[];
+    }
+
+    public async function retry(string $_id): Awaitable<bool> {
+        return false;
+    }
 }
 
 <<__EntryPoint>>

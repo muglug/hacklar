@@ -469,6 +469,13 @@ final class FilesystemTest extends TestCase {
         );
     }
 
+    // Hack addition: guessExtension() reads the type's first extension.
+    public function testGuessExtensionFromMimeType(): void {
+        \file_put_contents($this->tempDir.'/foo', 'foo');
+        $files = new Filesystem();
+        self::assertSame('txt', $files->guessExtension($this->tempDir.'/foo'));
+    }
+
     public function testIsWritable(): void {
         \file_put_contents($this->tempDir.'/foo.txt', 'foo');
         $files = new Filesystem();

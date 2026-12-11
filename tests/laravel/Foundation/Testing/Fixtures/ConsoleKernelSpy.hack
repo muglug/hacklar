@@ -25,6 +25,13 @@ final class ConsoleKernelSpy implements \Illuminate\Contracts\Console\Kernel {
         return 0;
     }
 
+    public async function queue(
+        string $_command,
+        vec<string> $_parameters = vec[],
+    ): Awaitable<string> {
+        return '';
+    }
+
     public function all(): dict<string, string> {
         return dict[];
     }

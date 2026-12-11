@@ -157,6 +157,14 @@ final class Bus extends Facade {
         return static::getFacadeRoot()->findBatch($batchId);
     }
 
+    // BusFake::pipeThrough() has another signature, so this calls
+    // the service even while the facade is faked.
+    public static function pipeThrough(
+        vec<\HackCompat\Bus\CommandPipe> $pipes,
+    ): \Illuminate\Bus\Dispatcher {
+        return static::getFacadeRoot()->pipeThrough($pipes);
+    }
+
     public static function resolveConnectionFromQueueRoute(
         \Hacklar\QueuedCommand $queueable,
     ): ?string {

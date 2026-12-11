@@ -45,6 +45,20 @@ use type Hacklar\Test\Laravel\TestCase;
  *   lists): testAllPendingJobs, testAllDelayedJobs, testAllReservedJobs.
  */
 final class QueueDatabaseQueueIntegrationTest extends TestCase {
+    // Hack addition: the Queue contract's pushOn and laterOn open the
+    // connection's other queue.
+    public async function testPushOnAndLaterOnTargetTheGivenQueue(
+    ): Awaitable<void> {
+        list($queue, $_db, $_handled) = await self::queue();
+        await $queue->pushOn('reports', 'database.test', 'now');
+        await $queue->laterOn('reports', 60, 'database.test', 'later');
+
+        $reports = $queue->forRoute($queue->getConnectionName(), 'reports');
+        self::assertSame(1, await $reports->pendingSize());
+        self::assertSame(1, await $reports->delayedSize());
+        self::assertSame(0, await $queue->size());
+    }
+
     public async function testAvailableAndUnReservedJobsArePopped(
     ): Awaitable<void> {
         list($queue, $_db, $handled) = await self::queue();

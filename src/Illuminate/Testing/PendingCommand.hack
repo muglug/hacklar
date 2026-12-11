@@ -23,7 +23,7 @@ use type Illuminate\Testing\Console\{
  *   them. A command string with spaces is split into its tokens, as
  *   Laravel's Kernel::call() parses it, when no parameters are given.
  * - The Laravel Prompts expectations (expectsPromptsInfo and its
- *   siblings) and dd() are not ported. expectsTable() expects the plain
+ *   siblings) are not ported. dd() returns an Awaitable to await. expectsTable() expects the plain
  *   table Command::table() writes; table styles are not ported.
  */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's class can be extended. */
@@ -198,6 +198,21 @@ class PendingCommand {
         }
         $this->verifyExpectations($output);
         return $exitCode;
+    }
+
+    // Run the command without checking expectations, dump its exit code
+    // and output, and end the script. Awaited, as run() is.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function dd(): Awaitable<noreturn> {
+        $this->hasExecuted = true;
+        $output = $this->mockConsoleOutput();
+        $this->consoleOutput = $output;
+        list($command, $parameters) = $this->parseCommand();
+        $exitCode = await $this->app
+            ->get<Kernel>()
+            ->call($command, $parameters, $output);
+        \var_dump(dict['exitCode' => $exitCode, 'output' => $this->output()]);
+        exit(1);
     }
 
     // Whether run() has been called.

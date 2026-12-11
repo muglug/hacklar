@@ -444,6 +444,16 @@ class Filesystem {
         return \pathinfo($path, \PATHINFO_EXTENSION) as string;
     }
 
+    // Guess the file extension from the MIME type of a given file.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function guessExtension(string $path): ?string {
+        $type = $this->mimeType($path);
+        if ($type is null) return null;
+        return
+            \HackCompat\Mime\MimeTypes::getDefault()->getExtensions($type)[0] ??
+            null;
+    }
+
     // Get the file type of a given file.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function type(string $path): ?string {

@@ -1504,12 +1504,47 @@ class TestResponse {
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
     public function dumpHeaders(): this {
         \var_dump($this->baseResponse->headers);
         return $this;
     }
 
+    // Dump the headers from the response and end the script.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function ddHeaders(): noreturn {
+        $this->dumpHeaders();
+        exit(1);
+    }
+
+    // Dump the body of the response, decoded when it is JSON, and end the
+    // script.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function ddBody(?string $key = null): noreturn {
+        $content = $this->content();
+        $error = null;
+        \json_decode_with_error($content, inout $error);
+        if ($error is null) $this->ddJson($key);
+        \var_dump($content);
+        exit(1);
+    }
+
+    // Dump the JSON payload from the response and end the script.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function ddJson(?string $key = null): noreturn {
+        \var_dump($this->json($key));
+        exit(1);
+    }
+
+    // Dump the session from the response and end the script.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function ddSession(vec<string> $keys = vec[]): noreturn {
+        $this->dumpSession($keys);
+        exit(1);
+    }
+
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
     public function dumpSession(vec<string> $keys = vec[]): this {
         \var_dump(
             C\is_empty($keys)

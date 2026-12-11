@@ -16,11 +16,22 @@ use type Illuminate\Session\{
  * The middleware needs no application or encrypter; the stub's
  * runningUnitTests() override is not needed, as the Hack middleware has no
  * unit-test bypass, and the XSRF-TOKEN cookie it adds is not asserted.
+ * test_xsrf_cookie_and_serialization_flags is a Hack addition for
+ * shouldAddXsrfTokenCookie() and serialized().
  */
 final class PreventRequestForgeryTest extends TestCase {
     <<__Override>>
     protected function tearDown(): void {
         PreventRequestForgery::flushState();
+    }
+
+    public function test_xsrf_cookie_and_serialization_flags(): void {
+        $middleware = new PreventRequestForgery();
+        self::assertTrue($middleware->shouldAddXsrfTokenCookie());
+        self::assertFalse(PreventRequestForgery::serialized());
+
+        PreventRequestForgery::useOriginOnly();
+        self::assertFalse($middleware->shouldAddXsrfTokenCookie());
     }
 
     public async function test_same_origin_header_passes(): Awaitable<void> {

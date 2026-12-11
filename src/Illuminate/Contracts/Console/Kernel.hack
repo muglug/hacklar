@@ -17,6 +17,13 @@ interface Kernel {
         ?OutputStyle $outputBuffer = null,
     ): Awaitable<int>;
 
+    // Queue the given console command; resolves to the delivery ID.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function queue(
+        string $command,
+        vec<string> $parameters = vec[],
+    ): Awaitable<string>;
+
     public function all(): dict<string, string>;
 
     public function output(): string;

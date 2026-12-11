@@ -84,6 +84,35 @@ final class Exceptions {
         return $this;
     }
 
+    // Specify the callback that should be used to throttle reportable
+    // exceptions.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function throttle(
+        (function(\Throwable): ?\Illuminate\Support\Lottery) $throttleUsing,
+    ): this {
+        $this->handler->throttleUsing($throttleUsing);
+        return $this;
+    }
+
+    // Indicate that the given exception types should stop job retries.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function dontRetry(vec<classname<\Throwable>> $class): this {
+        $this->handler->dontRetry($class);
+        return $this;
+    }
+
+    // Register a callback to determine if an exception should stop job
+    // retries.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function dontRetryWhen(
+        (function(\Throwable): bool) $dontRetryWhen,
+    ): this {
+        $this->handler->dontRetryWhen($dontRetryWhen);
+        return $this;
+    }
+
     // Indicate that the given exception type should not be reported.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function dontReport(vec<classname<\Throwable>> $class): this {

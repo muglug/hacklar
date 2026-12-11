@@ -14,6 +14,10 @@ use type Illuminate\Http\{Request, Response};
  * boot the application and count its global middleware, and the enabled
  * case also sends a request through it to see the Accept header change.
  *
+ * The withSchedule, withBroadcasting, registered, booting and booted cases
+ * are Hack additions covering the builder methods Laravel exercises only
+ * through applications.
+ *
  * Left out: testBaseDirectoryWithComposer (the base path falls back to the
  * working directory; there is no Composer ClassLoader to locate).
  */
@@ -145,6 +149,71 @@ final class FoundationApplicationBuilderTest extends TestCase {
         $app->boot();
 
         self::assertCount(0, $app->getGlobalMiddleware());
+    }
+
+    public function testLifecycleCallbacksAreForwardedToTheApplication(): void {
+        $calls = new \HH\Lib\Ref(vec<string>[]);
+        $app = Application::configure()
+            ->registered($_ ==> {
+                $calls->value[] = 'registered';
+            })
+            ->booting($_ ==> {
+                $calls->value[] = 'booting';
+            })
+            ->booted($_ ==> {
+                $calls->value[] = 'booted';
+            })
+            ->create();
+        $app->registerConfiguredProviders();
+        $app->boot();
+
+        self::assertSame(vec['registered', 'booting', 'booted'], $calls->value);
+    }
+
+    public function testWithScheduleRunsOnceForTheResolvedSchedule(): void {
+        $seen = new \HH\Lib\Ref(vec<\Illuminate\Console\Scheduling\Schedule>[]);
+        $app = Application::configure()
+            ->withSchedule($schedule ==> {
+                $seen->value[] = $schedule;
+            })
+            ->create();
+        $app->instance<\Illuminate\Contracts\Cache\Factory>(
+            new \Illuminate\Cache\CacheManager($app),
+        );
+        $app->singleton<\Illuminate\Console\Scheduling\Schedule>(
+            $services ==>
+                new \Illuminate\Console\Scheduling\Schedule(null, $services),
+        );
+
+        $schedule = $app->get<\Illuminate\Console\Scheduling\Schedule>();
+        $app->get<\Illuminate\Console\Scheduling\Schedule>();
+
+        self::assertSame(vec[$schedule], $seen->value);
+    }
+
+    public function testWithBroadcastingRegistersRoutesAndChannelsWhenBooted(
+    ): void {
+        $registered =
+            new \HH\Lib\Ref(vec<\Illuminate\Broadcasting\BroadcastManager>[]);
+        $app = Application::configure()
+            ->withBroadcasting(
+                $manager ==> {
+                    $registered->value[] = $manager;
+                },
+                shape('middleware' => vec[]),
+            )
+            ->create();
+        $manager = new \Illuminate\Broadcasting\BroadcastManager($app);
+        $app->instance<\Illuminate\Broadcasting\BroadcastManager>($manager);
+        $app->boot();
+
+        self::assertSame(vec[$manager], $registered->value);
+        self::assertTrue(
+            C\any(
+                $app->routes(),
+                $route ==> $route->uri() === '/broadcasting/auth',
+            ),
+        );
     }
 
     private static function setGlobal(

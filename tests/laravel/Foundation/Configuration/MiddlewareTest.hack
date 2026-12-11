@@ -28,6 +28,9 @@ use type Illuminate\Http\{Request, Response};
  * hard-codes. The web() replacement is a list of (search, replacement)
  * pairs, as Hack dicts cannot key on closures.
  *
+ * testThrottleApi is a Hack addition for throttleApi(): Laravel only
+ * reads the api group's throttle:api string through the kernel.
+ *
  * Left out: testTrustProxies and testTrustHeaders (they read TrustProxies'
  * protected proxies()/headers() through reflection; TrustProxiesTest
  * covers the behaviour), the redirect-callback cases
@@ -285,6 +288,55 @@ final class MiddlewareTest extends TestCase {
         self::assertSame(
             vec[$after, $second],
             $middleware->getGlobalMiddleware(),
+        );
+    }
+
+    public async function testThrottleApi(): Awaitable<void> {
+        $middleware = new Middleware();
+        self::assertFalse(
+            C\contains_key($middleware->getMiddlewareGroups(), 'api'),
+        );
+
+        $after = self::named();
+        $middleware->throttleApi('api')->appendToGroup('api', $after);
+        $api = $middleware->getMiddlewareGroups()['api'] ?? vec[];
+        self::assertCount(2, $api);
+        self::assertSame($after, $api[1]);
+
+        $limiter = new \Illuminate\Cache\RateLimiter(
+            new \Illuminate\Cache\Repository(
+                new \Illuminate\Cache\ArrayStore(),
+            ),
+        );
+        $limiter->for(
+            'api',
+            (mixed ...$_) ==>
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(1),
+        );
+        \Illuminate\Support\Facades\RateLimiter::swap($limiter);
+        $throttle = $api[0];
+        invariant(!($throttle is \Hacklar\MiddlewareReference), 'an entry');
+        invariant(!($throttle is \Hacklar\TerminableMiddleware), 'a closure');
+        $next = async (Request $_) ==> new Response('ok', 200);
+        try {
+            $response = await $throttle(new Request('GET', '/'), $next);
+            self::assertSame(200, $response->status());
+            $thrown = null;
+            try {
+                await $throttle(new Request('GET', '/'), $next);
+            } catch (\Illuminate\Http\Exceptions\ThrottleRequestsException $e) {
+                $thrown = $e;
+            }
+            self::assertNotNull($thrown);
+        } finally {
+            \Illuminate\Support\Facades\RateLimiter::clearResolvedInstance();
+        }
+
+        $defined = new Middleware();
+        $defined->throttleApi()->group('api', vec[$after]);
+        self::assertSame(
+            vec[$after],
+            $defined->getMiddlewareGroups()['api'] ?? null,
         );
     }
 

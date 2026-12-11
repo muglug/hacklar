@@ -20,8 +20,9 @@ case type MailMessageAttachment = string | Attachable;
  *   HackCompat\Notifications\NotificationMail). markdown() names a view in
  *   the container's view factory instead, rendered with data(); template()
  *   and theme() are recorded and otherwise unused.
- * - Addresses are [address, name] tuples. Storage attachments are not
- *   supported. withSymfonyMessage() callbacks receive the HackCompat MIME
+ * - Addresses are [address, name] tuples. Storage attachments are read
+ *   through the container's filesystem manager when the mail channel
+ *   sends the message, as disk reads are asynchronous. withSymfonyMessage() callbacks receive the HackCompat MIME
  *   Email that stands in for Symfony's.
  * - render() is asynchronous.
  */
@@ -62,6 +63,14 @@ final class MailMessage extends SimpleMessage {
         'name' => string,
         'options' => AttachmentOptions,
     )> $rawAttachments = vec[];
+
+    // The storage attachments, read when the channel sends the message.
+    public vec<shape(
+        'disk' => ?string,
+        'path' => string,
+        'name' => string,
+        'options' => AttachmentOptions,
+    )> $diskAttachments = vec[];
 
     // The tags for the message.
     public vec<string> $tags = vec[];
@@ -193,6 +202,14 @@ final class MailMessage extends SimpleMessage {
                         'options' => shape('mime' => $mime),
                     );
                 },
+                ($disk, $path, $_) ==> {
+                    $this->attachFromStorageDisk(
+                        $disk,
+                        $path,
+                        $as,
+                        shape('mime' => $mime),
+                    );
+                },
             );
             return $this;
         }
@@ -217,6 +234,34 @@ final class MailMessage extends SimpleMessage {
 
     // Attach in-memory data as an attachment.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    // Attach a file to the message from the default storage disk.
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
+    public function attachFromStorage(
+        string $path,
+        ?string $name = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        AttachmentOptions $options = shape(),
+    ): this {
+        return $this->attachFromStorageDisk(null, $path, $name, $options);
+    }
+
+    // Attach a file to the message from storage.
+    public function attachFromStorageDisk(
+        ?string $disk,
+        string $path,
+        ?string $name = null,
+        AttachmentOptions $options = shape(),
+    ): this {
+        $this->diskAttachments[] = shape(
+            'disk' => $disk,
+            'path' => $path,
+            'name' => $name ?? \basename($path),
+            'options' => $options,
+        );
+        return $this;
+    }
+
+    /* HAKANA_IGNORE[UnusedReturnValue] Fluent Laravel API. */
     public function attachData(
         string $data,
         string $name,
