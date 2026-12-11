@@ -279,7 +279,7 @@ final class RouteListCommand extends \Illuminate\Console\Command {
         return $route;
     }
 
-    // Convert the given routes to JSON.
+    // Convert the given routes to JSON, escaped as Laravel's toJson() is.
     protected function asJson(vec<RouteListRow> $routes): string {
         return (string)\json_encode(
             Vec\map(
@@ -294,7 +294,6 @@ final class RouteListCommand extends \Illuminate\Console\Command {
                     'path' => $route['path'],
                 ],
             ),
-            \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE,
         );
     }
 

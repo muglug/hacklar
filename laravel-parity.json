@@ -2683,6 +2683,10 @@
       "hack": "src/Illuminate/Contracts/Support/Responsable.hack",
       "php": "src/Illuminate/Contracts/Support/Responsable.php"
     },
+    "Illuminate\\Contracts\\Debug\\ShouldntReport": {
+      "hack": "src/Illuminate/Contracts/Debug/ShouldntReport.hack",
+      "php": "src/Illuminate/Contracts/Debug/ShouldntReport.php"
+    },
     "Illuminate\\Http\\Resources\\Attributes\\Collects": {
       "hack": "src/Illuminate/Http/Resources/Attributes/Collects.hack",
       "php": "src/Illuminate/Http/Resources/Attributes/Collects.php"
@@ -5788,6 +5792,6 @@
     ]
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "9f140f6eca9033dae43e134e2d710fedf6df39962f19d59e5e670926e90a6f63",
+  "upstream_snapshot_sha256": "a5b380ec485309f83c20326ba417342e746984f055c354c0996ac4ea29345c8a",
   "baseline": "laravel-parity-baseline.json"
 }

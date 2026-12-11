@@ -202,6 +202,11 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RouteCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RouteRegistrarTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RoutingControllerAttributeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Testing/Console/RouteListCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/ExceptionHandlerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/RouteBindingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/ImplicitRouteBindingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/ImplicitBackedEnumRouteBindingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Log/LogLoggerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Log/LogManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Log/ContextTest.hack

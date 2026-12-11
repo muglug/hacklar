@@ -1279,6 +1279,10 @@
       "git_blob": "3043772fcfb2d2df59c7eecf1b71a3dce0982464",
       "sha256": "0c49206969b1fcb2f1a0b4342ce7d61fcd662a7ebf23dcdce836cd99feb24033"
     },
+    "src/Illuminate/Contracts/Debug/ShouldntReport.php": {
+      "git_blob": "dab84fc8c98d8c3c59e0427b44ed8a7c6a2bffae",
+      "sha256": "afcbaadf5adc2e3f2955b1bc44afa5974ac32c4ac401ba85faa78ba681cd6331"
+    },
     "src/Illuminate/Contracts/Encryption/DecryptException.php": {
       "git_blob": "7edebc9ca5bff93d05ea81c3acef66158b2b5f6f",
       "sha256": "593065d562b89e26df85c9835b06d5183028c016529f6d64f6b4f3b6cb6882a3"
@@ -58369,6 +58373,16 @@
         }
       },
       "mixins": []
+    },
+    "Illuminate\\Contracts\\Debug\\ShouldntReport": {
+      "kind": "interface",
+      "path": "src/Illuminate/Contracts/Debug/ShouldntReport.php",
+      "line": 5,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {}
     },
     "Illuminate\\Contracts\\Encryption\\DecryptException": {
       "kind": "class",

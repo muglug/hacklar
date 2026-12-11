@@ -14,13 +14,18 @@ final class RouteBinding {
     }
 
     // Laravel resolves the model through resolveRouteBinding(); here the
-    // model's RouteModelBinding resolves it.
+    // model's RouteModelBinding resolves it, through its soft-deletable
+    // resolver when the route allows trashed bindings.
     public static function forModel(
         RouteModelBinding $binding,
         ?(function(string): Awaitable<mixed>) $callback = null,
     ): RouteBinder {
-        return async (string $value, ?Route $_route): Awaitable<mixed> ==> {
-            $model = await $binding->resolve($value, null);
+        return async (string $value, ?Route $route): Awaitable<mixed> ==> {
+            if ($route?->allowsTrashedBindings() ?? false) {
+                $model = await $binding->resolveSoftDeletable($value, null);
+            } else {
+                $model = await $binding->resolve($value, null);
+            }
             if ($model is nonnull) return $model;
             if ($callback is nonnull) return await $callback($value);
             throw (new ModelNotFoundException())->setModel($binding->model());
