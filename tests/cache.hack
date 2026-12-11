@@ -65,7 +65,7 @@ async function cache_repository_helpers(
     $stale =
         await $cache->flexible('flex', tuple(60, 600), $load, null, $defer);
     $queued = $loads->value;
-    await $defer->run();
+    await $defer->invoke();
     await $cache->put('illuminate:cache:flexible:created:flex', \time() - 120);
     $inline = await $cache->flexible('flex', tuple(60, 600), $load);
     $refreshed = await $cache->get('flex');
@@ -608,7 +608,7 @@ async function deferred_callbacks_contract(): Awaitable<void> {
     $afterNamed = $ran->value;
     await $deferred->invoke();
     $deferred->push($record('late'));
-    await $deferred->run();
+    await $deferred->invoke();
     invariant(
         $counted === 4 &&
             $hasNamed &&
@@ -782,7 +782,7 @@ async function cache_test(): Awaitable<void> {
         await $flexible();
         await $flexible();
         invariant($loads->value === 1, 'Stale read defers refresh');
-        await $pending->run();
+        await $pending->invoke();
         invariant($loads->value === 2, 'Single refresh for duplicate reads');
         $lock =
             new \Illuminate\Cache\DatabaseLock($db, 'cache_locks', 'held', 15);

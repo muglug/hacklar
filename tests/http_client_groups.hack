@@ -58,7 +58,7 @@ async function http_client_groups_tests(): Awaitable<void> {
             $group->as('lost')->get('/lost');
             $group->as('httpError')
                 ->using($pending ==> {
-                    $pending->ensureSuccessful();
+                    $pending->throw();
                 })
                 ->get('/failed');
         },
@@ -268,7 +268,7 @@ async function http_client_groups_tests(): Awaitable<void> {
     $deferred = new DeferredCallbackCollection();
     $success->defer($deferred);
     invariant(!$success->finished(), 'Deferring does not start the batch');
-    await $deferred->run();
+    await $deferred->invoke();
     invariant(
         $success->finished() && C\last($events->value) === 'then success',
         'The deferred batch runs in its request lifecycle',

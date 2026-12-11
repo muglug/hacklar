@@ -39,7 +39,7 @@ async function tick_tests(): Awaitable<void> {
                         $context->work->get('last') is null,
                         'Tick context is fresh per invocation',
                     );
-                    $context->work->set('last', 'used');
+                    $context->work->add('last', 'used');
                     if ($context->shuttingDown) {
                         $state->drained = $state->mainFinished &&
                             C\count($state->started) ===

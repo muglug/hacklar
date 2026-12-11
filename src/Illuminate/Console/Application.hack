@@ -487,7 +487,7 @@ final class Application {
             );
             $unhandled = $failure;
         } finally {
-            await $io->deferred()->run();
+            await $io->deferred()->invoke();
             await $this->events
                 ->dispatch(new CommandFinished($name, $input, $io, $status));
         }

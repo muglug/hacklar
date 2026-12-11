@@ -273,7 +273,7 @@ final class Logger {
             'level' => (string)$level,
             'message' => $message,
             'context' => Dict\merge(
-                $this->scope?->fields() ?? dict[],
+                $this->scope?->all() ?? dict[],
                 $this->context,
                 $context,
             ),

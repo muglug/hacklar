@@ -126,9 +126,4 @@ trait ManagesEvents {
         }
     }
 
-    // Determine if a view event has listeners.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function hasViewListeners(string $event): bool {
-        return !C\is_empty($this->getViewListeners($event));
-    }
 }

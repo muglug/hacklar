@@ -219,7 +219,7 @@ async function http_client_cookies(): Awaitable<void> {
         Str\contains($retried->body(), 'retry=next'),
         'A cookie received on a failed attempt applies to its retry',
     );
-    $stream = await $pending->ensureSuccessful()->open('GET', '/stream');
+    $stream = await $pending->throw()->open('GET', '/stream');
     $body = $stream['body'];
     using ($body->closeWhenDisposed()) {
         $sent = await $body->readAllAsync();

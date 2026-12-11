@@ -155,7 +155,7 @@ final class Repository {
     private dict<string, vec<\Hacklar\ContextValue>> $stacks = dict[];
     private dict<string, vec<\Hacklar\ContextValue>> $hiddenStacks = dict[];
 
-    public function set(
+    private function set(
         string $key,
         \Hacklar\ContextValue $value,
         bool $hidden = false,
@@ -173,9 +173,6 @@ final class Repository {
     }
     public function get(string $key): \Hacklar\ContextValue {
         return $this->visible[$key] ?? null;
-    }
-    public function fields(): dict<string, \Hacklar\ContextValue> {
-        return $this->visible;
     }
     public function add(string $key, \Hacklar\ContextValue $value): this {
         unset($this->stacks[$key]);

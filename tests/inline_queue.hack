@@ -117,15 +117,15 @@ async function inline_queue_test(): Awaitable<void> {
             $captured->background($later, 'fake', $tx);
         });
         $captured->background($later, 'fake');
-        await $later->run();
+        await $later->invoke();
         invariant(
             $captured->recorded() === vec['fake', 'fake'] &&
                 $calls->value === vec['live-inside', 'live-commit'],
             'Selected events faked and deferred dispatch preserves duplicates',
         );
         $ctx = (new \Illuminate\Http\Request('GET', '/'))->context;
-        $ctx->set('tenant', 'team');
-        $ctx->set('internal', 42, true);
+        $ctx->add('tenant', 'team');
+        $ctx->addHidden('internal', 42);
         $count = new \HH\Lib\Ref(0);
         $read = async () ==> {
             $count->value++;
@@ -142,7 +142,7 @@ async function inline_queue_test(): Awaitable<void> {
         $queue->contextual('count', async ($incoming, $value) ==> {
             invariant(
                 $value === "\x00\xff" &&
-                    $incoming->fields() === dict['tenant' => 'team'] &&
+                    $incoming->all() === dict['tenant' => 'team'] &&
                     $incoming->getHidden('internal') === 42,
                 'Job restores context',
             );
@@ -153,7 +153,7 @@ async function inline_queue_test(): Awaitable<void> {
             'Contextual dispatch returns job ID',
         );
         $ctx->forget('tenant');
-        invariant($ctx->fields() === dict[], 'Remove context fields');
+        invariant($ctx->all() === dict[], 'Remove context fields');
         $phases = new \HH\Lib\Ref<vec<string>>(vec[]);
         $attempts = new \HH\Lib\Ref(0);
         $queue->observe($event ==> {

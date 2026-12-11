@@ -219,10 +219,6 @@ final class View extends Facade {
         return static::getFacadeRoot()->hasSection($name);
     }
 
-    public static function hasViewListeners(string $event): bool {
-        return static::getFacadeRoot()->hasViewListeners($event);
-    }
-
     public static function incrementLoopIndices(): void {
         static::getFacadeRoot()->incrementLoopIndices();
     }

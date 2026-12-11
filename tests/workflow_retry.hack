@@ -353,8 +353,8 @@ async function workflow_lifecycle_contract(
         },
     );
     $context = new \Illuminate\Log\Context\Repository();
-    $context->set('tenant', 'original');
-    $context->set('hidden', 7, true);
+    $context->add('tenant', 'original');
+    $context->addHidden('hidden', 7);
     $failed = await $queue->startWorkflow(
         'observable',
         "input\0bytes",
@@ -363,7 +363,7 @@ async function workflow_lifecycle_contract(
         false,
         $context,
     );
-    $context->set('tenant', 'changed');
+    $context->add('tenant', 'changed');
     await expect_job_failure<\DomainException>($queue);
     invariant(
         $history->value === vec[],
@@ -385,7 +385,7 @@ async function workflow_lifecycle_contract(
         'Retry the failed generation',
     );
     invariant(await $queue->workOne(), 'Retry commits completion');
-    $context->set('tenant', 'original');
+    $context->add('tenant', 'original');
     $cancelled = await $queue->startWorkflow(
         'observable',
         "input\0bytes",

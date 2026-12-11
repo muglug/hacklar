@@ -106,7 +106,7 @@ async function network_client_test(): Awaitable<void> {
     );
     $pending = (new \Illuminate\Http\Client\PendingRequest($client, $url))
         ->withToken('client-key')
-        ->ensureSuccessful();
+        ->throw();
     $reply = await $pending->open('GET', '/stream');
     invariant(
         $reply['status'] === 200 &&
