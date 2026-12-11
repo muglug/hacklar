@@ -47,7 +47,7 @@ final class SetCacheHeaders {
     public async function handle(
         Request $request,
         Handler $next,
-        SetCacheHeadersOptions $options = '',
+        SetCacheHeadersOptions $options = dict[],
     ): Awaitable<Response> {
         $response = await $next($request);
         if (

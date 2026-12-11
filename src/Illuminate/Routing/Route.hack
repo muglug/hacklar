@@ -388,8 +388,8 @@ final class Route {
     }
 
     <<__Override>>
-    public function where(ResourceConstraints $wheres): this {
-        $this->wheres = Dict\merge($this->wheres, $wheres);
+    public function where(ResourceConstraints $name): this {
+        $this->wheres = Dict\merge($this->wheres, $name);
         return $this;
     }
 
@@ -721,8 +721,8 @@ final class Route {
         return null;
     }
 
-    public function missing(MissingRouteModelHandler $handler): this {
-        $this->missing = $handler;
+    public function missing(MissingRouteModelHandler $missing): this {
+        $this->missing = $missing;
         return $this;
     }
 

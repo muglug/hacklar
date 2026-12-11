@@ -526,6 +526,34 @@ class DbtEnumCast extends \Illuminate\Database\Eloquent\Model<DbtEnumCastFields,
         return await $this->findStoredRow($updatedKeys);
     }
 
+    <<__Override>>
+    protected function stepStoredColumn<T as ?num>(
+        \HH\EnumClass\Label<DbtEnumCastFields, Hacklar\Column<T>> $column,
+        num $amount,
+        int $sign,
+        ?DbtEnumCastUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->increment($column, $amount, $extra)
+            : $query->decrement($column, $amount, $extra);
+    }
+
+    <<__Override>>
+    protected function stepStoredColumns(
+        vec<(\HH\MemberOf<DbtEnumCastFields, Hacklar\NamedColumn>, num)>
+            $columns,
+        int $sign,
+        ?DbtEnumCastUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->incrementEach($columns, $extra)
+            : $query->decrementEach($columns, $extra);
+    }
+
     protected async function performDeleteOnModel(): Awaitable<void> {
         await $this->newModelQuery()
             ->whereRaw($this->setKeysForSaveQuery())

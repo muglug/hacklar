@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Eloquent;
 
-use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
+use namespace HH\Lib\{C, Dict, Keyset, Regex, Str, Vec};
 use type Illuminate\Contracts\Support\Arrayable;
 use type Illuminate\Database\Eloquent\Attributes\Scope as LocalScope;
 
@@ -26,7 +26,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
         TModel,
         TRelations,
     >;
-    use \Illuminate\Database\Eloquent\Concerns\HasTimestamps;
+    use \Illuminate\Database\Eloquent\Concerns\HasTimestamps<TFields>;
     use \Illuminate\Database\Eloquent\Concerns\HidesAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasUniqueIds;
     use \Illuminate\Database\Eloquent\Concerns\PreventsCircularRecursion;
@@ -1060,110 +1060,173 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     public function increment<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
+        ?TUpdate $extra = null,
     ): Awaitable<?int> {
-        return $this->incrementOrDecrement($column, $amount);
+        return $this->incrementOrDecrement($column, $amount, $extra, 1);
     }
 
     public function decrement<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
+        ?TUpdate $extra = null,
     ): Awaitable<?int> {
-        return $this->incrementOrDecrement($column, -$amount);
+        return $this->incrementOrDecrement($column, $amount, $extra, -1);
     }
 
     public function incrementQuietly<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?TUpdate $extra = null,
     ): Awaitable<?int> {
-        return static::withoutEvents(() ==> $this->increment($column, $amount));
+        return static::withoutEvents(
+            () ==> $this->increment($column, $amount, $extra),
+        );
     }
 
     public function decrementQuietly<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?TUpdate $extra = null,
     ): Awaitable<?int> {
-        return static::withoutEvents(() ==> $this->decrement($column, $amount));
+        return static::withoutEvents(
+            () ==> $this->decrement($column, $amount, $extra),
+        );
     }
 
-    // Updates the stored row's column, then this instance's value, as
-    // Laravel does; only a stored model can be incremented here, because
-    // Laravel's unsaved case updates every row in the table.
+    // Updates the stored row's column and the extra columns, then this
+    // instance's values, as Laravel does; only a stored model can be
+    // incremented here, because Laravel's unsaved case updates every row in
+    // the table.
     protected async function incrementOrDecrement<T as ?num>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount,
+        ?TUpdate $extra,
+        int $sign,
     ): Awaitable<?int> {
         invariant($this->exists, 'Only a stored model can be incremented');
         $name = $this->column($column)->name();
         $current = self::storedNumber($this->getAttributes()[$name] ?? null);
-        $next = ($current is num ? $current : 0) + $amount;
+        $next = ($current is num ? $current : 0) + $sign * $amount;
         $this->setRawAttribute($name, $next is int ? $next : (float)$next);
+        $written = $this->fillExtra($extra);
+        $written[] = $name;
         if (!await $this->dispatchModelEvent('updating')) return null;
-        $affected = await $this->newQueryWithoutScopes()
-            ->whereRaw($this->setKeysForSaveQuery())
-            ->increment($column, $amount);
-        $this->syncWrittenChanges(dict[$name => $this->getAttributes()[$name]]);
+        $affected =
+            await $this->stepStoredColumn($column, $amount, $sign, $extra);
+        $this->syncWrittenChanges(
+            Dict\select_keys($this->getAttributes(), $written),
+        );
         await $this->dispatchModelEvent('updated', false);
         $this->syncOriginalAttribute($name);
         return $affected;
+    }
+
+    // Laravel's forceFill($extra) before an increment: the names of the
+    // extra columns it set.
+    private function fillExtra(?TUpdate $extra): keyset<string> {
+        if ($extra is null) return keyset[];
+        return static::unguarded(() ==> $this->fillForUpdate($extra));
+    }
+
+    // The stored row's UPDATE for increment() and decrement(). Generated
+    // models (bin/models) override it to pass the extra columns to their
+    // query, whose TUpdate is the model's update shape only there; a model
+    // without instance updates has no extra columns.
+    protected function stepStoredColumn<T as ?num>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
+        num $amount,
+        int $sign,
+        ?TUpdate $extra,
+    ): Awaitable<int> {
+        invariant($extra is null, 'Model does not support instance updates');
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->increment($column, $amount)
+            : $query->decrement($column, $amount);
     }
 
     // Adjusts several numeric columns in one UPDATE, as Laravel's
     // incrementEach does, then the raw attributes.
     public function incrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        ?TUpdate $extra = null,
     ): Awaitable<?int> {
-        return $this->incrementOrDecrementEach($columns, 1);
+        return $this->incrementOrDecrementEach($columns, $extra, 1);
     }
 
     public function decrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        ?TUpdate $extra = null,
     ): Awaitable<?int> {
-        return $this->incrementOrDecrementEach($columns, -1);
+        return $this->incrementOrDecrementEach($columns, $extra, -1);
     }
 
     public function incrementEachQuietly(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?TUpdate $extra = null,
     ): Awaitable<?int> {
-        return static::withoutEvents(() ==> $this->incrementEach($columns));
+        return static::withoutEvents(
+            () ==> $this->incrementEach($columns, $extra),
+        );
     }
 
     public function decrementEachQuietly(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?TUpdate $extra = null,
     ): Awaitable<?int> {
-        return static::withoutEvents(() ==> $this->decrementEach($columns));
+        return static::withoutEvents(
+            () ==> $this->decrementEach($columns, $extra),
+        );
     }
 
     protected async function incrementOrDecrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        ?TUpdate $extra,
         int $sign,
     ): Awaitable<?int> {
         invariant($this->exists, 'Only a stored model can be incremented');
         // Like Laravel, the attributes change before the updating event and
-        // only the adjusted columns are synced afterwards, so other pending
+        // only the written columns are synced afterwards, so other pending
         // edits stay dirty.
-        $written = dict[];
+        $adjusted = keyset[];
         foreach ($columns as list($column, $amount)) {
             $name = $column->name();
             $current =
                 self::storedNumber($this->getAttributes()[$name] ?? null);
             $next = ($current is num ? $current : 0) + $sign * $amount;
-            $value = $next is int ? $next : (float)$next;
-            $this->setRawAttribute($name, $value);
-            $written[$name] = $value;
+            $this->setRawAttribute($name, $next is int ? $next : (float)$next);
+            $adjusted[] = $name;
         }
+        $written = Keyset\union($adjusted, $this->fillExtra($extra));
         if (!await $this->dispatchModelEvent('updating')) return null;
-        $query = $this->newQueryWithoutScopes()
-            ->whereRaw($this->setKeysForSaveQuery());
-        if ($sign > 0) {
-            $affected = await $query->incrementEach($columns);
-        } else {
-            $affected = await $query->decrementEach($columns);
-        }
-        $this->syncWrittenChanges($written);
+        $affected = await $this->stepStoredColumns($columns, $sign, $extra);
+        $this->syncWrittenChanges(
+            Dict\select_keys($this->getAttributes(), $written),
+        );
         await $this->dispatchModelEvent('updated', false);
-        foreach ($written as $name => $_)
+        foreach ($adjusted as $name)
             $this->syncOriginalAttribute($name);
         return $affected;
+    }
+
+    // The stored row's UPDATE for incrementEach() and decrementEach();
+    // generated models override it as they do stepStoredColumn().
+    protected function stepStoredColumns(
+        vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        int $sign,
+        ?TUpdate $extra,
+    ): Awaitable<int> {
+        invariant($extra is null, 'Model does not support instance updates');
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->incrementEach($columns)
+            : $query->decrementEach($columns);
     }
 
     // Drivers may return stored numbers as strings.

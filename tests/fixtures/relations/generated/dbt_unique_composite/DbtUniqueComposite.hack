@@ -384,6 +384,35 @@ class DbtUniqueComposite extends \Illuminate\Database\Eloquent\Model<DbtUniqueCo
         return await $this->findStoredRow($updatedKeys);
     }
 
+    <<__Override>>
+    protected function stepStoredColumn<T as ?num>(
+        \HH\EnumClass\Label<DbtUniqueCompositeFields, Hacklar\Column<T>>
+            $column,
+        num $amount,
+        int $sign,
+        ?DbtUniqueCompositeUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->increment($column, $amount, $extra)
+            : $query->decrement($column, $amount, $extra);
+    }
+
+    <<__Override>>
+    protected function stepStoredColumns(
+        vec<(\HH\MemberOf<DbtUniqueCompositeFields, Hacklar\NamedColumn>, num)>
+            $columns,
+        int $sign,
+        ?DbtUniqueCompositeUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->incrementEach($columns, $extra)
+            : $query->decrementEach($columns, $extra);
+    }
+
     protected async function performDeleteOnModel(): Awaitable<void> {
         await $this->newModelQuery()
             ->whereRaw($this->setKeysForSaveQuery())

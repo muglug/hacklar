@@ -74,8 +74,8 @@ trait Matching {
             return $this;
         }
         PHPUnit::assertSame(
-            self::ensureSorted($value),
-            self::ensureSorted($actual),
+            $this->ensureSorted($value),
+            $this->ensureSorted($actual),
             'Property ['.
             $this->dotPath($key).
             '] does not match the expected value.',
@@ -108,8 +108,8 @@ trait Matching {
             return $this;
         }
         PHPUnit::assertNotSame(
-            self::ensureSorted($value),
-            self::ensureSorted($actual),
+            $this->ensureSorted($value),
+            $this->ensureSorted($actual),
             Str\format(
                 'Property [%s] contains a value that should be missing: [%s, %s]',
                 $this->dotPath($key),
@@ -249,12 +249,12 @@ trait Matching {
     }
 
     // Sorts dicts by key, recursively.
-    protected static function ensureSorted(mixed $value): mixed {
+    protected function ensureSorted(mixed $value): mixed {
         if ($value is vec<_>)
-            return Vec\map($value, $v ==> self::ensureSorted($v));
+            return Vec\map($value, $v ==> $this->ensureSorted($v));
         if ($value is KeyedContainer<_, _>)
             return Dict\sort_by_key(
-                Dict\map($value, $v ==> self::ensureSorted($v)),
+                Dict\map($value, $v ==> $this->ensureSorted($v)),
             );
         return $value;
     }

@@ -123,7 +123,8 @@ final class ViewMakeCommand extends \Illuminate\Console\GeneratorCommand {
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     <<__Override>>
     protected async function handleTestCreation(
-        string $_path,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $path,
     ): Awaitable<bool> {
         if ($this->option('test') is null) {
             return false;

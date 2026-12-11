@@ -47,6 +47,9 @@ final class HasOneThrough<
     public function ofMany<TValue as Scalar>(
         Label<TFields, Column<TValue>> $column,
         Direction $direction = Direction::DESC,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API: the ranked subquery needs no relation name. */
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        ?string $relation = null,
     ): this {
         return $this->rankOfMany($column, $direction);
     }
@@ -54,6 +57,9 @@ final class HasOneThrough<
     // The newest related model, by $column or by primary key.
     public function latestOfMany<TValue as Scalar>(
         ?Label<TFields, Column<TValue>> $column = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API: the ranked subquery needs no relation name. */
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        ?string $relation = null,
     ): this {
         return $this->rankOfMany($column, Direction::DESC);
     }
@@ -61,6 +67,9 @@ final class HasOneThrough<
     // The oldest related model, by $column or by primary key.
     public function oldestOfMany<TValue as Scalar>(
         ?Label<TFields, Column<TValue>> $column = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API: the ranked subquery needs no relation name. */
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        ?string $relation = null,
     ): this {
         return $this->rankOfMany($column, Direction::ASC, Direction::DESC);
     }
@@ -121,7 +130,7 @@ final class HasOneThrough<
         return await $this->first() ?? $this->getDefaultFor($this->parent);
     }
 
-    protected function newRelatedInstanceFor(TParent $parent): TModel {
+    public function newRelatedInstanceFor(TParent $parent): TModel {
         return $this->query->newModelInstance();
     }
 

@@ -100,7 +100,7 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
     }
 
     <<__Override>>
-    protected function withValidator(
+    public function withValidator(
         Request $request,
         Validator $validator,
     ): void {

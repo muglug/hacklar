@@ -138,7 +138,8 @@ final class RetryCommand extends \Illuminate\Console\Command {
     protected function getQueueableOptions(
         /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
         ?\Illuminate\Queue\Queue $queue,
-        string $_payload,
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API. */
+        string $job,
     ): dict<string, mixed> {
         return dict[];
     }

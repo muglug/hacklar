@@ -77,9 +77,9 @@ final class ModelInspector {
                 'nullable' => $column['nullable'],
                 'default' => $model->getAttributes()[$column['name']] ??
                     $column['default'],
-                'unique' => self::columnIsUnique($column['name'], $indexes),
+                'unique' => $this->columnIsUnique($column['name'], $indexes),
                 'fillable' => $model->isFillable($column['name']),
-                'hidden' => self::attributeIsHidden($column['name'], $model),
+                'hidden' => $this->attributeIsHidden($column['name'], $model),
                 'appended' => null,
                 'cast' => $this->getCastType($column['name'], $casts),
             ),
@@ -160,7 +160,7 @@ final class ModelInspector {
         );
     }
 
-    protected static function attributeIsHidden(
+    protected function attributeIsHidden(
         string $attribute,
         EloquentModel $model,
     ): bool {
@@ -171,7 +171,7 @@ final class ModelInspector {
         return false;
     }
 
-    protected static function columnIsUnique(
+    protected function columnIsUnique(
         string $column,
         vec<\Illuminate\Database\Schema\SchemaIndex> $indexes,
     ): bool {

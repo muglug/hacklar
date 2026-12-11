@@ -167,7 +167,17 @@ async function grouped_routes(): Awaitable<void> {
                     $registered[0]->getMetadata('permissions.read') === true,
                 'Delayed resource registration captures all group attributes',
             );
-            $router->where('tenant.reports.show', 'tenant', $host ==> $host === 'team');
+            $router->whereRouteParameter('tenant.reports.show', 'tenant', $host ==> $host === 'team');
+            // Laravel's Route::where([...])->group(...): a registrar's
+            // constraints apply to every route in the group.
+            $router->where(dict['code' => $code ==> $code === '7'])
+                ->group($codes ==> {
+                    $codes->addRoute(
+                        Method::GET,
+                        '/codes/{code}',
+                        async $_ ==> new Response('code', 200),
+                    );
+                });
 
             $router->group(
                 shape('domain' => 'jobs.example.net'),
@@ -212,6 +222,14 @@ async function grouped_routes(): Awaitable<void> {
     );
     $wrongHost = await $app->handle(
         domain_request('public.example.net', '/enqueue', 'OPTIONS'),
+    );
+    $allowedCode =
+        await $app->handle(domain_request('codes.example.net', '/codes/7'));
+    $rejectedCode =
+        await $app->handle(domain_request('codes.example.net', '/codes/8'));
+    invariant(
+        $allowedCode->body === 'code' && $rejectedCode->status === 404,
+        'Registrar where constraints apply to the group routes',
     );
     invariant(
         $tenant->body === 'tenant report' &&

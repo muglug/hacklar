@@ -640,7 +640,15 @@ final class Router
         );
     }
 
-    public function where(
+    // Laravel's Route::where($where) through Router::__call: a registrar
+    // whose routes get the given parameter constraints.
+    public function where(ResourceConstraints $where): RouteRegistrar {
+        return (new RouteRegistrar($this))->where($where);
+    }
+
+    // Constrains a parameter of an already registered named route, where
+    // Laravel would call where() on the Route itself.
+    public function whereRouteParameter(
         string $route,
         string $parameter,
         (function(string): bool) $allows,
