@@ -192,10 +192,11 @@ final class ValidationFactoryTest extends TestCase {
     public function testFakeDnsLookupsDelegatesToTheValidator(): void {
         (new Factory(self::translator()))->fakeDnsLookups();
 
-        // With lookups faked, a well-formed host has DNS records.
+        // With lookups faked, a well-formed host has DNS records (egulias
+        // still rejects reserved top-level names such as .invalid).
         $validator = new Validator(
             null,
-            dict['email' => 'taylor@example.invalid'],
+            dict['email' => 'taylor@this-domain-does-not-exist.com'],
             dict['email' => 'email:dns'],
         );
         self::assertTrue($validator->passes());

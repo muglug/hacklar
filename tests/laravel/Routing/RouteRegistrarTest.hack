@@ -1,6 +1,6 @@
 namespace Hacklar\Test\Laravel\Routing;
 
-use namespace HH\Lib\{C, Regex};
+use namespace HH\Lib\{C, Regex, Str, Vec};
 use type Hacklar\{Method, MiddlewareReference};
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Http\{Request, Response};
@@ -19,13 +19,81 @@ use type Illuminate\Routing\{Route, Router};
  * - getRoute() is the last route of getRoutes(), as Laravel's
  *   last($router->getRoutes()->get()).
  *
- * Left out: the namespace, stringable and null middleware, withTrashed,
- * 'can', backed-enum name and domain, and controller-string cases (no
- * string actions, enum attributes or __toString middleware here); the
- * resource and singleton cases, which tests/resource_routes.hack and the
- * ResourceRegistrar port cover; metadata validation (metadata is typed);
- * and testRegisteringNonApprovedAttributesThrows (each attribute is its
- * own method).
+ * Left out:
+ * - The namespace group key, string, array and invokable controller
+ *   actions and group controllers named by string (actions are typed
+ *   handlers or ControllerActions): testNullNamespaceIsRespected,
+ *   testCanRegisterQueryRouteWithControllerAction,
+ *   testCanRegisterRouteWithArrayAndClosureAction,
+ *   testCanRegisterRouteWithArrayAndClosureUsesAction,
+ *   testCanRegisterRouteWithControllerAction,
+ *   testCanRegisterRouteWithControllerActionArray,
+ *   testCanRegisterNamespacedGroupRouteWithControllerActionArray,
+ *   testCanRegisterRouteWithArrayAndControllerAction,
+ *   testCanRegisterGroupWithNamespace, testCanRegisterGroupWithController,
+ *   testCanOverrideGroupControllerWithStringSyntax,
+ *   testCanOverrideGroupControllerWithClosureSyntax,
+ *   testCanOverrideGroupControllerWithInvokableControllerSyntax,
+ *   testWillUseTheLatestGroupController,
+ *   testCanOverrideGroupControllerWithArraySyntax,
+ *   testCanSetRouteNameWithNonCallableControllerActionArray.
+ * - Stringable, null and 'can:' string middleware (middleware is a closure
+ *   or a MiddlewareReference): testMiddlewareAsStringableObject,
+ *   testMiddlewareAsStringableObjectOnRouteInstance,
+ *   testMiddlewareAsArrayWithStringables, testMiddlewareAsNull,
+ *   testCanRegisterGroupWithStringableMiddleware,
+ *   testResourceWithMiddlewareAsStringable, testCanSetMiddlewareCanOnGroups,
+ *   testCanSetMiddlewareCanWithModelsOnGroups,
+ *   testCanSetMiddlewareCanNestedOnGroups.
+ * - withTrashed() on routes and resources is covered with model bindings
+ *   in RoutingRouteTest: testGetRouteWithTrashed, testResourceWithTrashed.
+ * - Backed enums as names and domains (both are strings):
+ *   testCanSetRouteNameUsingStringBackedEnum,
+ *   testCannotSetRouteNameUsingIntegerBackedEnum,
+ *   testCanSetRouteDomainUsingStringBackedEnum,
+ *   testCannotSetRouteDomainUsingIntegerBackedEnum.
+ * - Metadata is typed as a dict, so the non-array check cannot happen:
+ *   testRouteMetadataAttributeRequiresArray;
+ *   testRegisteringNonApprovedAttributesThrows (each attribute is its own
+ *   method).
+ * - Resources and singletons registered from a controller class name;
+ *   resources take typed actions here and tests/resource_routes.hack and
+ *   the ResourceRegistrar port cover them: testCanRegisterResource,
+ *   testCanSetRouteMetadataOnResource, testCanSetRouteMetadataOnResourceGroup,
+ *   testCanSetRouteMetadataOnApiResource,
+ *   testCanRegisterResourcesWithExceptOption,
+ *   testCanRegisterResourcesWithOnlyOption,
+ *   testCanRegisterResourcesWithoutOption,
+ *   testCanRegisterResourceWithMissingOption,
+ *   testCanAccessRegisteredResourceRoutesAsRouteCollection,
+ *   testCanLimitMethodsOnRegisteredResource,
+ *   testCanExcludeMethodsOnRegisteredResource,
+ *   testCanLimitAndExcludeMethodsOnRegisteredResource,
+ *   testCanSetShallowOptionOnRegisteredResource,
+ *   testCanSetScopedOptionOnRegisteredResource,
+ *   testCanExcludeMethodsOnRegisteredApiResource,
+ *   testCanRegisterApiResourcesWithExceptOption,
+ *   testCanRegisterApiResourcesWithOnlyOption,
+ *   testCanRegisterApiResourcesWithoutOption, testUserCanRegisterApiResource,
+ *   testUserCanRegisterApiResourceWithExceptOption,
+ *   testUserCanRegisterApiResourceWithOnlyOption,
+ *   testCanNameRoutesOnRegisteredResource,
+ *   testCanOverrideParametersOnRegisteredResource,
+ *   testCanSetMiddlewareOnRegisteredResource,
+ *   testCanSetMiddlewareForSpecifiedMethodsOnRegisteredResource,
+ *   testResourceWithoutMiddlewareRegistration,
+ *   testCanSetExcludedMiddlewareForSpecifiedMethodsOnRegisteredResource,
+ *   testResourceWheres, testCanRegisterSingleton,
+ *   testCanSetRouteMetadataOnSingleton, testCanRegisterApiSingleton,
+ *   testCanSetRouteMetadataOnApiSingleton, testCanRegisterCreatableSingleton,
+ *   testCanRegisterCreatableApiSingleton, testSingletonCreatableNotDestroyable,
+ *   testApiSingletonCreatableNotDestroyable, testSingletonCanBeDestroyable,
+ *   testApiSingletonCanBeDestroyable, testSingletonCanBeOnlyCreatable,
+ *   testApiSingletonCanBeOnlyCreatable,
+ *   testSingletonDoesntAllowIncludingUnsupportedMethods,
+ *   testApiSingletonCanIncludeAnySingletonMethods,
+ *   testCanSetMiddlewareForSpecifiedMethodsOnRegisteredSingletonResource,
+ *   testCanSetExcludedMiddlewareForSpecifiedMethodsOnRegisteredSingletonResource.
  */
 final class RouteRegistrarTest extends TestCase {
     <<__LateInit>> private Router $router;
@@ -416,6 +484,276 @@ final class RouteRegistrarTest extends TestCase {
         $this->router
             ->removeMiddlewareFromGroup('web', self::alias('test-middleware'));
         self::assertSame(dict[], $this->router->getMiddlewareGroups());
+    }
+
+    // where() constraints are predicates, so each registration case checks
+    // the keys it sets and what the route matches.
+    private function routesMatch(
+        vec<string> $keys,
+        string $good,
+        string $bad,
+    ): void {
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            self::assertEquals($keys, Vec\sort(Vec\keys($route->wheres)));
+            $uri = Str\replace_every(
+                $route->uri(),
+                dict['{foo}' => $good, '{bar}' => $good],
+            );
+            self::assertTrue($route->matches(Request::create($uri, 'GET')));
+            $uri = Str\replace_every(
+                $route->uri(),
+                dict['{foo}' => $bad, '{bar}' => $good],
+            );
+            self::assertFalse($route->matches(Request::create($uri, 'GET')));
+        }
+    }
+
+    public function testWhereNumberRegistration(): void {
+        $this->router
+            ->get('/{foo}/{bar}', self::respond(''))
+            ->whereNumber(vec['foo', 'bar']);
+        $this->router
+            ->get('/api/{bar}/{foo}', self::respond(''))
+            ->whereNumber(vec['bar', 'foo']);
+        $this->routesMatch(vec['bar', 'foo'], '123', 'abc');
+    }
+
+    public function testWhereAlphaRegistration(): void {
+        $this->router
+            ->get('/{foo}/{bar}', self::respond(''))
+            ->whereAlpha(vec['foo', 'bar']);
+        $this->router
+            ->get('/api/{bar}/{foo}', self::respond(''))
+            ->whereAlpha(vec['bar', 'foo']);
+        $this->routesMatch(vec['bar', 'foo'], 'abc', 'a1');
+    }
+
+    public function testWhereAlphaNumericRegistration(): void {
+        $this->router
+            ->get('/{foo}', self::respond(''))
+            ->whereAlphaNumeric(vec['1a2b3c']);
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            self::assertEquals(vec['1a2b3c'], Vec\keys($route->wheres));
+            $allows = $route->wheres['1a2b3c'] ?? null;
+            self::assertTrue($allows is nonnull && $allows('a1B2'));
+            self::assertFalse($allows is nonnull && $allows('a-1'));
+        }
+    }
+
+    public function testWhereUlidRegistration(): void {
+        $this->router->get('/{foo}', self::respond(''))->whereUlid('foo');
+        $route = $this->getRoute();
+        self::assertTrue(
+            $route->matches(
+                Request::create('/01ARZ3NDEKTSV4RRFFQ69G5FAV', 'GET'),
+            ),
+        );
+        self::assertFalse(
+            $route->matches(
+                Request::create('/01ARZ3NDEKTSV4RRFFQ69G5FA', 'GET'),
+            ),
+        );
+        self::assertFalse(
+            $route->matches(
+                Request::create('/01ARZ3NDEKTSV4RRFFQ69G5FAI', 'GET'),
+            ),
+        );
+        self::assertFalse(
+            $route->matches(
+                Request::create('/81ARZ3NDEKTSV4RRFFQ69G5FAV', 'GET'),
+            ),
+        );
+    }
+
+    public function testWhereUuidRegistration(): void {
+        $this->router->get('/{foo}', self::respond(''))->whereUuid('foo');
+        $route = $this->getRoute();
+        self::assertTrue(
+            $route->matches(
+                Request::create('/2cd90b6d-3c34-4a0a-9d0d-9d0b7b1a2e6f', 'GET'),
+            ),
+        );
+        self::assertTrue(
+            $route->matches(
+                Request::create('/2CD90B6D-3C34-4A0A-9D0D-9D0B7B1A2E6F', 'GET'),
+            ),
+        );
+        self::assertFalse(
+            $route->matches(
+                Request::create('/2cd90b6d3c344a0a9d0d9d0b7b1a2e6f', 'GET'),
+            ),
+        );
+        self::assertFalse(
+            $route->matches(
+                Request::create('/2cd90b6d-3c34-4a0a-9d0d-9d0b7b1a2e6', 'GET'),
+            ),
+        );
+    }
+
+    public function testWhereInRegistration(): void {
+        $this->router
+            ->get('/{foo}/{bar}', self::respond(''))
+            ->whereIn(vec['foo', 'bar'], vec['one', 'two']);
+        $this->router
+            ->get('/api/{bar}/{foo}', self::respond(''))
+            ->whereIn(vec['bar', 'foo'], vec['one', 'two']);
+        $this->routesMatch(vec['bar', 'foo'], 'one', 'three');
+    }
+
+    // Laravel passes the enum's cases; here their values.
+    public function testWhereInEnumRegistration(): void {
+        $this->router
+            ->get('/posts/{category}', self::respond(''))
+            ->whereIn('category', vec['fruits', 'people']);
+        $route = $this->getRoute();
+        self::assertFalse(
+            $route->matches(Request::create('/posts/invalid-value', 'GET')),
+        );
+        foreach (vec['fruits', 'people'] as $value) {
+            self::assertTrue(
+                $route->matches(Request::create('/posts/'.$value, 'GET')),
+            );
+        }
+    }
+
+    public function testGroupWhereAlphaNumericRegistrationOnRouteRegistrar(
+    ): void {
+        $this->router
+            ->prefix('/{foo}')
+            ->whereAlphaNumeric(vec['1a2b3c'])
+            ->group($router ==> {
+                $router->get('/', self::respond(''));
+            });
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            self::assertEquals(vec['1a2b3c'], Vec\keys($route->wheres));
+        }
+    }
+
+    public function testGroupWhereInRegistrationOnRouteRegistrar(): void {
+        $this->router
+            ->prefix('/{foo}/{bar}')
+            ->whereIn(vec['foo', 'bar'], vec['one', 'two'])
+            ->group($router ==> {
+                $router->get('/', self::respond(''));
+            });
+        $this->router
+            ->prefix('/api/{bar}/{foo}')
+            ->whereIn(vec['bar', 'foo'], vec['one', 'two'])
+            ->group($router ==> {
+                $router->get('/', self::respond(''));
+            });
+        $this->routesMatch(vec['bar', 'foo'], 'two', 'three');
+    }
+
+    public function testGroupWhereAlphaNumericRegistrationOnRouter(): void {
+        $this->router
+            ->whereAlphaNumeric(vec['1a2b3c'])
+            ->prefix('/{foo}')
+            ->group($router ==> {
+                $router->get('/', self::respond(''));
+            });
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            self::assertEquals(vec['1a2b3c'], Vec\keys($route->wheres));
+        }
+    }
+
+    public function testSetFallbackRoute(): void {
+        $route = $this->router->fallback(self::respond('milwad'));
+        $route->setFallback(false);
+        self::assertFalse($route->isFallback);
+        $route->setFallback(true);
+        self::assertTrue($route->isFallback);
+    }
+
+    public function testRouteMetadataListValuesReplaceParentValues(): void {
+        $this->router
+            ->metadata(dict['head' => dict['robots' => vec['index', 'follow']]])
+            ->group($router ==> {
+                $router
+                    ->metadata(dict['head' => dict['robots' => vec['noindex']]])
+                    ->get('users', self::respond('all-users'));
+            });
+        $route = $this->router->getRoutes()->getRoutes()[0];
+        self::assertEquals(vec['noindex'], $route->getMetadata('head.robots'));
+    }
+
+    public function testCanSetRouteMetadataOnGroupUsingArraySyntax(): void {
+        $this->router->group(
+            shape('metadata' => dict['head' => dict['title' => 'Users']]),
+            $router ==> {
+                $router->get('users', self::respond('all-users'));
+            },
+        );
+        $route = $this->router->getRoutes()->getRoutes()[0];
+        self::assertEquals(
+            dict['title' => 'Users'],
+            $route->getMetadata('head'),
+        );
+    }
+
+    public function testEmptyRouteMetadataArrayReplacesParentValue(): void {
+        $this->router
+            ->metadata(dict['head' => dict['title' => 'Users']])
+            ->group($router ==> {
+                $router->metadata(dict['head' => dict[]])
+                    ->get('users', self::respond('all-users'));
+            });
+        $route = $this->router->getRoutes()->getRoutes()[0];
+        self::assertEquals(dict[], $route->getMetadata('head'));
+    }
+
+    // Middleware is not in an action array, so only the metadata side of
+    // testRouteMetadataDoesNotCollideWithRouteActions applies.
+    public function testRouteMetadataDoesNotCollideWithRouteActions(): void {
+        $route = $this->router
+            ->middleware(self::alias('web'))
+            ->metadata(dict['middleware' => 'metadata'])
+            ->get('users', self::respond('all-users'));
+        self::assertSame('metadata', $route->getMetadata('middleware'));
+        self::assertEquals(vec[self::alias('web')], $route->gatherMiddleware());
+    }
+
+    public function testRouteMetadataMergesThroughDeeplyNestedGroups(): void {
+        $this->router
+            ->metadata(dict[
+                'head' => dict[
+                    'title' => 'Outer',
+                    'description' => 'Outer description',
+                ],
+            ])
+            ->group($router ==> {
+                $router->metadata(dict[
+                    'head' => dict['title' => 'Middle', 'author' => 'Taylor'],
+                ])
+                    ->group($router ==> {
+                        $router
+                            ->metadata(dict['head' => dict['title' => 'Inner']])
+                            ->get('users', self::respond('all-users'));
+                    });
+            });
+        $route = $this->router->getRoutes()->getRoutes()[0];
+        self::assertEquals(
+            dict[
+                'title' => 'Inner',
+                'description' => 'Outer description',
+                'author' => 'Taylor',
+            ],
+            $route->getMetadata('head'),
+        );
+    }
+
+    public function testSetMetadataReplacesExistingMetadata(): void {
+        $route = $this->router
+            ->metadata(dict[
+                'head' =>
+                    dict['title' => 'Original', 'description' => 'Goes away'],
+            ])
+            ->get('users', self::respond('all-users'));
+        $route->setMetadata(dict['head' => dict['title' => 'Replaced']]);
+        self::assertEquals(
+            dict['head' => dict['title' => 'Replaced']],
+            $route->getMetadata(),
+        );
     }
 
     private function getRoute(): Route {

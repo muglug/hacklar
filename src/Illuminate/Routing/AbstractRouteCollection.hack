@@ -90,7 +90,7 @@ abstract class AbstractRouteCollection
         vec<string> $methods,
     ): Route {
         if ($request->method() === 'OPTIONS') {
-            $allow = Str\join($methods, ', ');
+            $allow = Str\join($methods, ',');
             return (
                 new Route(
                     vec[\Hacklar\Method::OPTIONS],

@@ -13,8 +13,13 @@ use type Illuminate\Support\Defer\DeferredCallbackCollection;
  * sync driver exists, so the default instance is "sync".
  * Left out: testWorkCanBeDistributed (cached route files),
  * testRunHandlerProcessErrorCode, testProcessDriverRunMayUseCustomTimeout,
- * the testRunHandlerProcessError* cases and
- * testContextIsPropagatedToConcurrentProcesses — the process driver is not
+ * the testRunHandlerProcessError* cases
+ * (testRunHandlerProcessErrorWithDefaultExceptionWithoutParam,
+ * testRunHandlerProcessErrorWithCustomExceptionWithoutParam,
+ * testRunHandlerProcessErrorWithCustomExceptionWithParam,
+ * testRunHandlerProcessErrorWithFalseyParam),
+ * testContextIsPropagatedToConcurrentProcesses and
+ * testContextIsPropagatedToDeferredConcurrentProcesses — the process driver is not
  * ported because Hack closures cannot be serialized; the process half of
  * testOutputIsMappedToArrayInput is replaced by a check that the process
  * driver throws. testDriverCanBeResolvedUsingBackedEnum resolves by
@@ -39,6 +44,28 @@ final class ConcurrencyTest extends TestCase {
         self::assertArrayHasKey('second', $syncOutput);
         self::assertSame(2, $syncOutput['first'] ?? null);
         self::assertSame(4, $syncOutput['second'] ?? null);
+    }
+
+    // The sync driver only; the tasks sleep asynchronously, so the shortest
+    // finishes first while the results keep the input order.
+    public async function testRunPreservesCallbackOrder(): Awaitable<void> {
+        $manager = new ConcurrencyManager(new Container());
+        $output = await $manager->driver('sync')
+            ->run(dict[
+                0 => async () ==> {
+                    await \HH\Asio\usleep(200000);
+                    return 'first';
+                },
+                1 => async () ==> {
+                    await \HH\Asio\usleep(100000);
+                    return 'second';
+                },
+                2 => async () ==> {
+                    await \HH\Asio\usleep(20000);
+                    return 'third';
+                },
+            ]);
+        self::assertSame(vec['first', 'second', 'third'], vec($output));
     }
 
     public function testDriverCanBeResolvedUsingBackedEnum(): void {

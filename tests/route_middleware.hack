@@ -436,7 +436,8 @@ async function invalid_route_middleware(): Awaitable<void> {
             invariant_violation('Indirect cycles must fail');
         } catch (\LogicException $error) {
             invariant(
-                $error->getMessage() === 'Circular middleware group [parent].',
+                $error->getMessage() ===
+                    '[parent] middleware group is referencing itself.',
                 'The resolver detects cycles across nested groups',
             );
         }

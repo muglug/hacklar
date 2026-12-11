@@ -16,7 +16,9 @@ use type Illuminate\Container\Container;
  *
  * Left out: testResolvingCallbacksShouldBeFiredWhenCalledWithAliases and
  * the string-abstraction cases, whose string keys alias a class that is
- * not a supertype here.
+ * not a supertype here (testResolvingCallbacksAreCalledOnceForStringAbstractions,
+ * testResolvingCallbacksForConcretesAreCalledOnceForStringAbstractions,
+ * testResolvingCallbacksAreCalledForConcretesWhenAttachedOnConcretes).
  */
 final class ResolvingCallbackTest extends TestCase {
     public function testResolvingCallbacksAreCalledForSpecificAbstracts(

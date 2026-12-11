@@ -47,7 +47,9 @@ abstract final class MiddlewareNameResolver {
                 'Unknown middleware group ['.$name.'].',
             );
         if (C\contains($parents, $name))
-            throw new \LogicException('Circular middleware group ['.$name.'].');
+            throw new \LogicException(
+                '['.$name.'] middleware group is referencing itself.',
+            );
 
         $parents[] = $name;
         $resolved = vec[];

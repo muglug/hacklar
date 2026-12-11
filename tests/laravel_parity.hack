@@ -404,7 +404,8 @@ async function route_objects_parity(): Awaitable<void> {
     $twoRoute = $two->route() as nonnull;
     invariant(
         $first->body === 'bound-one' &&
-            $second->body === 'bound-two' &&
+            // Symfony's prepare() sends no body for HEAD.
+            $second->body === '' &&
             $oneRoute->originalParameters() === dict['item' => 'one'] &&
             $twoRoute->originalParameters() === dict['item' => 'two'] &&
             \spl_object_hash($definition) !== \spl_object_hash($oneRoute) &&
@@ -414,7 +415,7 @@ async function route_objects_parity(): Awaitable<void> {
     $two->method = 'OPTIONS';
     $options = await $router->dispatch($two);
     invariant(
-        ($options->headers['Allow'] ?? '') === 'GET, HEAD' &&
+        ($options->headers['Allow'] ?? '') === 'GET,HEAD' &&
             $two->route()?->methods() === vec[\Hacklar\Method::OPTIONS],
         'Synthetic OPTIONS attaches its own Route, as Laravel\'s getRouteForMethods does',
     );
@@ -498,7 +499,7 @@ async function laravel_parity_tests(): Awaitable<void> {
         await $router->dispatch(new Http\Request('OPTIONS', '/users/create'));
     invariant(
         $options->status === 200 &&
-            ($options->headers['Allow'] ?? '') === 'GET, HEAD, POST',
+            ($options->headers['Allow'] ?? '') === 'GET,HEAD,POST',
         'Automatic OPTIONS lists matching registered methods',
     );
     $ordered = new Routing\Router();

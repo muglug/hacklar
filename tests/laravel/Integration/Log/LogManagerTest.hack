@@ -26,10 +26,14 @@ use type Illuminate\Log\Events\MessageLogged;
  * custom driver and "tap" classes (testLogManagerCanUseOnDemandChannelInOnDemandStack,
  * testLogManagerCreateCustomFormatterWithTap), the channel name of a stack
  * (testLogManagerCanSetChannelNameForOnDemandStack; channels have no
- * name), FingersCrossedHandler (the three action_level cases), the PSR
+ * name), FingersCrossedHandler (testWrappingHandlerInFingersCrossedWhenActionLevelIsUsed,
+ * testFingersCrossedHandlerStopsRecordBufferingAfterFirstFlushByDefault,
+ * testFingersCrossedHandlerCanBeConfiguredToResumeBufferingAfterFlushing), the PSR
  * logger and bound-closure cases (testDriverUsersPsrLoggerManagerReturnsLogger,
  * testCustomDriverClosureBoundObjectIsLogManager) and the backed-enum
- * cases (channel names are strings).
+ * cases (channel names are strings: testLogManagerCanResolveBackedEnumChannel,
+ * testLogManagerCanResolveBackedEnumDriver, testSetDefaultDriverAcceptsBackedEnum,
+ * testForgetChannelAcceptsBackedEnum).
  */
 final class LogManagerTest extends TestCase {
     private ?Container $app = null;

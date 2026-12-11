@@ -13,14 +13,18 @@ use type Illuminate\Validation\Rules\Exists;
  *   ClassWithRequiredConstructorParameters), as tables are named directly:
  *   resolving a model class string needs construction by name;
  * - every case that runs the rule against a database
- *   (testItChoosesValidRecordsUsingWhereInRule, ...WhereNotInRule,
- *   ...ConditionalModifiers, ...WhereNotInAndWhereNotInRulesTogether,
- *   ...WhereNotRule, testItAppliesEveryWhereNotOnTheSameColumn,
+ *   (testItChoosesValidRecordsUsingWhereInRule,
+ *   testItChoosesValidRecordsUsingWhereNotInRule,
+ *   testItChoosesValidRecordsUsingConditionalModifiers,
+ *   testItChoosesValidRecordsUsingWhereNotInAndWhereNotInRulesTogether,
+ *   testItChoosesValidRecordsUsingWhereNotRule,
+ *   testItAppliesEveryWhereNotOnTheSameColumn,
  *   testStringRuleAppliesEveryConditionOnTheSameColumn,
- *   testWhereComparesValuesLiterally, testItIsAPartOfListRules), as there is
- *   no DatabasePresenceVerifier: the Validator runs exists asynchronously
- *   through Validator::validateExists(), which takes an executor and does not
- *   read rule objects' where clauses.
+ *   testWhereComparesValuesLiterally, testItIsAPartOfListRules), as the
+ *   presence verifier is asynchronous and the synchronous passes() does not
+ *   run the exists rule: it runs through the awaited
+ *   Validator::validateExists(), which takes an executor and does not read
+ *   rule objects' where clauses.
  */
 final class ValidationExistsRuleTest extends TestCase {
     public function testItCorrectlyFormatsAStringVersionOfTheRule(): void {

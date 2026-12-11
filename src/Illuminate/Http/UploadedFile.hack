@@ -2,7 +2,7 @@
 
 namespace Illuminate\Http;
 
-use namespace HH\Lib\{C, Dict, File, SecureRandom, Str};
+use namespace HH\Lib\{C, Dict, File, Regex, SecureRandom, Str};
 
 case type UploadedFileTree = UploadedFile
     | dict<arraykey, UploadedFileTree>
@@ -221,10 +221,24 @@ class UploadedFile {
     public function getMimeType(): string {
         $info = \finfo_open(\FILEINFO_MIME_TYPE) as resource;
         try {
-            return \finfo_file($info, $this->path);
+            $type = \finfo_file($info, $this->path);
         } finally {
             \finfo_close($info);
         }
+        // HHVM's bundled libmagic reads an SVG without an XML declaration
+        // as text; newer libmagic, as PHP uses, reports image/svg+xml.
+        if ($type === 'text/plain' || $type === 'text/xml') {
+            $head = \file_get_contents($this->path, false, null, 0, 1024);
+            if (
+                $head is string &&
+                Regex\matches(
+                    $head,
+                    re"/^\s*(<\?xml[^>]*>\s*)?(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i",
+                )
+            )
+                return 'image/svg+xml';
+        }
+        return $type;
     }
     // The file's contents. Laravel reads the whole file; a byte limit
     // also rejects larger files with a 413.
@@ -248,6 +262,9 @@ class UploadedFile {
     }
     private function imageInfo(): mixed {
         $_extra = null;
+        // Laravel suppresses getimagesize()'s read error on an empty file;
+        // Hack has no @, so an empty file is not read.
+        if (\filesize($this->path) === 0) return false;
         return \getimagesize($this->path, inout $_extra);
     }
     // The width and height of an image within the limits; other files and

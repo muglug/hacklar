@@ -38,16 +38,62 @@ final class SupportHelpersTestObject {
  * testEWithInvalidCodePoints and testEDoubleEncodingAndCustomEncoder
  * (EncodedHtmlString::encodeUsing is not wired into e()), testEWithEnums
  * (Hack enums are their values), testBlankDoesntJsonSerializeModels
- * (anonymous model), the value(), optional(), object_get(), literal(),
+ * (anonymous model);
+ * the value(), optional(), object_get(), literal(),
  * class_uses_recursive()/trait_uses_recursive(), append_config(), lazy()
- * and proxy() cases, the env() cases (Env::get() takes and returns
- * strings; Laravel's (true)/(null) parsing is not ported), the
- * Env::writeVariables cases, testRetryWithCarbonIntervalSleep (no Carbon;
+ * and proxy() helpers, which need dynamic calls, properties or
+ * reflection: testValue, testObjectGet, testObjectGetDefaultValue,
+ * testObjectGetWhenKeyIsNullOrEmpty,
+ * testClassUsesRecursiveShouldReturnTraitsOnParentClasses,
+ * testClassUsesRecursiveAcceptsObject,
+ * testClassUsesRecursiveReturnParentTraitsFirst, testTraitUsesRecursive,
+ * testOptional, testOptionalWithCallback, testOptionalWithArray,
+ * testOptionalReturnsObjectPropertyOrNull,
+ * testOptionalDeterminesWhetherKeyIsSet, testOptionalAllowsToSetKey,
+ * testOptionalAllowToUnsetKey, testOptionalIsMacroable, testAppendConfig,
+ * testLiteral, testLazy, testLazyCanAcceptShortClosure,
+ * testLazyThrowsExceptionWhenConstructorIsNotCalled,
+ * testLazyCanAcceptHashForProperties, testLazyCanAcceptListForProperties,
+ * testLazyCanAcceptSingleValueForConstructor,
+ * testLazySupportsPositionAndNamedArguments,
+ * testLazyThrowsWhenPositionalArgumentsComeAfterNamedArguments,
+ * testLazyCanReturnInitializedObject, testLazyMustInitilizeObject,
+ * testLazyCanEagerlySetProperties, testClosureOnlyLazy,
+ * testClosureOnlyLazyCanAcceptShortClosure,
+ * testClosureOnlyLazyThrowsExceptionWhenConstructorIsNotCalled,
+ * testClosureOnlyLazyThrowsWhenNotClassSpecifiedInClosure,
+ * testClosureOnlyLazyCanAcceptHashForProperties,
+ * testClosureOnlyLazyCanAcceptListForProperties,
+ * testClousureOnlyLazyCanAcceptSingleValueForConstructor,
+ * testClosureOnlyLazySupportsPositionAndNamedArguments,
+ * testClosureOnlyLazyThrowsWhenPositionalArgumentsComeAfterNamedArguments,
+ * testClosureOnlyLazyCanReturnInitializedObject,
+ * testClosureOnlyLazyMustInitilizeObject, testProxy,
+ * testProxyCanEagerlySetProperties,
+ * testProxyCanEagerlySetPropertiesAndThenAlsoSetThemOnActualObject,
+ * testProxyCanAcceptShortClosure,
+ * testProxyThrowsExceptionWhenObjectIsNotReturned,
+ * testProxyMustNotInitilizeProxy, testClosureOnlyProxy,
+ * testClosureOnlyProxyCanAcceptShortClosure,
+ * testClosureOnlyProxyThrowsExceptionWhenObjectIsNotReturned,
+ * testClosureOnlyProxyThrowsWhenNotClassSpecifiedInClosure,
+ * testClosureOnlyProxyMustNotInitilizeProxy,
+ * testProxyCanUseClosureReturnTypeForClassDetection;
+ * the env() cases (Env::get() takes and returns strings and reads the
+ * process environment; Laravel's (true)/(null)/quoted parsing and
+ * $_SERVER lookup are not ported): testEnv, testEnvTrue, testEnvFalse,
+ * testEnvEmpty, testEnvNull, testEnvDefault, testEnvEscapedString,
+ * testGetFromSERVERFirst;
+ * testRetryWithCarbonIntervalSleep (no Carbon;
  * a DateInterval counts whole seconds), the closure rows of testWhen
  * (lazy conditions and values), the \str() accessor rows of testStr (no
  * anonymous Str proxy), the HigherOrderTapProxy row of testTap, the
  * class-name-string and parameter variants of testThrow* (constructing an
- * exception from a class name needs reflection), and the falsy-values row
+ * exception from a class name needs reflection, and callbacks take no
+ * arguments): testThrowExceptionAsStringWithMessage,
+ * testThrowClosureWithParamsException,
+ * testThrowClosureStringWithParamsException,
+ * testThrowUnlessExceptionAsStringWithMessage, and the falsy-values row
  * of testPregReplaceArray (replacements are strings).
  */
 final class SupportHelpersTest extends TestCase {
@@ -1093,6 +1139,242 @@ final class SupportHelpersTest extends TestCase {
             \preg_replace_array($pattern, $replacements, $subject),
         );
     }
+
+    // Writes $lines to a temporary environment file, runs $write on its
+    // path and returns the file's contents.
+    private static function writeEnv(
+        vec<string> $lines,
+        (function(string): void) $write,
+    ): string {
+        $path =
+            \sys_get_temp_dir().'/env-test-file-'.\bin2hex(\random_bytes(4));
+        \file_put_contents($path, self::eol($lines));
+        try {
+            $write($path);
+            return (string)\file_get_contents($path);
+        } finally {
+            \unlink($path);
+        }
+    }
+
+    private static function eol(vec<string> $lines): string {
+        return \HH\Lib\Str\join($lines, \PHP_EOL);
+    }
+
+    private static function envLines(string ...$extra): vec<string> {
+        return \HH\Lib\Vec\concat(
+            vec[
+                'APP_NAME=Laravel',
+                'APP_ENV=local',
+                'APP_KEY=base64:randomkey',
+                'APP_DEBUG=true',
+                'APP_URL=http://localhost',
+            ],
+            vec($extra),
+        );
+    }
+
+    // Values are strings, so DB_PORT is written from '3306'.
+    public function testWriteArrayOfEnvVariablesToFile(): void {
+        $contents = self::writeEnv(
+            self::envLines('', 'DB_CONNECTION=mysql', 'DB_HOST='),
+            $path ==> \Illuminate\Support\Env::writeVariables(
+                dict[
+                    'APP_VIBE' => 'chill',
+                    'DB_HOST' => '127:0:0:1',
+                    'DB_PORT' => '3306',
+                    'BRAND_NEW_PREFIX' => 'fresh value',
+                ],
+                $path,
+            ),
+        );
+        self::assertSame(
+            self::eol(self::envLines(
+                'APP_VIBE=chill',
+                '',
+                'DB_CONNECTION=mysql',
+                'DB_HOST="127:0:0:1"',
+                'DB_PORT=3306',
+                '',
+                'BRAND_NEW_PREFIX="fresh value"',
+            )),
+            $contents,
+        );
+    }
+
+    public function testWriteArrayOfEnvVariablesToFileAndOverwrite(): void {
+        $contents = self::writeEnv(
+            self::envLines('', 'DB_CONNECTION=mysql', 'DB_HOST='),
+            $path ==> \Illuminate\Support\Env::writeVariables(
+                dict[
+                    'APP_VIBE' => 'chill',
+                    'DB_HOST' => '127:0:0:1',
+                    'DB_CONNECTION' => 'sqlite',
+                ],
+                $path,
+                true,
+            ),
+        );
+        self::assertSame(
+            self::eol(self::envLines(
+                'APP_VIBE=chill',
+                '',
+                'DB_CONNECTION=sqlite',
+                'DB_HOST="127:0:0:1"',
+            )),
+            $contents,
+        );
+    }
+
+    public function testWillNotOverwriteArrayOfVariables(): void {
+        $contents = self::writeEnv(
+            self::envLines(
+                'APP_VIBE=odd',
+                '',
+                'DB_CONNECTION=mysql',
+                'DB_HOST=',
+            ),
+            $path ==> \Illuminate\Support\Env::writeVariables(
+                dict['APP_VIBE' => 'chill', 'DB_HOST' => '127:0:0:1'],
+                $path,
+            ),
+        );
+        self::assertSame(
+            self::eol(self::envLines(
+                'APP_VIBE=odd',
+                '',
+                'DB_CONNECTION=mysql',
+                'DB_HOST="127:0:0:1"',
+            )),
+            $contents,
+        );
+    }
+
+    public function testWriteVariableToFile(): void {
+        $contents = self::writeEnv(
+            self::envLines('', 'DB_CONNECTION=mysql', 'DB_HOST='),
+            $path ==> \Illuminate\Support\Env::writeVariable(
+                'APP_VIBE',
+                'chill',
+                $path,
+            ),
+        );
+        self::assertSame(
+            self::eol(self::envLines(
+                'APP_VIBE=chill',
+                '',
+                'DB_CONNECTION=mysql',
+                'DB_HOST=',
+            )),
+            $contents,
+        );
+    }
+
+    public function testWillNotOverwriteVariable(): void {
+        $lines = self::envLines(
+            'APP_VIBE=odd',
+            '',
+            'DB_CONNECTION=mysql',
+            'DB_HOST=',
+        );
+        $contents = self::writeEnv(
+            $lines,
+            $path ==> \Illuminate\Support\Env::writeVariable(
+                'APP_VIBE',
+                'chill',
+                $path,
+            ),
+        );
+        self::assertSame(self::eol($lines), $contents);
+    }
+
+    public function testWriteVariableToFileAndOverwrite(): void {
+        $contents = self::writeEnv(
+            self::envLines(
+                'APP_VIBE=odd',
+                '',
+                'DB_CONNECTION=mysql',
+                'DB_HOST=',
+            ),
+            $path ==> \Illuminate\Support\Env::writeVariable(
+                'APP_VIBE',
+                'chill',
+                $path,
+                true,
+            ),
+        );
+        self::assertSame(
+            self::eol(self::envLines(
+                'APP_VIBE=chill',
+                '',
+                'DB_CONNECTION=mysql',
+                'DB_HOST=',
+            )),
+            $contents,
+        );
+    }
+
+    public function testWriteVariableQuotesValuesWithSpecialCharacters(): void {
+        $contents = self::writeEnv(
+            vec['APP_NAME=Laravel', ''],
+            $path ==> {
+                \Illuminate\Support\Env::writeVariable(
+                    'APP_BRACKET',
+                    'pass[word',
+                    $path,
+                );
+                \Illuminate\Support\Env::writeVariable(
+                    'APP_CARET',
+                    'foo^bar',
+                    $path,
+                );
+                \Illuminate\Support\Env::writeVariable(
+                    'APP_BACKTICK',
+                    'foo`bar',
+                    $path,
+                );
+            },
+        );
+        self::assertStringContainsString('APP_BRACKET="pass[word"', $contents);
+        self::assertStringContainsString('APP_CARET="foo^bar"', $contents);
+        self::assertStringContainsString('APP_BACKTICK="foo`bar"', $contents);
+    }
+
+    public function testWillThrowAnExceptionIfFileIsMissingWhenTryingToWriteVariables(
+    ): void {
+        self::assertThrows(
+            \RuntimeException::class,
+            () ==> \Illuminate\Support\Env::writeVariables(
+                dict['APP_VIBE' => 'chill', 'DB_HOST' => '127:0:0:1'],
+                'missing-file',
+            ),
+            'The file [missing-file] does not exist.',
+        );
+    }
+
+    public function testRequiredEnvVariableThrowsAnExceptionWhenNotFound(
+    ): void {
+        self::assertThrows(
+            \RuntimeException::class,
+            () ==>
+                \Illuminate\Support\Env::getOrFail('required-does-not-exist'),
+            '[required-does-not-exist] has no value',
+        );
+    }
+
+    // Env reads the process environment rather than $_SERVER.
+    public function testRequiredEnvReturnsValue(): void {
+        \putenv('required-exists=some-value');
+        try {
+            self::assertSame(
+                'some-value',
+                \Illuminate\Support\Env::getOrFail('required-exists'),
+            );
+        } finally {
+            \putenv('required-exists');
+        }
+    }
+
 }
 
 <<__EntryPoint>>

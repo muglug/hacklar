@@ -18,7 +18,22 @@ use type Illuminate\Container\Container;
  * testContextualBindingGivesValuesFromConfigArray), contextual bindings
  * on string aliases (testContextualBindingDoesNotFollowStaleAliases),
  * nested optional dependencies, and method injection through call()
- * (testContextualBindingWorksForMethodInvocation).
+ * (testContextualBindingWorksForMethodInvocation). By name:
+ * - aliased string targets: testContextualBindingWorksWithAliasedTargets;
+ * - optional constructor parameters:
+ *   testContextualBindingWorksForNestedOptionalDependencies;
+ * - variadic parameters: testContextualBindingWorksForVariadicDependencies,
+ *   testContextualBindingWorksForVariadicDependenciesWithNothingBound,
+ *   testContextualBindingWorksForVariadicAfterNonVariadicDependencies,
+ *   testContextualBindingWorksForVariadicAfterNonVariadicDependenciesWithNothingBound,
+ *   testContextualBindingWorksForVariadicDependenciesWithoutFactory;
+ * - giveTagged(): testContextualBindingGivesTagsForArrayWithNoTagsDefined,
+ *   testContextualBindingGivesTagsForVariadicWithNoTagsDefined,
+ *   testContextualBindingGivesTagsForArray,
+ *   testContextualBindingGivesTagsForVariadic;
+ * - giveConfig(): testContextualBindingGivesValuesFromConfigOptionalValueNull,
+ *   testContextualBindingGivesValuesFromConfigOptionalValueSet,
+ *   testContextualBindingGivesValuesFromConfigWithDefault.
  */
 final class ContextualBindingTest extends TestCase {
     public function testContainerCanInjectDifferentImplementationsDependingOnContext(
