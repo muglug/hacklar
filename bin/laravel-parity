@@ -77,6 +77,34 @@ def recorded_missing_methods(findings):
             "unexplained": sorted(unexplained), "stale": sorted(set(reasons) - used)}
 
 
+CLASS_OMISSIONS = ROOT / "parity" / "class-omissions.tsv"
+
+
+def unported_classes(snapshot, manifest):
+    """Classify upstream declarations with no Hack mapping: a reason recorded
+    in parity/class-omissions.tsv for the class, or for a namespace written
+    as Prefix\\*, or no reason at all."""
+    reasons = {}
+    text = CLASS_OMISSIONS.read_text() if CLASS_OMISSIONS.is_file() else ""
+    for line in text.splitlines():
+        if line.strip() and not line.startswith("#"):
+            name, _, reason = line.partition("\t")
+            reasons[name.strip()] = reason.strip()
+    recorded, used, unexplained = 0, set(), []
+    for name in snapshot.get("inventory", {}):
+        if name in manifest["classes"]:
+            continue
+        key = name if name in reasons else next((k for k in sorted(reasons, key=len, reverse=True)
+                                                 if k.endswith("\\*") and name.startswith(k[:-1])), None)
+        if key is None:
+            unexplained.append(name)
+        else:
+            recorded += 1
+            used.add(key)
+    # An entry for a class that is now mapped, or that names nothing upstream, is stale.
+    return {"recorded": recorded, "unexplained": sorted(unexplained), "stale": sorted(set(reasons) - used)}
+
+
 SIGNATURE_REASONS = ROOT / "parity" / "signature-reasons.tsv"
 # Findings that are neither missing methods nor dependency or enum findings.
 SIGNATURE_KINDS = re.compile(r"^(parameter_type_\d+|return_type|parameter_count|required|parameter_default|"
@@ -371,9 +399,13 @@ def main():
         print(f"Recorded {len(actual)} unresolved findings; behavioral parity is not certified")
         return
     recorded = recorded_missing_methods(findings)
+    classes = unported_classes(snapshot, manifest)
     signatures = classify_signatures(findings, explanations, origins, read_reasons(SIGNATURE_REASONS))
     unresolved_kinds = Counter(x["kind"] for x in signatures["unresolved"])
     summary = {"mapped_classes": len(report), "unmapped_core_declarations": len(unmapped),
+        "upstream_classes_with_recorded_reason": classes["recorded"],
+        "upstream_classes_without_reason": classes["unexplained"],
+        "stale_class_omissions": classes["stale"],
         "missing_methods_with_recorded_reason": recorded["reason"],
         "missing_methods_excluded_as_magic": recorded["magic"],
         "missing_methods_without_reason": recorded["unexplained"],
@@ -395,6 +427,8 @@ def main():
     else:
         print(f"{len(report)} canonical mappings; {len(snapshot['symbols'])} pinned PHP declarations with inheritance and traits")
         print(f"{len(findings)} unresolved structural findings ({len(added)} new/changed, {len(stale)} stale baseline entries)")
+        print(f"Upstream classes without a port: {classes['recorded']} with a recorded reason, "
+              f"{len(classes['unexplained'])} without a reason; {len(classes['stale'])} stale class omissions")
         print(f"Missing methods: {summary['missing_methods_with_recorded_reason']} with a recorded reason, "
               f"{summary['missing_methods_excluded_as_magic']} excluded as runtime magic, "
               f"{len(summary['missing_methods_without_reason'])} without a reason")
@@ -407,6 +441,10 @@ def main():
         if args.check:
             for item in sorted(x["id"] for x in signatures["unresolved"])[:50]:
                 print("Unresolved signature finding: " + item)
+            for item in classes["unexplained"][:250]:
+                print("Upstream class without a port or a recorded reason: " + item)
+            for item in classes["stale"][:20]:
+                print("Recorded class omission is stale: " + item)
             for item in summary["missing_methods_without_reason"][:20]:
                 print("Missing method without a recorded reason: " + item)
             for item in summary["stale_method_omissions"][:20]:
@@ -418,7 +456,7 @@ def main():
             for item in stale[:20]:
                 print("Resolved; refresh the baseline: " + item)
     if (failures or (args.check and (added or stale or summary["missing_methods_without_reason"]
-                                     or summary["stale_method_omissions"] or signatures["stale"]
+                                     or summary["stale_method_omissions"] or signatures["stale"] or classes["stale"]
                                      or signatures["unresolved"]))
             or (args.strict and findings)):
         raise SystemExit(1)

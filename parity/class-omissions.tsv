@@ -1,0 +1,36 @@
+# Upstream classes with no Hack port, each with the design decision that leaves it out.
+# A line names a class, or a namespace as Prefix\*. Stale lines fail laravel-parity --check.
+Illuminate\Database\Concerns\ParsesSearchPath	PostgreSQL search_path parsing; the port's SQL drivers are MySQL and SQLite only (laravel-parity.json exceptions: no PostgreSQL)
+Illuminate\Database\Connectors\PostgresConnector	the port's SQL drivers are MySQL and SQLite only; no PostgreSQL
+Illuminate\Database\Connectors\SqlServerConnector	the port's SQL drivers are MySQL and SQLite only; no SQL Server
+Illuminate\Database\PostgresConnection	the port's SQL drivers are MySQL and SQLite only; no PostgreSQL
+Illuminate\Database\Query\Grammars\PostgresGrammar	the port's SQL drivers are MySQL and SQLite only; no PostgreSQL
+Illuminate\Database\Query\Grammars\SqlServerGrammar	the port's SQL drivers are MySQL and SQLite only; no SQL Server
+Illuminate\Database\Query\Processors\PostgresProcessor	the port's SQL drivers are MySQL and SQLite only; no PostgreSQL
+Illuminate\Database\Query\Processors\SqlServerProcessor	the port's SQL drivers are MySQL and SQLite only; no SQL Server
+Illuminate\Database\Schema\Grammars\PostgresGrammar	the port's SQL drivers are MySQL and SQLite only; no PostgreSQL
+Illuminate\Database\Schema\Grammars\SqlServerGrammar	the port's SQL drivers are MySQL and SQLite only; no SQL Server
+Illuminate\Database\Schema\PostgresBuilder	the port's SQL drivers are MySQL and SQLite only; no PostgreSQL
+Illuminate\Database\Schema\PostgresSchemaState	the port's SQL drivers are MySQL and SQLite only; no PostgreSQL
+Illuminate\Database\Schema\SqlServerBuilder	the port's SQL drivers are MySQL and SQLite only; no SQL Server
+Illuminate\Database\SqlServerConnection	the port's SQL drivers are MySQL and SQLite only; no SQL Server
+Illuminate\Foundation\CloudBootstrapper	Laravel Cloud integration is out of scope
+Illuminate\Foundation\Cloud\*	Laravel Cloud integration is out of scope
+Illuminate\Support\Facades\Cloud	Laravel Cloud integration is out of scope
+Illuminate\Queue\BeanstalkdQueue	the Beanstalkd/Pheanstalk queue driver is out of scope
+Illuminate\Queue\Connectors\BeanstalkdConnector	the Beanstalkd/Pheanstalk queue driver is out of scope
+Illuminate\Queue\Jobs\BeanstalkdJob	the Beanstalkd/Pheanstalk queue driver is out of scope
+Illuminate\Support\Facades\ParallelTesting	ParaTest parallel testing is out of scope; Hack tests run under the project's own runner
+Illuminate\Testing\Concerns\RunsInParallel	ParaTest parallel testing is out of scope; Hack tests run under the project's own runner
+Illuminate\Testing\ParallelConsoleOutput	ParaTest parallel testing is out of scope; Hack tests run under the project's own runner
+Illuminate\Testing\ParallelRunner	ParaTest parallel testing is out of scope; Hack tests run under the project's own runner
+Illuminate\Testing\ParallelTesting	ParaTest parallel testing is out of scope; Hack tests run under the project's own runner
+Illuminate\Testing\ParallelTestingServiceProvider	ParaTest parallel testing is out of scope; Hack tests run under the project's own runner
+Illuminate\View\Compilers\*	views are XHP (laravel-parity.json exceptions); Blade compiles templates to PHP source that is included at runtime, which HHVM repo-authoritative builds cannot do
+Illuminate\View\Engines\CompilerEngine	views are XHP; the Blade compiler engine includes compiled PHP templates
+Illuminate\View\Engines\PhpEngine	views are XHP; the PHP engine includes PHP template files at runtime
+Illuminate\View\RawTemplate	views are XHP; a raw Blade template string compiled at runtime
+Illuminate\Support\Facades\Blade	views are XHP; the facade fronts the Blade compiler
+Illuminate\Foundation\Console\ViewCacheCommand	views are XHP; precompiling Blade templates has nothing to compile
+Illuminate\Foundation\Exceptions\Renderer\Mappers\BladeMapper	views are XHP; maps compiled Blade line numbers back to template sources
+Illuminate\Testing\Concerns\TestViews	ParaTest per-process compiled-view paths; parallel testing and Blade are out of scope

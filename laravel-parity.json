@@ -5800,6 +5800,6 @@
     }
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "a5b380ec485309f83c20326ba417342e746984f055c354c0996ac4ea29345c8a",
+  "upstream_snapshot_sha256": "5bed693608c079b26028f8a98b96f84d2d1c51e652cad2d72acda370278b188c",
   "baseline": "laravel-parity-baseline.json"
 }
