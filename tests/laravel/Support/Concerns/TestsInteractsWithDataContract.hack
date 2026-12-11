@@ -18,13 +18,12 @@ use type Illuminate\Support\ValidatedInput;
  * equals() is a string comparison), and interval units are strings rather
  * than Carbon\Unit cases: the project has no Carbon, ramsey/uuid or
  * symfony/uid port to return.
- * str() and string() return a string rather than a Stringable, as the
- * project has no Stringable port; ->value() is dropped from those
- * assertions.
+ * str() and string() return a Stringable, as in Laravel; ->value() is
+ * spelled ->toString().
  *
  * Left out: assertInstanceOf checks on Stringable, Collection,
  * CarbonInterval, UuidInterface and Ulid — the return types are checked
- * statically, and the classes other than Collection have no port.
+ * statically, and Carbon, ramsey/uuid and symfony/uid have no port.
  * Left out: TestEnum (a pure enum) cases in enum, enums and whenEnum —
  * Hack enums are always backed.
  */
@@ -595,11 +594,14 @@ trait TestsInteractsWithDataContract {
             'empty_str' => '',
         ]);
 
-        self::assertSame('123', $data->str('int'));
-        self::assertSame('abc', $data->str('str'));
-        self::assertSame('', $data->str('empty_str'));
-        self::assertSame('', $data->str('unknown_key'));
-        self::assertSame('default', $data->str('unknown_key', 'default'));
+        self::assertSame('123', $data->str('int')->toString());
+        self::assertSame('abc', $data->str('str')->toString());
+        self::assertSame('', $data->str('empty_str')->toString());
+        self::assertSame('', $data->str('unknown_key')->toString());
+        self::assertSame(
+            'default',
+            $data->str('unknown_key', 'default')->toString(),
+        );
     }
 
     protected function assertDataStringContract(): void {
@@ -613,15 +615,18 @@ trait TestsInteractsWithDataContract {
             'empty_str' => '',
         ]);
 
-        self::assertSame('123', $data->string('int'));
-        self::assertSame('456', $data->string('int_str'));
-        self::assertSame('123.456', $data->string('float'));
-        self::assertSame('123.456', $data->string('float_str'));
-        self::assertSame('0.000', $data->string('float_str_zero'));
-        self::assertSame('abc', $data->string('str'));
-        self::assertSame('', $data->string('empty_str'));
-        self::assertSame('', $data->string('unknown_key'));
-        self::assertSame('default', $data->string('unknown_key', 'default'));
+        self::assertSame('123', $data->string('int')->toString());
+        self::assertSame('456', $data->string('int_str')->toString());
+        self::assertSame('123.456', $data->string('float')->toString());
+        self::assertSame('123.456', $data->string('float_str')->toString());
+        self::assertSame('0.000', $data->string('float_str_zero')->toString());
+        self::assertSame('abc', $data->string('str')->toString());
+        self::assertSame('', $data->string('empty_str')->toString());
+        self::assertSame('', $data->string('unknown_key')->toString());
+        self::assertSame(
+            'default',
+            $data->string('unknown_key', 'default')->toString(),
+        );
     }
 
     protected function assertDataStringStrictContract(): void {
@@ -633,23 +638,41 @@ trait TestsInteractsWithDataContract {
             'array' => vec['a', 'b'],
         ]);
 
-        self::assertSame('123', $data->string('int', 'default', true));
-        self::assertSame('1.5', $data->string('float', 'default', true));
-        self::assertSame('abc', $data->string('str', 'default', true));
-        self::assertSame('', $data->string('empty_str', 'default', true));
-        self::assertSame('default', $data->string('array', 'default', true));
         self::assertSame(
-            'default',
-            $data->string('unknown_key', 'default', true),
+            '123',
+            $data->string('int', 'default', true)->toString(),
         );
-        self::assertSame('', $data->string('array', null, true));
+        self::assertSame(
+            '1.5',
+            $data->string('float', 'default', true)->toString(),
+        );
+        self::assertSame(
+            'abc',
+            $data->string('str', 'default', true)->toString(),
+        );
+        self::assertSame(
+            '',
+            $data->string('empty_str', 'default', true)->toString(),
+        );
+        self::assertSame(
+            'default',
+            $data->string('array', 'default', true)->toString(),
+        );
+        self::assertSame(
+            'default',
+            $data->string('unknown_key', 'default', true)->toString(),
+        );
+        self::assertSame('', $data->string('array', null, true)->toString());
 
-        self::assertSame('abc', $data->str('str', 'default', true));
-        self::assertSame('default', $data->str('array', 'default', true));
+        self::assertSame('abc', $data->str('str', 'default', true)->toString());
+        self::assertSame(
+            'default',
+            $data->str('array', 'default', true)->toString(),
+        );
 
         self::assertSame(
             'default',
-            $data->string('array', () ==> 'default', true),
+            $data->string('array', () ==> 'default', true)->toString(),
         );
     }
 
@@ -861,8 +884,14 @@ trait TestsInteractsWithDataContract {
         $data =
             static::arrayToDataFactory(dict['true' => true, 'false' => false]);
 
-        self::assertSame('default', $data->string('true', 'default', true));
-        self::assertSame('default', $data->string('false', 'default', true));
+        self::assertSame(
+            'default',
+            $data->string('true', 'default', true)->toString(),
+        );
+        self::assertSame(
+            'default',
+            $data->string('false', 'default', true)->toString(),
+        );
         self::assertNull($data->integer('true', null, true));
         self::assertNull($data->integer('false', null, true));
         self::assertNull($data->float('true', null, true));
@@ -1378,7 +1407,7 @@ trait TestsInteractsWithDataContract {
         self::assertFalse($missing->value);
         self::assertFalse($filled->value);
 
-        self::assertSame('', $data->string('city'));
+        self::assertSame('', $data->string('city')->toString());
         self::assertFalse($data->boolean('city'));
         self::assertSame(0, $data->integer('city'));
         self::assertSame(0.0, $data->float('city'));
@@ -1395,7 +1424,7 @@ trait TestsInteractsWithDataContract {
     protected function assertDataNullValuesIgnoreDefaultsContract(): void {
         $data = static::arrayToDataFactory(dict['city' => null]);
 
-        self::assertSame('', $data->string('city', 'default'));
+        self::assertSame('', $data->string('city', 'default')->toString());
         self::assertFalse($data->boolean('city', true));
         self::assertSame(0, $data->integer('city', 123456));
         self::assertSame(0.0, $data->float('city', 123.456));

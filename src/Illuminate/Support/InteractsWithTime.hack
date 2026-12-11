@@ -2,13 +2,20 @@ namespace Illuminate\Support;
 
 use namespace HH\Lib\{Math, Str};
 
+// Laravel's DateTimeInterface|DateInterval|int delay. A case type cannot
+// hold both an interface and a class, so DateTimeInterface is spelled as its
+// two implementations.
+case type TimeDelay = int | \DateInterval | \DateTime | \DateTimeImmutable;
+// Laravel's DateTimeInterface|int result of parseDateInterval.
+case type TimeDelayEnd = int | \DateTime | \DateTimeImmutable;
+
 /**
  * Laravel's delay helpers. A delay is a DateTimeInterface (an absolute
  * time), a DateInterval (relative to now) or a number of seconds.
  */
 trait InteractsWithTime {
     // Seconds from now until the delay, never negative for a time.
-    protected function secondsUntil(mixed $delay): int {
+    protected function secondsUntil(TimeDelay $delay): int {
         $delay = $this->parseDateInterval($delay);
         return $delay is \DateTimeInterface
             ? Math\maxva(0, (int)$delay->getTimestamp() - $this->currentTime())
@@ -16,7 +23,7 @@ trait InteractsWithTime {
     }
 
     // The Unix timestamp at which the delay ends.
-    protected function availableAt(mixed $delay = 0): int {
+    protected function availableAt(TimeDelay $delay = 0): int {
         $delay = $this->parseDateInterval($delay);
         return $delay is \DateTimeInterface
             ? (int)$delay->getTimestamp()
@@ -24,7 +31,7 @@ trait InteractsWithTime {
     }
 
     // Turns a DateInterval into the time it ends; other delays pass through.
-    protected function parseDateInterval(mixed $delay): mixed {
+    protected function parseDateInterval(TimeDelay $delay): TimeDelayEnd {
         if ($delay is \DateInterval)
             return (new \DateTimeImmutable('@'.$this->currentTime()))
                 ->add($delay);
@@ -61,11 +68,7 @@ trait InteractsWithTime {
         return Str\join($parts, ' ');
     }
 
-    private static function delaySeconds(mixed $delay): int {
-        if ($delay is int) return $delay;
-        if ($delay is float) return (int)$delay;
-        if ($delay is string && \is_numeric($delay)) return (int)$delay;
-        invariant($delay is null, 'Unsupported delay');
-        return 0;
+    private static function delaySeconds(int $delay): int {
+        return $delay;
     }
 }

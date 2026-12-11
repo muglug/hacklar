@@ -71,13 +71,13 @@ interface InteractsWithData {
         arraykey $key,
         ?InputStringDefault $default = null,
         bool $strict = false,
-    ): string;
+    ): \Illuminate\Support\Stringable;
 
     public function string(
         arraykey $key,
         ?InputStringDefault $default = null,
         bool $strict = false,
-    ): string;
+    ): \Illuminate\Support\Stringable;
 
     public function boolean(
         ?arraykey $key = null,

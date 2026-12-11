@@ -45,8 +45,8 @@ function project_enum_and_string_input(): void {
                     'previous' => WorkerStopReason::QueueEmpty,
                     'current' => WorkerStopReason::TimedOut,
                 ] &&
-            $safe->str('job.status') === 'timed_out' &&
-            $safe->string('job.private', 'filtered') === 'filtered',
+            $safe->str('job.status')->toString() === 'timed_out' &&
+            $safe->string('job.private', 'filtered')->toString() === 'filtered',
         'Enum and string accessors read only the validated projection',
     );
 }

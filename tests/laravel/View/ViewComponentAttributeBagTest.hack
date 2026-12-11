@@ -342,7 +342,10 @@ final class ViewComponentAttributeBagTest extends TestCase {
 
         $bag = new ComponentAttributeBag(dict['city' => null]);
 
-        self::assertSame('default', $bag->string('city', 'default'));
+        self::assertSame(
+            'default',
+            $bag->string('city', 'default')->toString(),
+        );
         self::assertTrue($bag->boolean('city', true));
         self::assertSame(42, $bag->integer('city', 42));
         self::assertSame(4.2, $bag->float('city', 4.2));

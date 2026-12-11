@@ -902,7 +902,7 @@ final class Request extends Facade {
         arraykey $key,
         ?\Illuminate\Support\Traits\InputStringDefault $default = null,
         bool $strict = false,
-    ): string {
+    ): \Illuminate\Support\Stringable {
         return static::getFacadeRoot()->str($key, $default, $strict);
     }
 
@@ -910,7 +910,7 @@ final class Request extends Facade {
         arraykey $key,
         ?\Illuminate\Support\Traits\InputStringDefault $default = null,
         bool $strict = false,
-    ): string {
+    ): \Illuminate\Support\Stringable {
         return static::getFacadeRoot()->string($key, $default, $strict);
     }
 

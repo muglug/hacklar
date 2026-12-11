@@ -534,11 +534,11 @@ final class TimeProbe {
         return $this->now;
     }
 
-    public function until(mixed $delay): int {
+    public function until(\Illuminate\Support\TimeDelay $delay): int {
         return $this->secondsUntil($delay);
     }
 
-    public function at(mixed $delay): int {
+    public function at(\Illuminate\Support\TimeDelay $delay): int {
         return $this->availableAt($delay);
     }
 
@@ -546,7 +546,9 @@ final class TimeProbe {
         return $this->availableAt();
     }
 
-    public function interval(mixed $delay): mixed {
+    public function interval(
+        \Illuminate\Support\TimeDelay $delay,
+    ): \Illuminate\Support\TimeDelayEnd {
         return $this->parseDateInterval($delay);
     }
 
@@ -562,7 +564,6 @@ function interacts_with_time_contract(): void {
     $parsed = $time->interval(new \DateInterval('PT30S'));
     invariant(
         $time->until(15) === 15 &&
-            $time->until('20') === 20 &&
             $time->until($later) === 60 &&
             $time->until($earlier) === 0 &&
             $time->until(new \DateInterval('PT2M')) === 120 &&

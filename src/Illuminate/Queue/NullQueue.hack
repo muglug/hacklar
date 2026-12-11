@@ -1,5 +1,7 @@
 namespace Illuminate\Queue;
 
+use type Illuminate\Support\TimeDelay;
+
 /**
  * A driver queue that discards every job. The NullConnector opens it for
  * a connection that Hacklar\JobQueue runs in discard mode, so jobs pushed
@@ -44,7 +46,7 @@ final class NullQueue extends Queue {
     // Push a new job onto the queue after (n) seconds: it is discarded.
     <<__Override>>
     public async function later(
-        mixed $delay,
+        TimeDelay $delay,
         QueuePushable $job,
         string $data = '',
         ?string $queue = null,

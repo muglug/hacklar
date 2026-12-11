@@ -12,8 +12,8 @@ case type RuleValues = RuleValue
     | Container<RuleValue>
     | \Illuminate\Contracts\Support\Arrayable<arraykey, mixed>;
 
-// Field names: one, or a list.
-case type RuleFields = string | Traversable<string>;
+// Field names: one, or a Hack array of them (Laravel's string|array).
+case type RuleFields = string | Container<string>;
 
 // A rule condition: a boolean or a callback returning one.
 case type RuleCondition = bool | (function(): bool);

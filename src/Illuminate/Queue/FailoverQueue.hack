@@ -1,5 +1,7 @@
 namespace Illuminate\Queue;
 
+use type Illuminate\Support\TimeDelay;
+
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Support\Collection;
 use type Illuminate\Queue\Events\QueueFailedOver;
@@ -97,7 +99,7 @@ final class FailoverQueue extends Queue {
     // seconds.
     <<__Override>>
     public async function later(
-        mixed $delay,
+        TimeDelay $delay,
         QueuePushable $job,
         string $data = '',
         ?string $queue = null,

@@ -1,5 +1,7 @@
 namespace Illuminate\Queue;
 
+use type Illuminate\Support\TimeDelay;
+
 use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
 use type Illuminate\Support\Collection;
 use type Hacklar\FailedJobData;
@@ -144,7 +146,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     // Push a raw job onto the queue after (n) seconds.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
     protected function laterRaw(
-        mixed $delay,
+        TimeDelay $delay,
         string $payload,
         ?string $queue = null,
     ): Awaitable<string> {
@@ -175,7 +177,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     public function deleteAndRelease(
         string $queue,
         Jobs\RedisJob $job,
-        mixed $delay,
+        int $delay,
     ): Awaitable<void> {
         return $this->forQueue($queue)
             ->postpone($job->getReservedJob(), $this->availableAt($delay));
