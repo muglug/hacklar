@@ -43,8 +43,8 @@ type FileServer = (function(
  * the throw, report, url, prefix and visibility settings mean what they
  * mean in Laravel. Visibility is per disk, not per file: getVisibility()
  * reports the configured one and setVisibility() fails for the other.
- * Laravel's File class is not ported, so putFile() and putFileAs() take an
- * UploadedFile or a local path. Left out: Macroable and the Flysystem
+ * putFile() and putFileAs() take a File, an UploadedFile or a local path.
+ * Left out: Macroable and the Flysystem
  * accessors (getDriver, getAdapter).
  */
 abstract class FilesystemAdapter
@@ -110,7 +110,10 @@ abstract class FilesystemAdapter
     ): Awaitable<bool> {
         $options =
             $options is string ? dict['visibility' => $options] : $options;
-        if ($contents is \Illuminate\Http\UploadedFile)
+        if (
+            $contents is \Illuminate\Http\UploadedFile ||
+            $contents is \Illuminate\Http\File
+        )
             return (await $this->putFile($path, $contents, $options))
                 is nonnull;
         try {
@@ -136,15 +139,7 @@ abstract class FilesystemAdapter
         FileSource $file,
         StorageOptions $options = dict[],
     ): Awaitable<?string> {
-        $file = $file is string
-            ? new \Illuminate\Http\UploadedFile(
-                $file,
-                \basename($file),
-                null,
-                null,
-                true,
-            )
-            : $file;
+        $file = $file is string ? new \Illuminate\Http\File($file) : $file;
         return $this->putFileAs($path, $file, $file->hashName(), $options);
     }
 

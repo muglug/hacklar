@@ -4,9 +4,11 @@ namespace HackCompat\Filesystem;
 // that take one or several.
 case type StoragePaths = string | vec<string>;
 
-// What put() writes: contents, or an uploaded file (putFile() also takes a
-// local path).
-case type FileSource = string | \Illuminate\Http\UploadedFile;
+// What put() writes: contents, or a File or uploaded file (putFile() also
+// takes a local path).
+case type FileSource = string
+    | \Illuminate\Http\File
+    | \Illuminate\Http\UploadedFile;
 
 // Laravel's put() options: a visibility, or an options array.
 case type StorageOptions = string | dict<string, mixed>;

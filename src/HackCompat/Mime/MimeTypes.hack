@@ -1,11 +1,11 @@
 namespace HackCompat\Mime;
 
-use namespace HH\Lib\Str;
+use namespace HH\Lib\{Regex, Str};
 
 // The extension tables of Symfony's Mime\MimeTypes (updated from upstream
 // on 2026-02-02), which Laravel's UploadedFile and Testing\MimeType read.
-// Symfony's MIME guessers are not ported: UploadedFile reads the type with
-// finfo.
+// Symfony's MIME guessers are not ported: guessMimeType() reads the type
+// with finfo.
 final class MimeTypes {
     private static ?MimeTypes $default = null;
 
@@ -13,6 +13,31 @@ final class MimeTypes {
         $default = self::$default ?? new MimeTypes();
         self::$default = $default;
         return $default;
+    }
+
+    // The MIME type of a file, read with finfo, as Symfony's
+    // FileinfoMimeTypeGuesser does.
+    public static function guessMimeType(string $path): string {
+        $info = \finfo_open(\FILEINFO_MIME_TYPE) as resource;
+        try {
+            $type = \finfo_file($info, $path);
+        } finally {
+            \finfo_close($info);
+        }
+        // HHVM's bundled libmagic reads an SVG without an XML declaration
+        // as text; newer libmagic, as PHP uses, reports image/svg+xml.
+        if ($type === 'text/plain' || $type === 'text/xml') {
+            $head = \file_get_contents($path, false, null, 0, 1024);
+            if (
+                $head is string &&
+                Regex\matches(
+                    $head,
+                    re"/^\s*(<\?xml[^>]*>\s*)?(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i",
+                )
+            )
+                return 'image/svg+xml';
+        }
+        return $type;
     }
 
     // The extensions for a MIME type, the most common first.

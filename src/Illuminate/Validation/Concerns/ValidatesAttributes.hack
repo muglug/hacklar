@@ -98,23 +98,9 @@ trait ValidatesAttributes {
     }
 
     protected function getDnsRecords(string $hostname, int $type): mixed {
-        if (self::$fakeDnsLookups) {
-            $hostname = Str\trim_right($hostname, '.');
-            if (
-                !Regex\matches(
-                    $hostname,
-                    re"/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i",
-                ) ||
-                \filter_var($hostname, \FILTER_VALIDATE_IP) !== false
-            ) return false;
-            return vec[dict[
-                'host' => $hostname,
-                'class' => 'IN',
-                'ttl' => 60,
-                'type' => 'A',
-                'ip' => '127.0.0.1',
-            ]];
-        }
+        if (self::$fakeDnsLookups)
+            return (new \Illuminate\Validation\FakeDnsGetRecordWrapper())
+                ->getRecords($hostname, $type);
         $_authns = null;
         $_addtl = null;
         return \dns_get_record($hostname, $type, inout $_authns, inout $_addtl);
@@ -894,21 +880,9 @@ trait ValidatesAttributes {
             case 'strict':
                 return self::isRfcEmail($value, true);
             case 'filter':
-                return \filter_var($value, \FILTER_VALIDATE_EMAIL) !== false;
+                return (new FilterEmailValidation())->isValid($value);
             case 'filter_unicode':
-                $at = Str\search_last($value, '@');
-                if ($at is null || !\mb_check_encoding($value, 'UTF-8'))
-                    return false;
-                $local = Regex\replace(
-                    Str\slice($value, 0, $at),
-                    re"/[^\\x00-\\x7F]/u",
-                    'a',
-                );
-                return \filter_var(
-                    $local.Str\slice($value, $at),
-                    \FILTER_VALIDATE_EMAIL,
-                ) !==
-                    false;
+                return FilterEmailValidation::unicode()->isValid($value);
             case 'dns':
                 $at = Str\search_last($value, '@');
                 if ($at is null) return false;

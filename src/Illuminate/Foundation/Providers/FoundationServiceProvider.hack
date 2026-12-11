@@ -19,8 +19,10 @@ use type Illuminate\Foundation\Console\Kernel as ConsoleKernel;
  * - Deferred callbacks belong to each request or console run, which
  *   runs them itself, so no CommandFinished or JobAttempted listener is
  *   needed.
- * - The HTTP client factory and Vite are built by the application with
- *   their own configuration (Vite takes its asset root).
+ * - The HTTP client factory is built by the application with its own
+ *   configuration.
+ * Vite is bound as a singleton over the public build directory, as
+ * Laravel's provider does; an application may bind its own.
  */
 /* HAKANA_IGNORE[UnusedClass] Applications list it in their providers. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel providers may customize their registration. */
@@ -33,6 +35,19 @@ class FoundationServiceProvider
         $this->registerConsoleSchedule();
         $this->registerUriUrlGeneration();
         $this->registerMaintenanceModeManager();
+        $this->registerVite();
+    }
+
+    // Register Vite over the public build directory, as Laravel's
+    // singletons list does.
+    private function registerVite(): void {
+        $this->app->withServices($services ==> {
+            $services->singleton<\Illuminate\Foundation\Vite>(
+                $_container ==> new \Illuminate\Foundation\Vite(
+                    $this->app->publicPath('build'),
+                ),
+            );
+        });
     }
 
     // Register the console schedule implementation.

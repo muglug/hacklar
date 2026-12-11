@@ -5766,6 +5766,54 @@
     "Illuminate\\Foundation\\Http\\Concerns\\InteractsWithModels": {
       "hack": "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.hack",
       "php": "src/Illuminate/Foundation/Http/Concerns/InteractsWithModels.php"
+    },
+    "Illuminate\\Http\\File": {
+      "hack": "src/Illuminate/Http/File.hack",
+      "php": "src/Illuminate/Http/File.php"
+    },
+    "Illuminate\\Http\\FileHelpers": {
+      "hack": "src/Illuminate/Http/FileHelpers.hack",
+      "php": "src/Illuminate/Http/FileHelpers.php"
+    },
+    "Illuminate\\Support\\Facades\\MaintenanceMode": {
+      "hack": "src/Illuminate/Support/Facades/MaintenanceMode.hack",
+      "php": "src/Illuminate/Support/Facades/MaintenanceMode.php"
+    },
+    "Illuminate\\Support\\Facades\\Password": {
+      "hack": "src/Illuminate/Support/Facades/Password.hack",
+      "php": "src/Illuminate/Support/Facades/Password.php"
+    },
+    "Illuminate\\Support\\Facades\\Response": {
+      "hack": "src/Illuminate/Support/Facades/Response.hack",
+      "php": "src/Illuminate/Support/Facades/Response.php"
+    },
+    "Illuminate\\Support\\Facades\\Validator": {
+      "hack": "src/Illuminate/Support/Facades/Validator.hack",
+      "php": "src/Illuminate/Support/Facades/Validator.php"
+    },
+    "Illuminate\\Support\\Facades\\Vite": {
+      "hack": "src/Illuminate/Support/Facades/Vite.hack",
+      "php": "src/Illuminate/Support/Facades/Vite.php"
+    },
+    "Illuminate\\Http\\Concerns\\CanBePrecognitive": {
+      "hack": "src/Illuminate/Http/Concerns/CanBePrecognitive.hack",
+      "php": "src/Illuminate/Http/Concerns/CanBePrecognitive.php"
+    },
+    "Illuminate\\Http\\Concerns\\InteractsWithFlashData": {
+      "hack": "src/Illuminate/Http/Concerns/InteractsWithFlashData.hack",
+      "php": "src/Illuminate/Http/Concerns/InteractsWithFlashData.php"
+    },
+    "Illuminate\\Validation\\Concerns\\FilterEmailValidation": {
+      "hack": "src/Illuminate/Validation/Concerns/FilterEmailValidation.hack",
+      "php": "src/Illuminate/Validation/Concerns/FilterEmailValidation.php"
+    },
+    "Illuminate\\Validation\\FakeDnsGetRecordWrapper": {
+      "hack": "src/Illuminate/Validation/FakeDnsGetRecordWrapper.hack",
+      "php": "src/Illuminate/Validation/FakeDnsGetRecordWrapper.php"
+    },
+    "Illuminate\\Log\\Formatters\\JsonFormatter": {
+      "hack": "src/Illuminate/Log/Formatters/JsonFormatter.hack",
+      "php": "src/Illuminate/Log/Formatters/JsonFormatter.php"
     }
   },
   "php_dependency_paths": {
@@ -5800,6 +5848,6 @@
     }
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "5bed693608c079b26028f8a98b96f84d2d1c51e652cad2d72acda370278b188c",
+  "upstream_snapshot_sha256": "9f46576ff4d0ceee221c91918190b4ed8a16d607ebd350968aa78f5621b5f161",
   "baseline": "laravel-parity-baseline.json"
 }
