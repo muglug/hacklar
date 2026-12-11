@@ -10,9 +10,7 @@ abstract final class Env {
     public static function getOrFail(string $key): string {
         $value = \getenv($key);
         if (!($value is string))
-            throw new \RuntimeException(
-                'Environment variable ['.$key.'] has no value.',
-            );
+            throw new \RuntimeException('['.$key.'] has no value');
         return $value;
     }
 

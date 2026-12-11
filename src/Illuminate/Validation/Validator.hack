@@ -68,6 +68,20 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     // attribute that has an array or list rule and rules beneath it.
     public bool $excludeUnvalidatedArrayKeys = false;
 
+    // The validation rules that imply the field is a file.
+    private vec<string> $fileRules = vec[
+        'Between',
+        'Dimensions',
+        'Extensions',
+        'File',
+        'Image',
+        'Max',
+        'Mimes',
+        'Mimetypes',
+        'Min',
+        'Size',
+    ];
+
     private vec<string> $implicitRules = vec[
         'Accepted',
         'AcceptedIf',
@@ -656,7 +670,36 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
 
     public function validated(): dict<arraykey, mixed> {
         $this->check();
-        return $this->project($this->data, $this->selection);
+        // Laravel's passes() removes the excluded attributes from the data.
+        $data = $this->data;
+        if (C\is_empty($this->excludeAttributes))
+            return $this->project($data, $this->selection);
+        \Illuminate\Support\Arr::forget(
+            inout $data,
+            vec($this->excludeAttributes),
+        );
+        return self::restoreLists(
+            $this->project($data, $this->selection),
+            $this->data,
+        );
+    }
+
+    // Arr::forget() turns a vec into a dict; the lists of the input that
+    // are still lists become vecs again.
+    private static function restoreLists(
+        dict<arraykey, mixed> $result,
+        KeyedContainer<arraykey, mixed> $original,
+    ): dict<arraykey, mixed> {
+        foreach ($result as $key => $value) {
+            $source = $original[$key] ?? null;
+            if (!($value is dict<_, _>) || !($source is KeyedContainer<_, _>))
+                continue;
+            $restored = self::restoreLists($value, $source);
+            $result[$key] = $source is vec<_> && \HH\is_list_like($restored)
+                ? vec($restored)
+                : $restored;
+        }
+        return $result;
     }
 
     public function safe(): ValidatedInput {
@@ -972,7 +1015,19 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
         $this->distinctValues = dict[];
         $this->distinctValueGroups = dict[];
         try {
-            foreach ($this->preparedRules as list($path, $rules)) {
+            // As Laravel's rule parser moves expanded wildcard rules after
+            // the others, those run last.
+            $ordered = Vec\concat(
+                Vec\filter(
+                    $this->preparedRules,
+                    $prepared ==> !Str\contains($prepared[0], '*'),
+                ),
+                Vec\filter(
+                    $this->preparedRules,
+                    $prepared ==> Str\contains($prepared[0], '*'),
+                ),
+            );
+            foreach ($ordered as list($path, $rules)) {
                 if ($this->shouldStop()) break;
                 $this->walk(
                     $this->data,
@@ -1055,6 +1110,19 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
                     $this->replaceAsterisksInParameters($parameters, $keys);
         }
         if (!$this->isValidatable($name, $attribute, $value)) return;
+        // A file that failed to upload fails with "uploaded" when a rule
+        // implies it is a file, or the field is required.
+        if (
+            $value is \Illuminate\Http\UploadedFile &&
+            !$value->isValid() &&
+            $this->hasRule(
+                $attribute,
+                Vec\concat($this->fileRules, $this->implicitRules),
+            )
+        ) {
+            $this->addFailure($attribute, 'uploaded', vec[]);
+            return;
+        }
         $this->numericRules = $this->defaultNumericRules;
         if ($rule->passes($this, $attribute, $value, $parameters)) return;
         $message = $rule->message;
@@ -1254,6 +1322,7 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
             return $this->activeErrors?->has($attribute) ??
                 C\contains_key($this->errors, $attribute);
         $failed = $this->failedRules[$attribute] ?? dict[];
+        if (C\contains_key($failed, 'uploaded')) return true;
         return $this->hasRule($attribute, $this->implicitRules) &&
             C\any(Vec\keys($failed), $rule ==> $this->isImplicit($rule));
     }
@@ -1788,7 +1857,6 @@ final class Validator implements \Illuminate\Contracts\Validation\Validator {
     }
 
     // Flush the validator's global state.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function flushState(): void {
         self::$fakeDnsLookups = false;
     }

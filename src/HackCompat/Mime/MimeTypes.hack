@@ -1800,6 +1800,7 @@ final class MimeTypes {
         'text/x-pascal' => vec['p', 'pas'],
         'text/x-patch' => vec['diff', 'patch'],
         'text/x-perl' => vec['pl', 'PL', 'pm', 'al', 'perl', 'pod', 't'],
+        'text/x-php' => vec['php'],
         'text/x-po' => vec['po'],
         'text/x-pot' => vec['pot'],
         'text/x-processing' => vec['pde'],

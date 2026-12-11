@@ -22,7 +22,8 @@ use type Illuminate\Log\LogManager;
  * scalar values; test_throws_when_pushing_to_non_list_array,
  * test_throws_when_popping_from_non_list_array,
  * test_throws_when_popping_from_hidden_non_list_array, the *_with_closures
- * stack cases, test_it_handles_eloquent, the deleted-model and
+ * stack cases (test_it_can_check_if_value_is_in_context_stack_with_closures,
+ * test_it_can_check_if_value_is_in_hidden_context_stack_with_closures), test_it_handles_eloquent, the deleted-model and
  * incomplete-class cases). Log lines are this port's text format, with the
  * context in their "extra" field; Monolog's placeholder replacement and
  * channel names are not ported, so the logging cases check the extra
@@ -372,6 +373,18 @@ final class ContextTest extends TestCase {
             ' context={"name":"Tim"} extra={"name":"James"}',
             $log,
         );
+    }
+
+    // The message keeps its placeholder; the context lands in the line's
+    // extra field rather than being interpolated.
+    public function test_it_doesnt_allow_context_to_be_used_as_parameters(
+    ): void {
+        self::context()->add('name', 'James');
+        $this->logger()->info('My name is {name}');
+        $log = \file_get_contents($this->path) as string;
+        self::assertStringContainsString('My name is {name}', $log);
+        self::assertStringNotContainsString('My name is James', $log);
+        self::assertStringContainsString('"name":"James"', $log);
     }
 
     public function test_does_not_add_hidden_context_to_logging(): void {

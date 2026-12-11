@@ -914,6 +914,28 @@ trait ValidatesAttributes {
                 if ($at is null) return false;
                 $domain = Str\slice($value, $at + 1);
                 if ($domain === '') return false;
+                // egulias' DNSCheckValidation rejects local domains and the
+                // reserved top-level names before any lookup.
+                $labels = Str\split(Str\trim_right($domain, '.'), '.');
+                if (
+                    C\count($labels) < 2 ||
+                    C\contains(
+                        vec[
+                            'test',
+                            'example',
+                            'invalid',
+                            'localhost',
+                            'local',
+                            'intranet',
+                            'internal',
+                            'private',
+                            'corp',
+                            'home',
+                            'lan',
+                        ],
+                        Str\lowercase(C\lastx($labels)),
+                    )
+                ) return false;
                 $records = $this->getDnsRecords(
                     $domain.'.',
                     \DNS_MX | \DNS_A | \DNS_AAAA,
@@ -1308,8 +1330,14 @@ trait ValidatesAttributes {
     }
 
     public function validateJson(string $attribute, mixed $value): bool {
-        if (!self::isScalar($value)) return false;
-        $text = self::stringify($value);
+        // Laravel also reads objects with __toString().
+        if ($value is \StringishObject) {
+            $text = $value->__toString();
+        } else if (!self::isScalar($value)) {
+            return false;
+        } else {
+            $text = self::stringify($value);
+        }
         $error = null;
         \json_decode_with_error($text, inout $error);
         return $error is null;
@@ -1346,7 +1374,9 @@ trait ValidatesAttributes {
         mixed $value,
         vec<string> $parameters,
     ): bool {
-        if (!($value is \Illuminate\Http\UploadedFile)) return false;
+        // Laravel's isValidFileInstance() check.
+        if (!($value is \Illuminate\Http\UploadedFile) || !$value->isValid())
+            return false;
         if ($this->shouldBlockPhpUpload($value, $parameters)) return false;
         if (C\contains($parameters, 'jpg') || C\contains($parameters, 'jpeg')) {
             $parameters =
@@ -1361,7 +1391,9 @@ trait ValidatesAttributes {
         mixed $value,
         vec<string> $parameters,
     ): bool {
-        if (!($value is \Illuminate\Http\UploadedFile)) return false;
+        // Laravel's isValidFileInstance() check.
+        if (!($value is \Illuminate\Http\UploadedFile) || !$value->isValid())
+            return false;
         if ($this->shouldBlockPhpUpload($value, $parameters)) return false;
         $mime = $value->getMimeType();
         return C\contains($parameters, $mime) ||
@@ -1373,7 +1405,9 @@ trait ValidatesAttributes {
         mixed $value,
         vec<string> $parameters,
     ): bool {
-        if (!($value is \Illuminate\Http\UploadedFile)) return false;
+        // Laravel's isValidFileInstance() check.
+        if (!($value is \Illuminate\Http\UploadedFile) || !$value->isValid())
+            return false;
         if ($this->shouldBlockPhpUpload($value, $parameters)) return false;
         return C\contains(
             Vec\map($parameters, $extension ==> Str\lowercase($extension)),
@@ -1393,10 +1427,9 @@ trait ValidatesAttributes {
         );
     }
 
-    // Uploads are only built from complete, valid PHP uploads, so every
-    // UploadedFile passes Laravel's isValid() check.
+    // Check that the given value is a valid file instance.
     public function isValidFileInstance(mixed $value): bool {
-        return $value is \Illuminate\Http\UploadedFile;
+        return $value is \Illuminate\Http\UploadedFile && $value->isValid();
     }
 
     // width, height, min_width, min_height, max_width, max_height,
@@ -1624,7 +1657,11 @@ trait ValidatesAttributes {
             !$this->validateNumeric($attribute, $value, vec[]) ||
             !$this->validateNumeric($attribute, $parameters[0], vec[])
         ) return false;
-        $numerator = $this->numberFrom($this->trim($value), $attribute);
+        try {
+            $numerator = $this->numberFrom($this->trim($value), $attribute);
+        } catch (\Illuminate\Support\Exceptions\MathException $_) {
+            return false;
+        }
         $denominator = $this->numberFrom($this->trim($parameters[0]));
         if ($numerator is null || $denominator is null) return false;
         if ($numerator == 0 && $denominator == 0) return false;
@@ -1772,6 +1809,10 @@ trait ValidatesAttributes {
         if ($value is null) return false;
         if ($value is string) return Str\trim($value) !== '';
         if ($value is Container<_>) return !C\is_empty($value);
+        if ($value is \Countable) return $value->count() > 0;
+        // Laravel's File check: a file without a path is empty.
+        if ($value is \Illuminate\Http\UploadedFile)
+            return $value->path() !== '';
         return true;
     }
 
@@ -2164,17 +2205,7 @@ trait ValidatesAttributes {
         mixed $value,
         vec<string> $parameters = vec[],
     ): bool {
-        if (!($value is string)) return false;
-        if (\filter_var($value, \FILTER_VALIDATE_URL) === false) return false;
-        $scheme = \parse_url($value, \PHP_URL_SCHEME);
-        if (!($scheme is string)) return false;
-        $scheme = Str\lowercase($scheme);
-        return C\is_empty($parameters)
-            ? Regex\matches($scheme, re"/^[a-z][a-z0-9+.-]*$/")
-            : C\contains(
-                Vec\map($parameters, $p ==> Str\lowercase($p)),
-                $scheme,
-            );
+        return \Illuminate\Support\Str::isUrl($value, $parameters);
     }
 
     public function validateUlid(string $attribute, mixed $value): bool {

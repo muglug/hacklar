@@ -27,7 +27,15 @@ use type Illuminate\Routing\{Route, RouteCollection};
  *   path is normalized before matching.
  * - testCannotCacheDuplicateRouteNames, testToSymfonyRouteCollection and
  *   the CompiledRouteCollection cases: route caching through Symfony's
- *   compiled matcher is not ported.
+ *   compiled matcher is not ported (testCompiledRouteCollectionPreservesRouteMetadata,
+ *   testCompiledRouteCollectionGetReturnsAllRoutesWhenMethodIsNull,
+ *   testCompiledRouteCollectionCanRetrieveByMethod,
+ *   testCompiledRouteCollectionCanRetrieveByAction,
+ *   testCompiledRouteCollectionActionLookupPrefersFirstRegisteredRoute,
+ *   testCompiledRouteCollectionCanGetRoutesByMethod,
+ *   testCompiledRouteCollectionDynamicallyAddedRouteOverridesCachedRouteForSameUri,
+ *   testCompiledRouteCollectionRequestMethodNotAllowed,
+ *   testCompiledRouteCollectionThrowsNotFoundForUnmatchedPath).
  */
 final class RouteCollectionTest extends TestCase {
     <<__LateInit>> private RouteCollection $routeCollection;

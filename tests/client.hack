@@ -1179,7 +1179,7 @@ async function catch_all_route_test(): Awaitable<void> {
         await $app->handle(new \Illuminate\Http\Request('OPTIONS', $path));
     invariant(
         $options->status === 200 &&
-            ($options->headers['Allow'] ?? '') === 'GET, HEAD',
+            ($options->headers['Allow'] ?? '') === 'GET,HEAD',
         'A valid catch-all participates in method matching',
     );
     foreach (

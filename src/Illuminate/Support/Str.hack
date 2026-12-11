@@ -513,10 +513,8 @@ final class Str {
     }
 
     // Determine if a given value is a valid URL.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public static function isUrl(
         mixed $value,
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         vec<string> $protocols = vec[],
     ): bool {
         if (!($value is string)) return false;

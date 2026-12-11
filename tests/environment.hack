@@ -50,8 +50,7 @@ ENV
             throw new \LogicException('Missing variable accepted');
         } catch (\RuntimeException $e) {
             invariant(
-                $e->getMessage() ===
-                    'Environment variable [LARA_TEST_MISSING] has no value.',
+                $e->getMessage() === '[LARA_TEST_MISSING] has no value',
                 'Missing variable message',
             );
         }

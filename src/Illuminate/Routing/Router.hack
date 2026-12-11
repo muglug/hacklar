@@ -1206,6 +1206,7 @@ final class Router
         ?ValidationRedirectRenderer $renderValidationRedirect = null,
         ?PipelineExceptionRenderer $renderException = null,
     ): Awaitable<\Illuminate\Http\Response> {
+        $this->currentRequest = $request;
         $request->setRouteResolver(() ==> null);
         $request->middlewareStack->selectRoute(vec[]);
         try {
@@ -1226,6 +1227,9 @@ final class Router
     protected async function findRoute(
         \Illuminate\Http\Request $request,
     ): Awaitable<Route> {
+        // The previous request's route is cleared before matching, so a
+        // request that matches nothing leaves no current route.
+        $this->current = null;
         await $this->events?->dispatch(new Events\Routing($request));
         $route = $this->routes->match($request);
         $route->setRouter($this);
@@ -1242,11 +1246,14 @@ final class Router
     ): Awaitable<\Illuminate\Http\Response> {
         $request->setRouteResolver(() ==> $route);
         await $this->routeMatched($route, $request);
-        return await $this->runRouteWithinStack(
-            $route,
+        return await $this->prepareResponse(
             $request,
-            $renderValidationRedirect,
-            $renderException,
+            await $this->runRouteWithinStack(
+                $route,
+                $request,
+                $renderValidationRedirect,
+                $renderException,
+            ),
         );
     }
 
@@ -1368,6 +1375,8 @@ final class Router
         \Illuminate\Http\Response $response,
     ): Awaitable<\Illuminate\Http\Response> {
         self::prepareContentType($response);
+        // Symfony's Response::prepare() sends no body for a HEAD request.
+        if ($request->method === 'HEAD') $response->withoutBody();
         $events = $this->events;
         if ($events is null) return $response;
         await $events->dispatch(

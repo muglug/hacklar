@@ -1,6 +1,6 @@
 namespace Illuminate\Routing;
 
-use namespace HH\Lib\{C, Dict, Str, Vec};
+use namespace HH\Lib\{C, Dict, Regex, Str, Vec};
 use type Hacklar\{ControllerAction, DataPath, RouteDomain, RouteModelBinding};
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
 use type Illuminate\Foundation\Precognition;
@@ -663,8 +663,19 @@ final class Route {
     private function pathParameterNames(): vec<string> {
         $names = vec[];
         foreach (Str\split($this->uri, '/') as $part) {
-            if (!Str\starts_with($part, '{') || !Str\ends_with($part, '}'))
+            if (
+                !Str\starts_with($part, '{') ||
+                !Str\ends_with($part, '}') ||
+                Str\search_last($part, '{') !== 0
+            ) {
+                // A segment mixing text and parameters, such as "{id}.{ext}".
+                foreach (
+                    Regex\every_match($part, re"/\{(\w+)\??\}/") as $match
+                ) {
+                    $names[] = $match[1];
+                }
                 continue;
+            }
             $suffix = Str\ends_with($part, '...}')
                 ? 4
                 : (Str\ends_with($part, '?}') ? 2 : 1);
@@ -927,9 +938,13 @@ final class Route {
             if ($preview is nonnull) return await $preview($request);
             return Precognition::success();
         }
-        if ($this->isControllerAction())
-            return await $this->runController($request);
-        return await $this->runCallable($request);
+        try {
+            if ($this->isControllerAction())
+                return await $this->runController($request);
+            return await $this->runCallable($request);
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
+            return $e->getResponse();
+        }
     }
 
     protected function runCallable(Request $request): Awaitable<Response> {

@@ -20,9 +20,12 @@ use type Illuminate\Console\Scheduling\{
 use type Illuminate\Container\Container;
 
 /**
- * Port of the timezone cases of laravel/framework
- * tests/Integration/Console/Scheduling/ScheduleListCommandTest.php, which
- * cover CronExpressionTimezoneConverter.
+ * Port of cases from laravel/framework
+ * tests/Integration/Console/Scheduling/ScheduleListCommandTest.php: the
+ * timezone cases, which cover CronExpressionTimezoneConverter, and the
+ * listing cases that schedule commands by name. Commands are scheduled by
+ * name rather than command class, and the Artisan script is artisan.hack,
+ * so listed command lines read "php artisan.hack".
  *
  * Hack differences:
  * - The schedule takes its own container, with the mutex doubles and a
@@ -34,10 +37,15 @@ use type Illuminate\Container\Container;
  *   the name.
  *
  * Left out:
- * - The listing cases that do not involve timezones (testDisplaySchedule,
- *   testDisplayScheduleWithSort, testDisplayScheduleAsJson and their
- *   verbose, filter, group and closure-location siblings): they schedule
- *   Laravel command classes, job classes and invokable classes by name.
+ * - The listing cases that schedule Laravel command classes, job classes
+ *   and invokable classes by name or show their descriptions and closure
+ *   locations (testDisplaySchedule, testDisplayScheduleWithSort,
+ *   testDisplayScheduleAsJson, testDisplayScheduleAsJsonInVerboseMode,
+ *   testDisplayScheduleInVerboseMode and their group siblings).
+ * - testDisplayScheduleWithMultipleEnvironmentFilterAsJson: --environment
+ *   takes one value.
+ * - testClosureCommandsMayBeScheduled: closure commands registered on the
+ *   Artisan facade are not scheduled from it.
  * - testDisplayScheduleAsJsonUsesTheScheduleTimezone,
  *   testDisplayScheduleAsJsonIgnoresTheAppTimezoneForEventsWithTheirOwnTimezone:
  *   there is no app.schedule_timezone or app.timezone configuration; the
@@ -193,6 +201,166 @@ final class ScheduleListCommandTest extends TestCase {
             vec['Europe/Amsterdam', 'Europe/Zurich'],
             self::column($data, 'timezone'),
         );
+    }
+
+    public async function testDisplayEmptySchedule(): Awaitable<void> {
+        self::assertStringContainsString(
+            'No scheduled tasks have been defined.',
+            await $this->artisan(vec[]),
+        );
+    }
+
+    public async function testDisplayEmptyScheduleAsJson(): Awaitable<void> {
+        self::assertSame(vec[], await $this->json());
+    }
+
+    // Commands are scheduled by name rather than by command class.
+    public async function testDisplayScheduleAsJsonWithEnvironmentData(
+    ): Awaitable<void> {
+        $this->schedule
+            ->command('foo:command')
+            ->quarterly()
+            ->environments(vec['production']);
+        $data = await $this->json();
+        self::assertCount(1, $data);
+        $environments =
+            vec(($data[0]['environments'] ?? null) as KeyedContainer<_, _>);
+        self::assertNotEmpty($environments);
+        self::assertContains('production', $environments);
+    }
+
+    public async function testDisplayScheduleAsJsonWithOnOneServerData(
+    ): Awaitable<void> {
+        $this->schedule->command('foo:command')->quarterly()->onOneServer();
+        $this->schedule->command('inspire')->everyMinute();
+        $this->schedule
+            ->call(async () ==> '')
+            ->name('foo-callback')
+            ->everyMinute()
+            ->onOneServer();
+        $data = await $this->json();
+        self::assertCount(3, $data);
+        self::assertSame(
+            vec[true, false, true],
+            self::column($data, 'on_one_server'),
+        );
+    }
+
+    // The job row is a named callback here (jobs are typed commands).
+    public async function testDisplayScheduleWithEnvironmentFilterAsJson(
+    ): Awaitable<void> {
+        $this->schedule
+            ->command('foo:command')
+            ->environments(vec['production'])
+            ->everyMinute();
+        $this->schedule
+            ->command('inspire')
+            ->environments(vec['local'])
+            ->everyTwoMinutes();
+        $this->schedule
+            ->call(async () ==> null)
+            ->name('FooJob')
+            ->everyFiveMinutes();
+        $data = await $this->json(vec['--environment=production']);
+        self::assertCount(2, $data);
+        self::assertSame('* * * * *', ($data[0]['expression'] ?? null));
+        self::assertSame(
+            self::artisanLine('foo:command'),
+            ($data[0]['command'] ?? null),
+        );
+        self::assertSame(
+            vec['production'],
+            vec(($data[0]['environments'] ?? null) as KeyedContainer<_, _>),
+        );
+        self::assertSame('*/5 * * * *', ($data[1]['expression'] ?? null));
+        self::assertEmpty(
+            ($data[1]['environments'] ?? null) as KeyedContainer<_, _>,
+        );
+    }
+
+    public async function testDisplayScheduleWithSortAsJson(): Awaitable<void> {
+        $this->schedule->command('foo:command')->quarterly();
+        $this->schedule->command('inspire')->twiceDaily(14, 18);
+        $this->schedule->command('foobar', dict['a' => 'b'])->everyMinute();
+        $data = await $this->json(vec['--next']);
+        self::assertCount(3, $data);
+        self::assertSame('* * * * *', ($data[0]['expression'] ?? null));
+        self::assertSame('1 minute from now', (
+            $data[0]['next_due_date_human'] ?? null
+        ));
+        self::assertSame(
+            self::artisanLine(
+                'foobar a='.
+                \Illuminate\Support\ProcessUtils::escapeArgument('b'),
+            ),
+            ($data[0]['command'] ?? null),
+        );
+        self::assertSame('0 14,18 * * *', ($data[1]['expression'] ?? null));
+        self::assertSame('14 hours from now', (
+            $data[1]['next_due_date_human'] ?? null
+        ));
+        self::assertSame(
+            self::artisanLine('inspire'),
+            ($data[1]['command'] ?? null),
+        );
+        self::assertSame('0 0 1 1-12/3 *', ($data[2]['expression'] ?? null));
+        self::assertSame('3 months from now', (
+            $data[2]['next_due_date_human'] ?? null
+        ));
+        self::assertSame(
+            self::artisanLine('foo:command'),
+            ($data[2]['command'] ?? null),
+        );
+    }
+
+    public async function testDisplayScheduleSubMinute(): Awaitable<void> {
+        $this->schedule->command('inspire')->weekly()->everySecond();
+        $this->schedule->command('inspire')->everyTwoSeconds();
+        $this->schedule->command('inspire')->everyFiveSeconds();
+        $this->schedule->command('inspire')->everyTenSeconds();
+        $this->schedule->command('inspire')->everyFifteenSeconds();
+        $this->schedule->command('inspire')->everyTwentySeconds();
+        $this->schedule->command('inspire')->everyThirtySeconds();
+        $output = await $this->artisan(vec[]);
+        foreach (
+            vec[
+                '  * 0 * * 0 1s   php artisan inspire ............. Next Due: 1 second from now',
+                '  * * * * * 2s   php artisan inspire ............ Next Due: 2 seconds from now',
+                '  * * * * * 5s   php artisan inspire ............ Next Due: 5 seconds from now',
+                '  * * * * * 10s  php artisan inspire ........... Next Due: 10 seconds from now',
+                '  * * * * * 15s  php artisan inspire ........... Next Due: 15 seconds from now',
+                '  * * * * * 20s  php artisan inspire ........... Next Due: 20 seconds from now',
+                '  * * * * * 30s  php artisan inspire ........... Next Due: 30 seconds from now',
+            ] as $line
+        ) {
+            self::assertStringContainsString(self::artisanRow($line), $output);
+        }
+    }
+
+    // The Artisan script is artisan.hack, so listed commands read
+    // "php artisan.hack" where Laravel's read "php artisan".
+    private static function artisanLine(string $command): string {
+        return 'php '.self::binary().' '.$command;
+    }
+
+    private static function binary(): string {
+        return \HH\Lib\Str\trim(
+            \Illuminate\Console\Application::artisanBinary(),
+            '\'"',
+        );
+    }
+
+    // A listing row with Laravel's "php artisan" replaced, and the dots
+    // shortened to keep the row's width.
+    private static function artisanRow(string $row): string {
+        $binary = self::binary();
+        $extra = \HH\Lib\Str\length($binary) - \HH\Lib\Str\length('artisan');
+        return \preg_replace(
+            '/ \.{'.$extra.'}/',
+            ' ',
+            \HH\Lib\Str\replace($row, 'php artisan ', 'php '.$binary.' '),
+            1,
+        ) as string;
     }
 
     public function daylightSavingTimeDatesProvider(): vec<(string)> {

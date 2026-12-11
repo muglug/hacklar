@@ -24,7 +24,8 @@ enum TypeTestStringBackedEnum: string {
  * test_nullable_may_be_unset are left out. Laravel's enum() also takes a
  * BackedEnum class name; Hack cannot list an enum's cases from a plain
  * string, so the three tests that pass a non-enum, unknown or unit enum
- * class are left out, and test_enum_takes_the_values_of_a_hack_enum covers
+ * class are left out (test_throws_with_invalid_enum_string,
+ * test_throws_with_not_an_enum_class, test_throws_with_unit_enum_class), and test_enum_takes_the_values_of_a_hack_enum covers
  * enum(Enum::getValues()) instead. Hack nowdocs keep their indentation, so
  * the expected JSON starts at the first column, and Hack casts only
  * primitives with (string), so the Stringable test calls __toString().

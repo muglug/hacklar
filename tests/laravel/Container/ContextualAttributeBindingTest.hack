@@ -23,6 +23,14 @@ use type Illuminate\Log\Context\Repository as ContextRepository;
  * testStorageAttribute, testRouteParameterAttribute...,
  * testContextAttributeInteractingWithHidden), attributes with after
  * callbacks, and the cases that resolve attributes on call() parameters.
+ * By name: testAuthedAttribute, testAuthAttribute (attributes not ported);
+ * testRouteParameterAttributeWithouthParameterName (a manager double);
+ * testDependencyWithAfterCallbackAttributeCanBeResolved (after callbacks
+ * on reflected parameters); testInjectionWithAttributeOnAppCall,
+ * testAttributeOnAppCall, testNestedAttributeOnAppCall,
+ * testParameterIsPassedToContextualAttributeResolver and
+ * testParameterIsPassedToContextualAttributeResolverOnAppCall (call()
+ * parameter injection and the reflected parameter given to resolvers).
  */
 final class ContextualAttributeBindingTest extends TestCase {
     public function testDependencyCanBeResolvedFromAttributeBinding(): void {

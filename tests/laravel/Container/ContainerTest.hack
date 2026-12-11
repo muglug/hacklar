@@ -16,7 +16,14 @@ use type Illuminate\Contracts\Container\BindingResolutionException;
  * Laravel's positional parameter lists become dicts.
  *
  * Left out:
- * - autowiring and constructor reflection (testAutoConcreteResolution,
+ * - autowiring and constructor reflection (testResolutionOfDefaultParameters,
+ *   testResolutionOfClassWithDefaultParameters,
+ *   testResolutionOfClassWithDefaultParametersAndContextualBindings,
+ *   testInternalClassWithDefaultParameters,
+ *   testCanBuildWithoutParameterStackWithNoConstructors,
+ *   testCanBuildWithoutParameterStackWithConstructors,
+ *   testWithFactoryHasDependency, testContainerCanCatchCircularDependency,
+ *   testAutoConcreteResolution,
  *   testSharedConcreteResolution, testScopedConcreteResolutionResets,
  *   testAbstractToConcreteResolution, testNestedDependencyResolution, the
  *   default-parameter and primitive cases, build(), testWithFactory...,
@@ -33,13 +40,19 @@ use type Illuminate\Contracts\Container\BindingResolutionException;
  * - reading the private scopedInstances property
  *   (testScopedDoesNotRegisterDuplicateScopedInstances...);
  * - circular aliases between two types, which the alias<TTarget, TAlias>
- *   constraint cannot express;
+ *   constraint cannot express (testItThrowsExceptionOnCircularAliasReference,
+ *   testItThrowsExceptionOnIndirectCircularAliasReference);
  * - mocks of make() (testMakeWithMethodIsAnAliasForMakeMethod checks the
  *   overrides reach the factory instead);
  * - call() with method injection (testMethodLevelContextualBinding);
  * - in testCurrentlyResolving, the afterResolvingAttribute() callback on
  *   a constructor parameter, as parameters are not reflected on;
- * - BindWhen, whose closure argument a Hack attribute cannot take, and
+ * - BindWhen, whose closure argument a Hack attribute cannot take
+ *   (testBindWhenBindsFirstConditionThatPasses, testBindWhenSingletonAttribute,
+ *   testBindWhenThrowsWhenNoConditionPasses,
+ *   testBindWhenIsReevaluatedAfterAnInitialMiss,
+ *   testBindWhenTakesPrecedenceOverBind, testBindWhenFallsThroughToBind,
+ *   testBindAndBindWhenResolveInDeclarationOrder), and
  *   the cases stacking several Bind attributes, which Hack does not repeat
  *   (testChecksForMoreSpecificEnvironmentBeforeFallingBackToDefault,
  *   testFlushResetsEnvironmentResolverAndCheckedBindings).
@@ -693,6 +706,28 @@ final class ContainerTest extends TestCase {
         $container->bind<IsScopedConcrete>($_ ==> new IsScopedConcrete());
         $container->bind<IsSingletonConcrete>($_ ==> new IsSingletonConcrete());
         return $container;
+    }
+
+    public function testBindingAnInstanceReturnsTheInstance(): void {
+        $container = new Container();
+        $bound = new ConcreteStub();
+        $resolved = $container->instance<ConcreteStub>($bound);
+        self::assertSame($bound, $resolved);
+    }
+
+    // The private scopedInstances list is not read; forgetting scoped
+    // instances still gives a fresh one after the rebinding.
+    public function testScopedIfDoesNotRegisterDuplicateScopedInstancesWhenRebound(
+    ): void {
+        $container = new Container();
+        $container->scopedIf<ConcreteStub>($_ ==> new ConcreteStub());
+        $container->offsetUnset(ConcreteStub::class);
+        $container->scopedIf<ConcreteStub>($_ ==> new ConcreteStub());
+        $container->forgetScopedInstances();
+        $first = $container->make<ConcreteStub>();
+        self::assertSame($first, $container->make<ConcreteStub>());
+        $container->forgetScopedInstances();
+        self::assertNotSame($first, $container->make<ConcreteStub>());
     }
 }
 

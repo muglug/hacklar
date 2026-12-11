@@ -21,7 +21,9 @@ use type Illuminate\Validation\ValidationException;
  * reports to the active fake, so route errors reach it as in Laravel. A
  * validation failure is thrown as ValidationException::withMessages.
  *
- * Left out: the rescue() cases (testThrowOnReportRegardlessOfTheCallingOrder*,
+ * Left out: the rescue() cases
+ * (testThrowOnReportRegardlessOfTheCallingOrderOfWithoutExceptionHandling,
+ * testThrowOnReportRegardlessOfTheCallingOrderOfWithExceptionHandling,
  * testFakingExceptionsThatShouldNotBeReportedWithRescueAndWithoutExceptionHandling,
  * testRescue, testRescueWithoutReport; the rescue() helper is not ported),
  * testFlowBetweenFakeAndTestExceptionHandling and
