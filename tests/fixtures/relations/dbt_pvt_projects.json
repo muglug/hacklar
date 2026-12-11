@@ -1,0 +1,21 @@
+{
+  "class_name": "DbtPvtProject",
+  "unguarded": true,
+  "belongs_to_many": {
+    "collaborators": {
+      "table": "dbt_pvt_users", "local": "id", "foreign": "id", "using": true,
+      "pivot": "dbt_pvt_collaborators", "pivot_local": "project_id", "pivot_foreign": "user_id"
+    },
+    "contributors": {
+      "table": "dbt_pvt_users", "local": "id", "foreign": "id", "using": true,
+      "pivot": "dbt_pvt_contributors", "pivot_local": "project_id", "pivot_foreign": "user_id"
+    }
+  },
+  "morph_to_many": {
+    "tags": {
+      "table": "dbt_pvt_tags", "local": "id", "foreign": "id", "using": true,
+      "pivot": "dbt_pvt_taggables", "pivot_local": "taggable_id", "pivot_foreign": "tag_id",
+      "pivot_type": "taggable_type", "alias": "project"
+    }
+  }
+}

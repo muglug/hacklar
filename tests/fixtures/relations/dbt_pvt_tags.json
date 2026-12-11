@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtPvtTag",
+  "unguarded": true,
+  "morphed_by_many": {
+    "projects": {
+      "table": "dbt_pvt_projects", "local": "id", "foreign": "id", "using": true,
+      "pivot": "dbt_pvt_taggables", "pivot_local": "tag_id", "pivot_foreign": "taggable_id",
+      "pivot_type": "taggable_type", "alias": "project"
+    }
+  }
+}

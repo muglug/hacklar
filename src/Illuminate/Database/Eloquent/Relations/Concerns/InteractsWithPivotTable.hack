@@ -10,9 +10,11 @@ use type Illuminate\Database\Eloquent\Model;
  * Pivot writes for BelongsToMany.
  *
  * Laravel accepts ids, models or collections, and a sync record can carry
- * per-id attributes. Here ids are a keyset of the related key type and pivot
- * attributes are raw column values shared by every id; Hack has no union
- * parameter types. Each write takes the connection explicitly and runs in
+ * per-id attributes. Here ids are a keyset of the related key type with
+ * attributes shared by every id, and attachWithAttributes() and
+ * syncWithAttributes() take Laravel's [id => attributes] form as a dict;
+ * Hack has no union parameter types. Attribute values go through a custom
+ * pivot's casts, as Laravel's forceFill() does. Each write takes the connection explicitly and runs in
  * one transaction that first locks the parent row, so the OrFail variants
  * behave like the plain ones. attach() skips ids that are already attached
  * instead of inserting duplicates.
@@ -49,7 +51,8 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
         Connection $db,
         keyset<T> $ids,
     ): Awaitable<PivotChanges<T>> {
-        return $this->change($db, $ids, dict[], true, false, true);
+        return
+            $this->change($db, Dict\fill_keys($ids, dict[]), true, false, true);
     }
 
     public function toggleOrFail(
@@ -79,7 +82,8 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
         keyset<T> $ids,
         bool $detaching = true,
     ): Awaitable<PivotChanges<T>> {
-        return $this->change($db, $ids, dict[], true, $detaching);
+        return
+            $this->change($db, Dict\fill_keys($ids, dict[]), true, $detaching);
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
@@ -99,7 +103,8 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
         dict<string, \HackCompat\Scalar> $values,
         bool $detaching = true,
     ): Awaitable<PivotChanges<T>> {
-        return $this->change($db, $ids, $values, true, $detaching);
+        return
+            $this->change($db, Dict\fill_keys($ids, $values), true, $detaching);
     }
 
     /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
@@ -141,18 +146,91 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
     public async function attach(
         Connection $db,
         keyset<T> $ids,
-        dict<string, \HackCompat\Scalar> $attributes = dict[],
+        dict<string, mixed> $attributes = dict[],
     ): Awaitable<void> {
-        await $this->change($db, $ids, $attributes, true, false, false, false);
+        await $this->change(
+            $db,
+            $this->recordsFor($ids, $attributes),
+            true,
+            false,
+            false,
+            false,
+        );
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function attachOrFail(
         Connection $db,
         keyset<T> $ids,
-        dict<string, \HackCompat\Scalar> $attributes = dict[],
+        dict<string, mixed> $attributes = dict[],
     ): Awaitable<void> {
         return $this->attach($db, $ids, $attributes);
+    }
+
+    // Laravel's attach([id => attributes]): each id with its own pivot
+    // attributes.
+    public async function attachWithAttributes(
+        Connection $db,
+        dict<T, dict<string, mixed>> $records,
+    ): Awaitable<void> {
+        await $this->change(
+            $db,
+            Dict\map($records, $attributes ==> $this->castPivot($attributes)),
+            true,
+            false,
+            false,
+            false,
+        );
+    }
+
+    // Laravel's sync([id => attributes]): attaches the missing ids with
+    // their attributes, updates the attached ones and, when detaching,
+    // detaches the rest.
+    /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API (sync's $detaching). */
+    public function syncWithAttributes(
+        Connection $db,
+        dict<T, dict<string, mixed>> $records,
+        bool $detaching = true,
+    ): Awaitable<PivotChanges<T>> {
+        return $this->change(
+            $db,
+            Dict\map($records, $attributes ==> $this->castPivot($attributes)),
+            true,
+            $detaching,
+        );
+    }
+
+    private function recordsFor(
+        keyset<T> $ids,
+        dict<string, mixed> $attributes,
+    ): dict<T, dict<string, \HackCompat\Scalar>> {
+        return Dict\fill_keys($ids, $this->castPivot($attributes));
+    }
+
+    // The attributes as a custom pivot stores them through its casts.
+    private function castPivot(
+        dict<string, mixed> $attributes,
+    ): dict<string, \HackCompat\Scalar> {
+        if (C\is_empty($attributes)) return dict[];
+        $pivot = $this->newPivot();
+        if (
+            $pivot
+                is \Illuminate\Database\Eloquent\Relations\Pivot<_, _, _, _, _>
+        )
+            return $pivot->castAttributesForStorage($attributes);
+        $stored = dict[];
+        foreach ($attributes as $key => $value) {
+            invariant(
+                $value is null ||
+                    $value is int ||
+                    $value is float ||
+                    $value is string,
+                'Pivot attribute %s must be a column value',
+                $key,
+            );
+            $stored[$key] = $value;
+        }
+        return $stored;
     }
 
     // Detaches the ids, or every related model when $ids is null, and
@@ -241,16 +319,18 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
     // Inserts pivot rows for the ids not already attached, and returns them.
     protected async function attachNew(
         Transaction $tx,
-        keyset<T> $ids,
+        dict<T, dict<string, \HackCompat\Scalar>> $records,
         keyset<T> $current,
-        dict<string, \HackCompat\Scalar> $attributes = dict[],
     ): Awaitable<vec<T>> {
-        $attached = Vec\filter($ids, $id ==> !C\contains($current, $id));
+        $attached =
+            Vec\filter(Vec\keys($records), $id ==> !C\contains($current, $id));
+        $rows = Vec\map(
+            $attached,
+            $id ==> $this->formatAttachRecord($id, $records[$id]),
+        );
         if ($this->usesCustomPivotClass()) {
             // Laravel's attachUsingCustomClass(): save a pivot model per id.
-            foreach (
-                $this->formatAttachRecords($attached, $attributes) as $record
-            ) {
+            foreach ($rows as $record) {
                 $pivot = $this->newPivot($record, false);
                 invariant(
                     $pivot is Model<_, _, _, _, _>,
@@ -260,17 +340,13 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
             }
             return $attached;
         }
-        foreach (
-            Vec\chunk(
-                $this->formatAttachRecords($attached, $attributes),
-                250,
-            ) as $group
-        )
+        foreach (Vec\chunk($rows, 250) as $group)
             await Writes::insert($tx, $this->getTable(), $group);
         return $attached;
     }
 
     // The pivot rows to insert for the ids, each carrying the attributes.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function formatAttachRecords(
         vec<T> $ids,
         dict<string, \HackCompat\Scalar> $attributes,
@@ -477,15 +553,16 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
         );
     }
 
+    // Each id maps to the attributes its pivot row is written with.
     private async function change(
         Connection $db,
-        keyset<T> $ids,
-        dict<string, \HackCompat\Scalar> $attributes,
+        dict<T, dict<string, \HackCompat\Scalar>> $records,
         bool $attach,
         bool $detaching,
         bool $toggle = false,
         bool $updateExisting = true,
     ): Awaitable<PivotChanges<T>> {
+        $ids = Keyset\keys($records);
         if (C\is_empty($ids) && !$detaching)
             return shape(
                 'attached' => vec[],
@@ -522,16 +599,20 @@ trait InteractsWithPivotTable<T as arraykey, TPivot> {
                     await $this->deletePivotRows($tx, $group);
                 $changes['detached'] = $remove;
                 if (!$attach) return $changes;
-                if ($updateExisting && !$toggle && !C\is_empty($attributes)) {
-                    $values =
-                        Dict\merge($attributes, $this->pivotTimestamps(false));
+                if ($updateExisting && !$toggle) {
                     foreach (Keyset\intersect($ids, $existing) as $key) {
+                        $attributes = $records[$key];
+                        if (C\is_empty($attributes)) continue;
+                        $values = Dict\merge(
+                            $attributes,
+                            $this->pivotTimestamps(false),
+                        );
                         if (await $this->updatePivotRow($tx, $key, $values) > 0)
                             $changes['updated'][] = $key;
                     }
                 }
                 $changes['attached'] =
-                    await $this->attachNew($tx, $ids, $existing, $attributes);
+                    await $this->attachNew($tx, $records, $existing);
                 return $changes;
             },
             1,

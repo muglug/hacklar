@@ -1062,7 +1062,10 @@ class BelongsToMany<
         \HackCompat\RawRow $attributes,
         bool $exists,
     ): TPivot {
-        $pivot = ($this->pivotFactory)($attributes, $exists);
+        // As Laravel's newPivot(), the withPivotValue() values come first.
+        $pivot = (
+            $this->pivotFactory
+        )(Dict\merge($this->pivotValues, $attributes), $exists);
         if ($pivot is Pivot<_, _, _, _, _>) {
             $pivot->setPivotKeys(
                 $this->foreignPivotKey,
