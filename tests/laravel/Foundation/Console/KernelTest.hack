@@ -14,6 +14,16 @@ use type Illuminate\Foundation\Console\Kernel;
  * there is no findCommand() or container command loader; and the
  * Terminating event case, as terminate() runs the kernel's terminator
  * callback in place of dispatching an event.
+ *
+ * Left out by name:
+ * - findCommand() and the container command loader (commands are closures on
+ *   the console application):
+ *   testFindCommandReturnsNullWhenTheCommandDoesNotExist,
+ *   testFindCommandRetrievesTheCommand,
+ *   testFindCommandDoesNotResolveOtherLazilyRegisteredCommands,
+ *   testFindCommandReturnsTheSameInstanceOnSubsequentCalls.
+ * - The Terminating event (terminate() runs the kernel's terminator
+ *   callback): testItDispatchesTerminatingEvent.
  */
 final class KernelTest extends TestCase {
     public function testClosureCommandsAreOnlyRegisteredWithTheKernelThatDefinedThem(

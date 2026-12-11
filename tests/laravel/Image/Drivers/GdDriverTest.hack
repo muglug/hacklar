@@ -37,6 +37,10 @@ use type Illuminate\Image\Transformations\{
  *   assert the driver's ImageException; the avif input case, which needs
  *   imageavif(), is left out as upstream skips it without that function.
  * - The webp format-conversion case checks dimensions through PNG output.
+ *
+ * Left out by name:
+ * - AVIF input, which needs imageavif() (upstream skips it without that
+ *   function): test_processes_avif_input.
  */
 final class GdDriverTest extends TestCase {
 

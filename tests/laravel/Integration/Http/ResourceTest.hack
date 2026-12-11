@@ -85,6 +85,16 @@ use function Hacklar\Test\Laravel\Database\relation_database;
  * "&laquo; Previous" and "Next &raquo;".
  * Added: <<Collects>> and <<PreserveKeys>> attributes, and make()
  * checking its value against TResource.
+ *
+ * Left out by name:
+ * - Optional has/appended attributes with defaults (generated models fix
+ *   their columns and declare no appended accessor for the fixture):
+ *   testResourcesWithOptionalHasAttributesReturnDefaultValuesAndNotMissingValues,
+ *   testResourcesWithOptionalAppendedAttributesReturnDefaultValuesAndNotMissingValues.
+ * - Optional pivot relationships (related models are not hydrated with a
+ *   pivot):
+ *   testResourceDoesNotThrowErrorWhenUsingEloquentStrictModeAndCheckingOptionalPivotRelationship,
+ *   testResourcesMayHaveOptionalPivotRelationshipsWithCustomAccessor.
  */
 final class ResourceTest extends TestCase {
     <<__Override>>

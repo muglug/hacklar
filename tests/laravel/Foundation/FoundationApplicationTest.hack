@@ -149,6 +149,23 @@ final class SampleImplementationDeferredServiceProvider
  * file merge), and the route and event cache cases. The abort cases
  * catch Hacklar\HttpError, which carries the status and headers that
  * NotFoundHttpException and HttpException do.
+ *
+ * Left out by name:
+ * - Providers whose register() is inherited unfilled, discovered by method
+ *   reflection:
+ *   testServiceProvidersAreCorrectlyRegisteredWhenRegisterMethodIsNotFilled.
+ * - Backed-enum environments (the environment is a string read from the
+ *   process): testEnvironmentWithEnums.
+ * - The null-base-path and Windows variants (the base path is inferred, and
+ *   paths are POSIX):
+ *   testEnvPathsAreUsedAndMadeAbsoluteForCachePathsWhenSpecifiedAsRelativeWithNullBasePath,
+ *   testEnvPathsAreAbsoluteInWindows.
+ * - Route and event caches held as container instances (the caches are
+ *   files; routesAreCached() and eventsAreCached() check them):
+ *   test_routes_are_cached,
+ *   test_routes_are_not_cached_by_instance_falls_back_to_file,
+ *   test_events_are_cached_uses_container_instance,
+ *   test_events_are_cached_checks_filesystem_if_not_set.
  */
 final class FoundationApplicationTest extends TestCase {
     public function testServiceProvidersAreCorrectlyRegistered(): void {
@@ -470,6 +487,78 @@ final class FoundationApplicationTest extends TestCase {
         } catch (\Hacklar\HttpError $e) {
             self::assertSame(dict['X-FOO' => 'BAR'], $e->headers);
         }
+    }
+
+    private static function cachePaths(Application $app): vec<string> {
+        return vec[
+            $app->getCachedPackagesPath(),
+            $app->getCachedConfigPath(),
+            $app->getCachedRoutesPath(),
+            $app->getCachedEventsPath(),
+        ];
+    }
+
+    private static function withCacheEnv(
+        string $prefix,
+        (function(): void) $callback,
+    ): void {
+        $keys = dict[
+            'APP_PACKAGES_CACHE' => 'packages.php',
+            'APP_CONFIG_CACHE' => 'config.php',
+            'APP_ROUTES_CACHE' => 'routes.php',
+            'APP_EVENTS_CACHE' => 'events.php',
+        ];
+        foreach ($keys as $key => $file)
+            \putenv($key.'='.$prefix.$file);
+        try {
+            $callback();
+        } finally {
+            foreach ($keys as $key => $_)
+                \putenv($key);
+        }
+    }
+
+    public function testCachePathsResolveToBootstrapCacheDirectory(): void {
+        self::assertSame(
+            vec[
+                '/base/path/bootstrap/cache/packages.php',
+                '/base/path/bootstrap/cache/config.php',
+                '/base/path/bootstrap/cache/routes-v7.php',
+                '/base/path/bootstrap/cache/events.php',
+            ],
+            self::cachePaths(new Application('/base/path')),
+        );
+    }
+
+    public function testEnvPathsAreUsedForCachePathsWhenSpecified(): void {
+        self::withCacheEnv(
+            '/absolute/path/',
+            () ==> self::assertSame(
+                vec[
+                    '/absolute/path/packages.php',
+                    '/absolute/path/config.php',
+                    '/absolute/path/routes.php',
+                    '/absolute/path/events.php',
+                ],
+                self::cachePaths(new Application('/base/path')),
+            ),
+        );
+    }
+
+    public function testEnvPathsAreUsedAndMadeAbsoluteForCachePathsWhenSpecifiedAsRelative(
+    ): void {
+        self::withCacheEnv(
+            'relative/path/',
+            () ==> self::assertSame(
+                vec[
+                    '/base/path/relative/path/packages.php',
+                    '/base/path/relative/path/config.php',
+                    '/base/path/relative/path/routes.php',
+                    '/base/path/relative/path/events.php',
+                ],
+                self::cachePaths(new Application('/base/path')),
+            ),
+        );
     }
 }
 

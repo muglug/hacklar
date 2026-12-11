@@ -141,6 +141,18 @@ final class SupportNodePackageManagerTest extends TestCase {
             \rmdir($dir);
         }
     }
+
+    public function testPackageManagerMethodReturnsDetectedManager(): void {
+        self::inDirectory(
+            vec['yarn.lock'],
+            () ==> {
+                self::assertInstanceOf(
+                    Yarn::class,
+                    (new NodePackageManager())->packageManager(),
+                );
+            },
+        );
+    }
 }
 
 final class CustomPackageManager implements NodePackageManagerContract {

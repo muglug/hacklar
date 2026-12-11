@@ -25,6 +25,10 @@ use type Illuminate\Support\{ProcessUtils, Str};
  * Added for this port: testEmailOutputTo and testEmailOutputOnFailure
  * send the captured output through an array-transport Mailer, and
  * testTap.
+ *
+ * Left out by name:
+ * - Windows command building (HHVM runs on Unix only):
+ *   testBuildCommandUsingWindows, testBuildCommandInBackgroundUsingWindows.
  */
 final class EventTest extends TestCase {
     public function testBuildCommandUsingUnix(): void {

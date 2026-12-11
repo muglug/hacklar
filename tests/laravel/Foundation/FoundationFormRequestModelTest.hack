@@ -21,10 +21,37 @@ use function Hacklar\Test\Laravel\Database\eloquent_database;
  *   database; its country_id stands for account_id.
  * - The lookups are awaited, and models() returns a vec of models.
  *
- * Left out: the model class discovery cases (guessModelClass() is not
- * ported), the unknown class case, the global scope case (RelUser has no
- * global scope to remove), the custom string primary key cases and the
- * custom collection case.
+ * Left out:
+ * - Model class discovery from the input key and the class-or-callback
+ *   second argument (guessModelClass() is not ported; the query is given
+ *   explicitly): testModelClassCanBeDiscoveredFromTheInputKey,
+ *   testDiscoveryPrefersTheModelsNamespaceWhenBothClassesExist,
+ *   testDiscoveryFallsBackToTheApplicationNamespace,
+ *   testCallbackCanBePassedAsTheSecondArgument,
+ *   testCallbackCanBePassedWithANullClass, testModelOrFailCanDiscoverTheModelClass,
+ *   testModelOrFailSupportsACallbackAsTheSecondArgument,
+ *   testModelsCanDiscoverTheModelClass,
+ *   testModelsCanDiscoverAModelInTheApplicationNamespace,
+ *   testModelsSupportsACallbackAsTheSecondArgument,
+ *   testModelsSupportsANullClassAndCallback, testUnknownModelClassThrowsAnError.
+ * - Cases ported under the explicit-class names above:
+ *   testEmptyInputReturnsNullWithoutResolvingAClassOrCallingTheCallback
+ *   (testEmptyInputReturnsNullWithoutCallingTheCallback),
+ *   testArrayInputReturnsNullForStringKeys (testArrayInputReturnsNull),
+ *   testModelOrFailThrowsForEmptyInput and testModelOrFailThrowsForArrayInput
+ *   (testModelOrFailThrowsForEmptyAndArrayInput),
+ *   testModelsReturnsAnEmptyCollectionWithoutQueryingForMissingOrEmptyInput
+ *   (testModelsReturnsAnEmptyListForMissingOrEmptyInput),
+ *   testModelsIgnoresNestedArrayInputForIntegerKeys and
+ *   testModelsIgnoresNestedArrayInputForStringKeys
+ *   (testModelsIgnoresNestedArrayInput).
+ * - RelUser has no global scope to remove:
+ *   testGlobalScopesAreAppliedAndCanBeRemovedByTheCallback.
+ * - Custom string primary keys and custom collections (RelUser has an
+ *   integer key; models() returns a vec):
+ *   testCustomStringPrimaryKeyCanBeUsedWithNestedInput,
+ *   testModelsUsesCustomPrimaryKeysAndNestedInput,
+ *   testModelsPreservesCustomCollectionsForEmptyInput.
  */
 final class FoundationFormRequestModelTest extends TestCase {
     public async function testModelCanBeRetrievedUsingAnExplicitClass(
@@ -255,6 +282,32 @@ final class FoundationFormRequestModelTest extends TestCase {
         $models =
             await $request->models('article_ids', Models\RelUser::query($db));
         self::assertSame(vec[1], Vec\map($models, $model ==> $model->id));
+    }
+
+    public async function testModelOrFailGroupsCallbackConditionsBeforeApplyingTheIdentifier(
+    ): Awaitable<void> {
+        $db = await self::seed(vec[1, 2]);
+        $request = self::request(dict['blog_post_id' => 2]);
+        await self::assertThrowsAsync(
+            ModelNotFoundException::class,
+            () ==> $request->modelOrFail(
+                'blog_post_id',
+                Models\RelUser::query($db),
+                $query ==> $query->where(#country_id, 1)->orWhere(#id, 99),
+            ),
+        );
+    }
+
+    public async function testModelsGroupsCallbackConditionsBeforeApplyingTheIdentifiers(
+    ): Awaitable<void> {
+        $db = await self::seed(vec[1, 2]);
+        $request = self::request(dict['blog_post_ids' => vec[2]]);
+        $models = await $request->models(
+            'blog_post_ids',
+            Models\RelUser::query($db),
+            $query ==> $query->where(#country_id, 1)->orWhere(#country_id, 2),
+        );
+        self::assertSame(vec[2], Vec\map($models, $model ==> $model->id));
     }
 
     private static function request(

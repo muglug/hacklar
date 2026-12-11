@@ -46,6 +46,16 @@ use type Illuminate\Support\Testing\Fakes\{EventFake, QueueFake};
  *   (testQueuedNotificationForwardsMessageGroupFromMethodToQueueJob through
  *   testQueuedNotificationForwardsDeduplicationIdMethodToQueueJob): JobQueue
  *   has no message groups or deduplicators.
+ *
+ * Left out by name:
+ * - Message group and deduplicator forwarding (JobQueue has no message
+ *   groups or deduplicators):
+ *   testQueuedNotificationForwardsMessageGroupFromPropertyOverridingMethodToQueueJob,
+ *   testQueuedNotificationForwardsMessageGroupSetToQueueJob,
+ *   testQueuedNotificationForwardsMessageGroupSetFromClassToQueueJob,
+ *   testQueuedNotificationForwardsDeduplicatorToQueueJob,
+ *   testQueuedNotificationForwardsDeduplicatorSetToQueueJob,
+ *   testQueuedNotificationForwardsDeduplicatorSetFromClassToQueueJob.
  */
 final class NotificationChannelManagerTest extends TestCase {
     <<__Override>>

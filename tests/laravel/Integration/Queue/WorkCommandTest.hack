@@ -37,6 +37,19 @@ use type Hacklar\Test\Laravel\TestCase;
  * worker's own, which QueueWorkerTest covers), and
  * testReleasedJobIsWrittenAsReleased (a processed delivery does not say
  * whether the job released itself).
+ *
+ * Left out by name:
+ * - Timezone output (the command writes the process's local time, with no
+ *   queue.output_timezone config):
+ *   testRunTimestampOutputWithDefaultAppTimezone,
+ *   testRunTimestampOutputWithDifferentLogTimezone,
+ *   testRunTimestampOutputWithSameAppDefaultAndQueueLogDefault.
+ * - Sticky database connections are not ported:
+ *   testWorkerDoesNotFlushStickyConnectionsByDefault,
+ *   testWorkerCanFlushStickyConnections.
+ * - The restart and pause checks are the worker's own, covered by
+ *   QueueWorkerTest: testDisableLastRestartCheck,
+ *   testDisablePauseQueueCheck.
  */
 final class WorkCommandTest extends TestCase {
     <<__Override>>

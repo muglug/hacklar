@@ -29,12 +29,37 @@ final class FoundationExceptionsHandlerTestCustomException extends \Exception {}
  *   type from the closure. Throttle callbacks return a Lottery or null.
  * - JSON error bodies are not pretty-printed.
  *
- * Left out: exceptions with their own report(), context() or render()
- * methods and Responsable exceptions (Hack does not look these up without
- * reflection), callable-class callbacks, debug stack traces in JSON,
- * Symfony's SuspiciousOperation, the error-view lookup cases, the
- * assertThrows/assertDoesntThrow cases, file validation, and the
- * RateLimiter throttle cases (the rate limiter is asynchronous).
+ * Left out:
+ * - Exceptions with their own report(), context() or render() methods,
+ *   reportable/renderable checks through them, and Responsable exceptions
+ *   (Hack does not look these up without reflection):
+ *   testHandlerCallsContextMethodIfPresent,
+ *   testHandlerReportsExceptionWhenUnReportable,
+ *   testHandlerCallsReportMethodWithDependencies,
+ *   testReturnsResponseFromRenderableException,
+ *   testReturnsResponseFromMappedRenderableException,
+ *   testReturnsCustomResponseWhenExceptionImplementsResponsable.
+ * - Callable-class callbacks (invokable objects resolved by class name):
+ *   testHandlerReportsExceptionUsingCallableClass,
+ *   testReturnsCustomResponseFromCallableClass.
+ * - Debug stack traces in JSON (PHP trace frames):
+ *   testReturnsJsonWithStackTraceWhenAjaxRequestAndDebugTrue.
+ * - Symfony's SuspiciousOperationException is not ported:
+ *   testSuspiciousOperationReturns400WithoutReporting.
+ * - The error-view lookup cases (view resolution by status name through the
+ *   Blade finder): testItReturnsSpecificErrorViewIfExists,
+ *   testItReturnsFallbackErrorViewIfExists, testItReturnsNullIfNoErrorViewExists,
+ *   testItDoesNotCrashIfErrorViewThrowsWhileRenderingAndDebugFalse,
+ *   testItDoesNotCrashIfErrorViewThrowsWhileRenderingAndDebugTrue.
+ * - The PHPUnit assertThrows/assertDoesntThrow cases, which test PHPUnit's
+ *   own failure messages: testAssertExceptionIsThrown,
+ *   testAssertNoExceptionIsThrown.
+ * - File validation through a mocked uploaded file: testValidateFileMethod.
+ * - The RateLimiter throttle cases (the rate limiter is asynchronous and
+ *   the handler's report() is not): testItDoesNotThrottleExceptionsWhenUnlimitedLimit,
+ *   testItRescuesExceptionsIfThereIsAnIssueResolvingTheRateLimiter,
+ *   testItRescuesExceptionsIfThereIsAnIssueWithTheRateLimiter,
+ *   testItCanRateLimitExceptions, testRateLimitExpiresOnBoundary.
  */
 final class FoundationExceptionsHandlerTest extends TestCase {
     private vec<dict<arraykey, mixed>> $logs = vec[];

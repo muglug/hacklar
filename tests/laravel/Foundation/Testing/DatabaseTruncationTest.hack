@@ -22,6 +22,15 @@ use type Illuminate\Foundation\Testing\{
  * - The schema-qualified, table-prefix and PostgreSQL search-path cases:
  *   SQLite has no schemas or search path, and connections have no table
  *   prefix.
+ *
+ * Left out by name:
+ * - Schema-qualified, table-prefix, PostgreSQL search-path and chunked
+ *   truncation cases (SQLite has no schemas or search path, and connections
+ *   have no table prefix): testTruncateTablesWithSchema,
+ *   testTruncateTablesWithSchemaTablesToTruncateProperty,
+ *   testTruncateTablesWithSchemaAndExceptTablesProperty,
+ *   testTruncateTablesWithConnectionPrefix,
+ *   testTruncateTablesOnPgsqlWithSearchPath, testTruncateTablesInChunks.
  */
 final class DatabaseTruncationTest extends DatabaseApplicationTestCase {
     use DatabaseTruncation;

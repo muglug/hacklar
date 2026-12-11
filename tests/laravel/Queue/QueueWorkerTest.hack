@@ -47,12 +47,35 @@ use type Hacklar\Test\Laravel\TestCase;
  * (exception reporting, shouldStopRetries, expired and exceeded attempts,
  * deleted jobs, popUsing, killUsing and lost connections), which
  * QueueWorkerPoppedJobTest ports against Worker::runNextJobOn and process.
+ * By name, ported in QueueWorkerPoppedJobTest:
+ * testExceptionIsReportedIfConnectionThrowsExceptionOnJobPop,
+ * testJobIsFailedIfExceptionHandlerSaysItShouldntRetry,
+ * testJobExceptionsCanBeReportedUsingCustomCallback,
+ * testJobIsNotReleasedIfItHasExpired,
+ * testJobIsFailedIfItHasAlreadyExceededMaxAttempts,
+ * testJobIsFailedIfItHasAlreadyExpired, testJobDoesNotFireIfDeleted,
+ * testWorkerPicksJobUsingCustomCallbacks,
+ * testWorkerCanBeKilledUsingCustomCallback,
+ * testWorkerStopsWithLostConnectionReason,
+ * testWorkerDoesNotStopOnLostConnectionWhenDisabled.
  * Also left out:
+ * - testExceptionIsNotReportedIfReportJobExceptionsIsDisabled: without a
+ *   report callback the worker writes to error_log, which a test cannot
+ *   observe.
+ * - The crash-marker cases, which need a job payload with
+ *   countCrashesAsExceptions; a Hack Job's payload() does not carry that
+ *   flag: testCrashesAreNotCountedUnlessTheJobCountsCrashesAsExceptions,
+ *   testJobIsFailedIfTheWorkerDiedWhileProcessingItAndItHasExceededMaxExceptions,
+ *   testAttemptsThatFinishDoNotLeaveTheirMarkerBehind.
  * - testWorkerMemoryExceededWhenMemoryIsAPercentage: it overrides
  *   currentMemoryUsage, and the worker is final.
  * - The interruptible-job and timeout-handler cases: HHVM cannot raise
  *   SIGALRM handlers inside a running job; JobQueue enforces timeouts
- *   cooperatively (tests/queue_worker_timeouts.hack).
+ *   cooperatively (tests/queue_worker_timeouts.hack):
+ *   testInterruptibleJobIsNotifiedOnSignal,
+ *   testJobInterruptedEventIsDispatchedForInterruptibleJobs,
+ *   testInterruptibleJobIsNotifiedWhenTheJobTimesOut,
+ *   testTimeoutIsStillHandledWhenNotifyingTheJobFails.
  */
 final class QueueWorkerTest extends TestCase {
     public async function testJobCanBeFired(): Awaitable<void> {

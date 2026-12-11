@@ -33,6 +33,16 @@ use type Hacklar\Test\Laravel\TestCase;
  * - testBulkBatchPushesOntoDatabase's single-INSERT count: the batch is
  *   written inside a transaction, whose statements bypass the
  *   connection's beforeExecuting hooks, so only the rows are checked.
+ *
+ * Left out by name:
+ * - Queue attributes on job classes and after-commit bulk pushes (payloads
+ *   are opaque strings with no queue attributes):
+ *   testPushUsesPropertiesDeclaredOnChildClassOverInheritedAttributes,
+ *   testPushStillUsesAttributesDeclaredOnSameClassOverDefaultProperties,
+ *   testDelayAttributeIsRespectedWhenBulkPushing,
+ *   testBulkDefersAfterCommitJobsUntilTheTransactionCommits.
+ * - Job inspection listings (JobQueue reports counts, not inspected job
+ *   lists): testAllPendingJobs, testAllDelayedJobs, testAllReservedJobs.
  */
 final class QueueDatabaseQueueIntegrationTest extends TestCase {
     public async function testAvailableAndUnReservedJobsArePopped(

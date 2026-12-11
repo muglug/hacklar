@@ -10,7 +10,13 @@ use type Illuminate\Broadcasting\Broadcasters\{
  * Port of laravel/framework tests/Broadcasting/Ably2BroadcasterTest.php,
  * which repeats AblyBroadcasterTest for Ably2Broadcaster: this class runs
  * AblyBroadcasterTest's cases (see its header for the Hack differences)
- * against Ably2Broadcaster. Nothing is left out.
+ * against Ably2Broadcaster. Nothing is left out: the inherited cases are
+ * testAuthCallValidAuthenticationResponseWithPrivateChannelWhenCallbackReturnTrue,
+ * testAuthThrowAccessDeniedHttpExceptionWithPrivateChannelWhenCallbackReturnFalse,
+ * testAuthThrowAccessDeniedHttpExceptionWithPrivateChannelWhenRequestUserNotFound,
+ * testAuthCallValidAuthenticationResponseWithPresenceChannelWhenCallbackReturnAnArray,
+ * testAuthThrowAccessDeniedHttpExceptionWithPresenceChannelWhenCallbackReturnNull and
+ * testAuthThrowAccessDeniedHttpExceptionWithPresenceChannelWhenRequestUserNotFound.
  */
 final class Ably2BroadcasterTest extends AblyBroadcasterTest {
     <<__Override>>

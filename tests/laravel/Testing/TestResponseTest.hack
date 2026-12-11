@@ -67,6 +67,13 @@ use type Illuminate\Testing\Fluent\AssertableJson;
  *   happens in the handler, which the response does not read back.
  * - testItHandlesEncodedJson: the gzip-looking literal is PHP binary
  *   string syntax with no Hack equivalent.
+ *
+ * Left out by name:
+ * - Eloquent collection comparison in assertViewHas (view values are
+ *   compared with assertEquals or a callback):
+ *   testAssertViewHasEloquentCollectionRespectsOrder,
+ *   testAssertViewHasEloquentCollectionRespectsType,
+ *   testAssertViewHasEloquentCollectionRespectsSize.
  */
 final class TestResponseTest extends TestCase {
     <<__Override>>

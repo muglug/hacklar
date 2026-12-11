@@ -6,6 +6,11 @@ namespace Hacklar\Test\Laravel\Integration\Generators;
  * Hack tests are plain classes with test_* methods, so the stubs have no
  * PHPUnit, RefreshDatabase or WithFaker imports.
  * Left out: the --pest cases, as Pest is not available.
+ *
+ * Left out by name:
+ * - The --pest cases (Pest is not available):
+ *   testItCanGenerateFeatureTestUsingPest,
+ *   testItCanGenerateUnitTestUsingPest.
  */
 final class TestMakeCommandTest extends TestCase {
     public async function testItCanGenerateFeatureTest(): Awaitable<void> {

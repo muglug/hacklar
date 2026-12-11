@@ -31,6 +31,12 @@ use type Illuminate\Redis\RedisManager;
  *   Event::listen('*'), where cache events go to the repository's typed
  *   dispatcher; the flush half is kept in
  *   test_it_flushes_tagged_memoized_values_when_the_store_is_flushed.
+ *
+ * Left out by name:
+ * - Integer cache keys (keys are strings, and many() returns a dict keyed by
+ *   string):
+ *   test_it_uses_correct_keys_when_retrieving_multiple_values_with_numeric_keys,
+ *   test_it_uses_correct_keys_when_retrieving_partially_memoized_values_with_numeric_keys.
  */
 final class MemoizedTaggedCacheTest extends TestCase {
     private ?CacheManager $manager = null;
