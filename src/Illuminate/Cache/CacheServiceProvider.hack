@@ -12,8 +12,9 @@ use type Illuminate\Support\ServiceProvider;
  * "cache.store" is the Repository class (and its contract), and
  * RateLimiter uses the cache.limiter store. The manager's config is the
  * "cache" item of the bound config Repository, read into a CacheConfig
- * shape (keys a shape does not declare are dropped). Laravel's cache.psr6 adapter and memcached.connector are not
- * ported: there is no PSR-6 package or Memcached driver.
+ * shape (keys a shape does not declare are dropped). MemcachedConnector
+ * is Laravel's memcached.connector. Laravel's cache.psr6 adapter is not
+ * ported: there is no PSR-6 package.
  */
 /* HAKANA_IGNORE[UnusedClass] Applications list it in their providers. */
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel providers may customize their registration. */
@@ -41,6 +42,9 @@ class CacheServiceProvider extends ServiceProvider implements DeferrableProvider
             $services->bind<RepositoryContract>(
                 $container ==> $container->get<Repository>(),
             );
+            $services->singleton<MemcachedConnector>(
+                $_container ==> new MemcachedConnector(),
+            );
             $services->singleton<RateLimiter>($container ==> {
                 $limiter = $container->bound<Config>()
                     ? $container->get<Config>()->get('cache.limiter')
@@ -65,6 +69,7 @@ class CacheServiceProvider extends ServiceProvider implements DeferrableProvider
             Repository::class,
             RepositoryContract::class,
             RateLimiter::class,
+            MemcachedConnector::class,
         ];
     }
 
@@ -161,6 +166,41 @@ class CacheServiceProvider extends ServiceProvider implements DeferrableProvider
                     break;
                 case 'disk':
                     $result['disk'] = $value as ?string;
+                    break;
+                case 'persistent_id':
+                    $result['persistent_id'] = $value as ?string;
+                    break;
+                case 'sasl':
+                    $credentials = vec[];
+                    foreach (($value as Traversable<_>) as $item) {
+                        if ($item is string) $credentials[] = $item;
+                    }
+                    $result['sasl'] = $credentials;
+                    break;
+                case 'options':
+                    $options = dict[];
+                    foreach (
+                        ($value as KeyedTraversable<_, _>) as
+                            $option => $setting
+                    ) {
+                        $options[$option as int] = $setting;
+                    }
+                    $result['options'] = $options;
+                    break;
+                case 'servers':
+                    $servers = vec[];
+                    foreach (($value as Traversable<_>) as $server) {
+                        $server = $server as KeyedContainer<_, _>;
+                        $entry = shape(
+                            'host' => $server['host'] as string,
+                            'port' => (int)($server['port'] as arraykey),
+                        );
+                        $weight = $server['weight'] ?? null;
+                        if ($weight is arraykey)
+                            $entry['weight'] = (int)$weight;
+                        $servers[] = $entry;
+                    }
+                    $result['servers'] = $servers;
                     break;
                 default:
                     break;

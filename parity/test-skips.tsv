@@ -130,3 +130,5 @@ Testing/Concerns/TestViewsTest.php	ParaTest parallel testing (per-process compil
 Testing/ParallelConsoleOutputTest.php	ParaTest parallel testing out of scope
 Testing/ParallelTestingTest.php	ParaTest parallel testing out of scope
 Validation/ValidationMacroTest.php	Rule::macro() runtime macros are magic; typed rules are explicit classes
+Integration/Cache/MemcachedCacheLockTest.php	needs a running memcached server; the VM services provide MySQL and Redis only, and Cache/CacheMemcachedStoreTest.hack covers the lock calls against a recording Memcached
+Integration/Cache/MemcachedTaggedCacheTest.php	needs a running memcached server; the VM services provide MySQL and Redis only

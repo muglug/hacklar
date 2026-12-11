@@ -5814,6 +5814,34 @@
     "Illuminate\\Log\\Formatters\\JsonFormatter": {
       "hack": "src/Illuminate/Log/Formatters/JsonFormatter.hack",
       "php": "src/Illuminate/Log/Formatters/JsonFormatter.php"
+    },
+    "Illuminate\\Container\\Attributes\\Auth": {
+      "hack": "src/Illuminate/Container/Attributes/Auth.hack",
+      "php": "src/Illuminate/Container/Attributes/Auth.php"
+    },
+    "Illuminate\\Filesystem\\ServeFile": {
+      "hack": "src/Illuminate/Filesystem/ServeFile.hack",
+      "php": "src/Illuminate/Filesystem/ServeFile.php"
+    },
+    "Illuminate\\Filesystem\\ReceiveFile": {
+      "hack": "src/Illuminate/Filesystem/ReceiveFile.hack",
+      "php": "src/Illuminate/Filesystem/ReceiveFile.php"
+    },
+    "Illuminate\\Cache\\MemcachedStore": {
+      "hack": "src/Illuminate/Cache/MemcachedStore.hack",
+      "php": "src/Illuminate/Cache/MemcachedStore.php"
+    },
+    "Illuminate\\Cache\\MemcachedLock": {
+      "hack": "src/Illuminate/Cache/MemcachedLock.hack",
+      "php": "src/Illuminate/Cache/MemcachedLock.php"
+    },
+    "Illuminate\\Cache\\MemcachedConnector": {
+      "hack": "src/Illuminate/Cache/MemcachedConnector.hack",
+      "php": "src/Illuminate/Cache/MemcachedConnector.php"
+    },
+    "Illuminate\\Support\\Enumerable": {
+      "hack": "src/Illuminate/Collections/Enumerable.hack",
+      "php": "src/Illuminate/Collections/Enumerable.php"
     }
   },
   "php_dependency_paths": {
@@ -5848,6 +5876,6 @@
     }
   },
   "upstream_snapshot": "laravel-parity-upstream.json",
-  "upstream_snapshot_sha256": "9f46576ff4d0ceee221c91918190b4ed8a16d607ebd350968aa78f5621b5f161",
+  "upstream_snapshot_sha256": "d8d197ffe86147b8b838ccc7da77013392cffaf8a23cbdac322ac4a831a0daaf",
   "baseline": "laravel-parity-baseline.json"
 }

@@ -75,7 +75,7 @@ Illuminate\Routing\EncodedParameter	route parameters are typed dict<string, stri
 Illuminate\Support\Carbon	nesbot/carbon is not ported: dates are DateTimeImmutable values, with test clocks where a component needs one
 Illuminate\Support\DateFactory	nesbot/carbon is not ported, and DateFactory forwards any static call to a Carbon class through __callStatic; dates are DateTimeImmutable values
 Illuminate\Support\Facades\Date	nesbot/carbon is not ported: the facade forwards to DateFactory, which forwards to Carbon; dates are DateTimeImmutable values
-Illuminate\Support\Composer	the project does not use Composer (there is no composer.json; HHVM loads the code from its own autoload map and repo build), so there is no composer binary to run dump-autoload or require through
+Illuminate\Support\Composer	the port does not run Composer: it has no composer.json, and HHVM loads its code from its own autoload map and repo build, so there is no composer binary to run dump-autoload or require through (Application::getNamespace() still reads an application's composer.json PSR-4 map)
 Illuminate\Http\Client\Promises\FluentPromise	Guzzle is not used: the HTTP client returns Hack Awaitables (PendingRequest::send(), Pool), which take the place of Guzzle promises
 Illuminate\Http\Client\Promises\LazyPromise	Guzzle is not used: the HTTP client returns Hack Awaitables (PendingRequest::send(), Pool), which take the place of Guzzle promises
 Illuminate\Filesystem\ReadThroughFilesystem	Flysystem is not ported: Laravel's read-through disk is a ReadThroughFilesystemAdapter (Flysystem adapter) wrapped in this FilesystemAdapter subclass; here ReadThroughFilesystemAdapter is the disk itself, a FilesystemAdapter subclass over the two disks, so the wrapper has no separate role

@@ -1,6 +1,6 @@
 namespace Illuminate\Cache;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Vec};
 use type Illuminate\Contracts\Container\Container;
 use type Illuminate\Contracts\Cache\Store;
 use type Illuminate\Events\Dispatcher;
@@ -24,9 +24,9 @@ case type CacheStoreNames = string | vec<string>;
  * generic Dispatcher cannot be resolved from the container by type.
  * Database, Redis and filesystem services come from the container. The
  * apc driver uses HHVM's built-in APC; the storage driver uses the bound
- * FilesystemManager's disk. The memcached and dynamodb drivers are not
- * ported; the
- * session driver uses the Illuminate\Session\Store bound in the
+ * FilesystemManager's disk; the memcached driver uses HHVM's memcached
+ * extension through the bound MemcachedConnector. The dynamodb driver is
+ * not ported (no AWS SDK); the session driver uses the Illuminate\Session\Store bound in the
  * container.
  * Laravel's extend() binds the creator closure to the manager; Hack
  * closures cannot be rebound, so creators receive the container and the
@@ -102,6 +102,8 @@ final class CacheManager implements \Illuminate\Contracts\Cache\Factory {
                 return $this->createFailoverDriver($config);
             case 'file':
                 return $this->createFileDriver($config);
+            case 'memcached':
+                return $this->createMemcachedDriver($config);
             case 'null':
                 return $this->createNullDriver();
             case 'redis':
@@ -125,6 +127,28 @@ final class CacheManager implements \Illuminate\Contracts\Cache\Factory {
     protected function createApcDriver(CacheStoreConfig $config): Repository {
         return $this->repository(
             new ApcStore(new ApcWrapper(), $this->getPrefix($config)),
+            $config,
+        );
+    }
+
+    protected function createMemcachedDriver(
+        CacheStoreConfig $config,
+    ): Repository {
+        $connector = $this->app->bound<MemcachedConnector>()
+            ? $this->app->get<MemcachedConnector>()
+            : new MemcachedConnector();
+        $memcached = $connector->connect(
+            $config['servers'] ?? vec[],
+            $config['persistent_id'] ?? null,
+            $config['options'] ?? dict[],
+            Vec\filter($config['sasl'] ?? vec[], $item ==> $item !== ''),
+        );
+        return $this->repository(
+            new MemcachedStore(
+                $memcached,
+                $this->getPrefix($config),
+                $this->clock,
+            ),
             $config,
         );
     }

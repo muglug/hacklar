@@ -50,7 +50,6 @@ Illuminate\Bus\Dispatcher::pushCommandToQueue	upstream implementation internal; 
 Illuminate\Bus\PendingBatch::ensureJobIsBatchable	upstream implementation internal; trait check by class_uses; batchable jobs are typed
 Illuminate\Cache\ArrayStore::unserialize	unserialize() of cached values; values are typed codec payloads
 Illuminate\Cache\CacheManager::createDynamodbDriver	cache drivers not ported (dynamodb, memcached) and serializable-class allow-lists for unserialize()
-Illuminate\Cache\CacheManager::createMemcachedDriver	cache drivers not ported (dynamodb, memcached) and serializable-class allow-lists for unserialize()
 Illuminate\Cache\CacheManager::getSerializableClasses	cache drivers not ported (dynamodb, memcached) and serializable-class allow-lists for unserialize()
 Illuminate\Cache\CacheManager::getSession	cache drivers not ported (dynamodb, memcached) and serializable-class allow-lists for unserialize()
 Illuminate\Cache\CacheManager::handleUnserializableClassUsing	HHVM's unserialize() has no allowed_classes option, so cached values never come back as __PHP_Incomplete_Class for a handler to see
@@ -1361,3 +1360,13 @@ Illuminate\View\ViewException::report	calls the previous exception's report() fo
 Illuminate\View\ViewServiceProvider::registerBladeCompiler	there is no Blade compiler: views are XHP and callback views; replaced by registerCallbackEngine() and registerXhpEngine()
 Illuminate\View\ViewServiceProvider::registerBladeEngine	there is no Blade engine: views are XHP and callback views; replaced by registerXhpEngine()
 Illuminate\View\ViewServiceProvider::registerPhpEngine	there is no PHP template engine: views are XHP and callback views; replaced by registerCallbackEngine()
+Illuminate\Support\Enumerable::chunk	nests the class's own collections (a Collection of Collections, a LazyCollection of LazyCollections); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
+Illuminate\Support\Enumerable::chunkBy	nests the class's own collections (a Collection of Collections, a LazyCollection of LazyCollections); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
+Illuminate\Support\Enumerable::chunkWhile	nests the class's own collections (a Collection of Collections, a LazyCollection of LazyCollections); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
+Illuminate\Support\Enumerable::mapToGroups	nests the class's own collections (a Collection of Collections, a LazyCollection of LazyCollections); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
+Illuminate\Support\Enumerable::partition	nests the class's own collections (a Collection of Collections, a LazyCollection of LazyCollections); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
+Illuminate\Support\Enumerable::sliding	nests the class's own collections (a Collection of Collections, a LazyCollection of LazyCollections); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
+Illuminate\Support\Enumerable::splitIn	nests the class's own collections (a Collection of Collections, a LazyCollection of LazyCollections); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
+Illuminate\Support\Enumerable::concat	Collection::concat keys its result by arraykey and LazyCollection::concat by int (it renumbers); Hack generics are invariant, so no Enumerable return type covers both, and the method is declared on Collection and LazyCollection only
+Illuminate\Support\Enumerable::getCachingIterator	returns PHP's SPL CachingIterator, which HHVM does not provide; iterate with getIterator()
+Illuminate\Support\Enumerable::proxy	registers higher-order collection proxies ($items->map->name), which need __get and __call magic

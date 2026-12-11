@@ -515,6 +515,18 @@
       "git_blob": "52501fa840efe1d39d68e6ba06af0f9d25f535f0",
       "sha256": "81d073a8c390a0af9a9dfaf64353ea0d3bf90589b0bd3299ffe4c576f525a930"
     },
+    "src/Illuminate/Cache/MemcachedConnector.php": {
+      "git_blob": "563a010ad5d0dd274be2e64d26f29242e5ba5d0c",
+      "sha256": "4c7e98ec9787e5c79bffb5f30677f6b31c032f7700f1d8700c5fd56f1cfdbb55"
+    },
+    "src/Illuminate/Cache/MemcachedLock.php": {
+      "git_blob": "c0d442c3da8945e9d597b45c0f7be95453a1527a",
+      "sha256": "097e8924bca26afb61f662e774fad505e2259b26962687e5466dad1b44cc28d6"
+    },
+    "src/Illuminate/Cache/MemcachedStore.php": {
+      "git_blob": "f37461b2d0ac483a3828b84e2d5c059b0433b23e",
+      "sha256": "39e44f2a3b2ca2f71c74ddabe05d5bd898c0dce3dac58b48df84f0c6a4fc45df"
+    },
     "src/Illuminate/Cache/MemoizedStore.php": {
       "git_blob": "c2469fdfe2f43f1b18a85b174f229127511b5e6a",
       "sha256": "9d8947d578bfa8944460e8acd4bf80f0e55753d9c42a33b2aba61d437871abe0"
@@ -974,6 +986,10 @@
     "src/Illuminate/Console/View/TaskResult.php": {
       "git_blob": "13d2afba018d8c0a460202bc36901145eb069eaa",
       "sha256": "32bf68c24a639f81751580eca1baeffbd1ecf915fc30a89d4659d7e5b4f47514"
+    },
+    "src/Illuminate/Container/Attributes/Auth.php": {
+      "git_blob": "be6d69c0ce3a2d70d33e68360290ecb35a48ebf8",
+      "sha256": "667b82913e6f3460289e17238147a78ab98d80b7e0c8b6e97ca15ae6e65f123f"
     },
     "src/Illuminate/Container/Attributes/Bind.php": {
       "git_blob": "4e3482ad142d1b39c5b783c947b4de4c90608221",
@@ -2682,6 +2698,14 @@
     "src/Illuminate/Filesystem/ReadThroughFilesystemAdapter.php": {
       "git_blob": "95bc146ff4991f640a4e467df9515574f91710a5",
       "sha256": "5273c960521850cfa9327c5f8d53b4eb4849a27ec722e144c210e17ee5d10a17"
+    },
+    "src/Illuminate/Filesystem/ReceiveFile.php": {
+      "git_blob": "0ccdefebcdf2ee353bab55d4e71508620ff3350e",
+      "sha256": "f2e6d0d09038b2061e0f7767f286909542908298869084745e7840b734eda02b"
+    },
+    "src/Illuminate/Filesystem/ServeFile.php": {
+      "git_blob": "a5b6605a4cea8f786a67ac4124c7abd2ec489ede",
+      "sha256": "07b76e21ad6aff002d731b488cb0c3f993acfd97854bde7eefd7b35ba5e68048"
     },
     "src/Illuminate/Foundation/Application.php": {
       "git_blob": "0039f295d2f58e4c7d3310583013f68477f82b58",
@@ -29104,6 +29128,865 @@
         }
       }
     },
+    "Illuminate\\Cache\\MemcachedConnector": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/MemcachedConnector.php",
+      "line": 7,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "connect": {
+          "origin": "Illuminate\\Cache\\MemcachedConnector",
+          "path": "src/Illuminate/Cache/MemcachedConnector.php",
+          "line": 18,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "servers",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "connectionId",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": true,
+              "default": "[]",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Memcached",
+          "signature": "function connect(array $servers, $connectionId = null, array $options = [], #[\\SensitiveParameter] array $credentials = [])"
+        },
+        "getMemcached": {
+          "origin": "Illuminate\\Cache\\MemcachedConnector",
+          "path": "src/Illuminate/Cache/MemcachedConnector.php",
+          "line": 46,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            },
+            {
+              "name": "credentials",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "options",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Memcached",
+          "signature": "function getMemcached($connectionId, #[\\SensitiveParameter] array $credentials, array $options)"
+        },
+        "createMemcachedInstance": {
+          "origin": "Illuminate\\Cache\\MemcachedConnector",
+          "path": "src/Illuminate/Cache/MemcachedConnector.php",
+          "line": 67,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "connectionId",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Memcached",
+          "signature": "function createMemcachedInstance($connectionId)"
+        },
+        "setCredentials": {
+          "origin": "Illuminate\\Cache\\MemcachedConnector",
+          "path": "src/Illuminate/Cache/MemcachedConnector.php",
+          "line": 79,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "memcached",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Memcached"
+            },
+            {
+              "name": "credentials",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setCredentials($memcached, #[\\SensitiveParameter] $credentials)"
+        }
+      }
+    },
+    "Illuminate\\Cache\\MemcachedLock": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/MemcachedLock.php",
+      "line": 5,
+      "parents": [
+        "Illuminate\\Cache\\Lock"
+      ],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cache\\MemcachedLock",
+          "path": "src/Illuminate/Cache/MemcachedLock.php",
+          "line": 22,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "memcached",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Memcached"
+            },
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "owner",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($memcached, $name, $seconds, $owner = null)"
+        },
+        "acquire": {
+          "origin": "Illuminate\\Cache\\MemcachedLock",
+          "path": "src/Illuminate/Cache/MemcachedLock.php",
+          "line": 34,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function acquire()"
+        },
+        "refresh": {
+          "origin": "Illuminate\\Cache\\MemcachedLock",
+          "path": "src/Illuminate/Cache/MemcachedLock.php",
+          "line": 47,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int|null"
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function refresh($seconds = null)"
+        },
+        "release": {
+          "origin": "Illuminate\\Cache\\MemcachedLock",
+          "path": "src/Illuminate/Cache/MemcachedLock.php",
+          "line": 65,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function release()"
+        },
+        "forceRelease": {
+          "origin": "Illuminate\\Cache\\MemcachedLock",
+          "path": "src/Illuminate/Cache/MemcachedLock.php",
+          "line": 79,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function forceRelease()"
+        },
+        "getCurrentOwner": {
+          "origin": "Illuminate\\Cache\\MemcachedLock",
+          "path": "src/Illuminate/Cache/MemcachedLock.php",
+          "line": 89,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function getCurrentOwner()"
+        },
+        "calculateExpiration": {
+          "origin": "Illuminate\\Cache\\MemcachedLock",
+          "path": "src/Illuminate/Cache/MemcachedLock.php",
+          "line": 104,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function calculateExpiration($seconds)"
+        }
+      }
+    },
+    "Illuminate\\Cache\\MemcachedStore": {
+      "kind": "class",
+      "path": "src/Illuminate/Cache/MemcachedStore.php",
+      "line": 10,
+      "parents": [
+        "Illuminate\\Cache\\TaggableStore"
+      ],
+      "interfaces": [
+        "Illuminate\\Contracts\\Cache\\LockProvider"
+      ],
+      "traits": [
+        "Illuminate\\Support\\InteractsWithTime"
+      ],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 41,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "memcached",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Memcached"
+            },
+            {
+              "name": "prefix",
+              "type": "",
+              "optional": true,
+              "default": "''",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct($memcached, $prefix = '')"
+        },
+        "get": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 56,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "mixed",
+          "signature": "function get($key)"
+        },
+        "many": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 73,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "keys",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "array",
+          "signature": "function many(array $keys)"
+        },
+        "put": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 102,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function put($key, $value, $seconds)"
+        },
+        "putMany": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 116,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "values",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "array"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function putMany(array $values, $seconds)"
+        },
+        "add": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 137,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function add($key, $value, $seconds)"
+        },
+        "increment": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 151,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|false",
+          "signature": "function increment($key, $value = 1)"
+        },
+        "decrement": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 163,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": true,
+              "default": "1",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int|false",
+          "signature": "function decrement($key, $value = 1)"
+        },
+        "forever": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 175,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "value",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "mixed"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forever($key, $value)"
+        },
+        "lock": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 188,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": true,
+              "default": "0",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            },
+            {
+              "name": "owner",
+              "type": "",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string|null"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Cache\\Lock",
+          "signature": "function lock($name, $seconds = 0, $owner = null)"
+        },
+        "restoreLock": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 200,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "name",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "owner",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Cache\\Lock",
+          "signature": "function restoreLock($name, $owner)"
+        },
+        "touch": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 212,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            },
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function touch($key, $seconds)"
+        },
+        "forget": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 223,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "key",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function forget($key)"
+        },
+        "flush": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 233,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "bool",
+          "signature": "function flush()"
+        },
+        "calculateExpiration": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 244,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function calculateExpiration($seconds)"
+        },
+        "toTimestamp": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 255,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "seconds",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "int"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "int",
+          "signature": "function toTimestamp($seconds)"
+        },
+        "getMemcached": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 265,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Memcached",
+          "signature": "function getMemcached()"
+        },
+        "getPrefix": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 275,
+          "visibility": "public",
+          "static": false,
+          "parameters": [],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "string",
+          "signature": "function getPrefix()"
+        },
+        "setPrefix": {
+          "origin": "Illuminate\\Cache\\MemcachedStore",
+          "path": "src/Illuminate/Cache/MemcachedStore.php",
+          "line": 286,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "prefix",
+              "type": "",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "string"
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "void",
+          "signature": "function setPrefix($prefix)"
+        }
+      }
+    },
     "Illuminate\\Cache\\MemoizedStore": {
       "kind": "class",
       "path": "src/Illuminate/Cache/MemoizedStore.php",
@@ -49111,6 +49994,73 @@
           "Success": "1",
           "Failure": "2",
           "Skipped": "3"
+        }
+      }
+    },
+    "Illuminate\\Container\\Attributes\\Auth": {
+      "kind": "class",
+      "path": "src/Illuminate/Container/Attributes/Auth.php",
+      "line": 11,
+      "parents": [],
+      "interfaces": [
+        "Illuminate\\Contracts\\Container\\ContextualAttribute"
+      ],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Container\\Attributes\\Auth",
+          "path": "src/Illuminate/Container/Attributes/Auth.php",
+          "line": 16,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "guard",
+              "type": "\\UnitEnum|string|null",
+              "optional": true,
+              "default": "null",
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 0,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(public UnitEnum|string|null $guard = null)"
+        },
+        "resolve": {
+          "origin": "Illuminate\\Container\\Attributes\\Auth",
+          "path": "src/Illuminate/Container/Attributes/Auth.php",
+          "line": 27,
+          "visibility": "public",
+          "static": true,
+          "parameters": [
+            {
+              "name": "attribute",
+              "type": "self",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "self"
+            },
+            {
+              "name": "container",
+              "type": "\\Illuminate\\Contracts\\Container\\Container",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false,
+              "doc_type": "\\Illuminate\\Contracts\\Container\\Container"
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": "\\Illuminate\\Contracts\\Auth\\Guard|\\Illuminate\\Contracts\\Auth\\StatefulGuard",
+          "signature": "function resolve(self $attribute, Container $container)"
         }
       }
     },
@@ -159553,6 +160503,208 @@
           "return_type": "void",
           "doc_return": null,
           "signature": "function handlePromotionFailure(string $path, FilesystemException $exception): void"
+        }
+      }
+    },
+    "Illuminate\\Filesystem\\ReceiveFile": {
+      "kind": "class",
+      "path": "src/Illuminate/Filesystem/ReceiveFile.php",
+      "line": 10,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Filesystem\\ReceiveFile",
+          "path": "src/Illuminate/Filesystem/ReceiveFile.php",
+          "line": 15,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "disk",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "isProduction",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        protected string $disk,\n        protected array $config,\n        protected bool $isProduction,\n    )"
+        },
+        "__invoke": {
+          "origin": "Illuminate\\Filesystem\\ReceiveFile",
+          "path": "src/Illuminate/Filesystem/ReceiveFile.php",
+          "line": 26,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "\\Illuminate\\Http\\Response",
+          "doc_return": null,
+          "signature": "function __invoke(Request $request, string $path): Response"
+        },
+        "hasValidSignature": {
+          "origin": "Illuminate\\Filesystem\\ReceiveFile",
+          "path": "src/Illuminate/Filesystem/ReceiveFile.php",
+          "line": 45,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function hasValidSignature(Request $request): bool"
+        }
+      }
+    },
+    "Illuminate\\Filesystem\\ServeFile": {
+      "kind": "class",
+      "path": "src/Illuminate/Filesystem/ServeFile.php",
+      "line": 9,
+      "parents": [],
+      "interfaces": [],
+      "traits": [],
+      "trait_aliases": [],
+      "methods": {
+        "__construct": {
+          "origin": "Illuminate\\Filesystem\\ServeFile",
+          "path": "src/Illuminate/Filesystem/ServeFile.php",
+          "line": 14,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "disk",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "config",
+              "type": "array",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "isProduction",
+              "type": "bool",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 3,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __construct(\n        protected string $disk,\n        protected array $config,\n        protected bool $isProduction,\n    )"
+        },
+        "__invoke": {
+          "origin": "Illuminate\\Filesystem\\ServeFile",
+          "path": "src/Illuminate/Filesystem/ServeFile.php",
+          "line": 25,
+          "visibility": "public",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 2,
+          "variadic": false,
+          "return_type": "",
+          "doc_return": null,
+          "signature": "function __invoke(Request $request, string $path)"
+        },
+        "hasValidSignature": {
+          "origin": "Illuminate\\Filesystem\\ServeFile",
+          "path": "src/Illuminate/Filesystem/ServeFile.php",
+          "line": 55,
+          "visibility": "protected",
+          "static": false,
+          "parameters": [
+            {
+              "name": "request",
+              "type": "\\Illuminate\\Http\\Request",
+              "optional": false,
+              "default": null,
+              "variadic": false,
+              "by_reference": false
+            }
+          ],
+          "required": 1,
+          "variadic": false,
+          "return_type": "bool",
+          "doc_return": null,
+          "signature": "function hasValidSignature(Request $request): bool"
         }
       }
     },
