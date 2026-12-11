@@ -1767,11 +1767,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
                 ->loadSelections(
                     $this->getConnection(),
                     $related,
-                    Vec\map(
-                        $relations,
-                        $label ==>
-                            \HackCompat\Database\relation_of($model, $label),
-                    ),
+                    Vec\map($relations, $label ==> $model::relation($label)),
                 );
         return $this;
     }
@@ -1850,7 +1846,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
             await $model->loadAggregate(
                 ...Vec\map(
                     $relations,
-                    $label ==> \HackCompat\Database\relation_of($model, $label)
+                    $label ==> $model::relation($label)
                         ->count(),
                 )
             );
@@ -1894,9 +1890,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
             await $model->loadAggregate(
-                \HackCompat\Database\relation_of($model, $relations)->sum(
-                    $column,
-                ),
+                $model::relation($relations)->sum($column),
             );
         return $this;
     }
@@ -1938,9 +1932,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
             await $model->loadAggregate(
-                \HackCompat\Database\relation_of($model, $relations)->avg(
-                    $column,
-                ),
+                $model::relation($relations)->avg($column),
             );
         return $this;
     }
@@ -1982,9 +1974,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
             await $model->loadAggregate(
-                \HackCompat\Database\relation_of($model, $relations)->min(
-                    $column,
-                ),
+                $model::relation($relations)->min($column),
             );
         return $this;
     }
@@ -2026,9 +2016,7 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
             await $model->loadAggregate(
-                \HackCompat\Database\relation_of($model, $relations)->max(
-                    $column,
-                ),
+                $model::relation($relations)->max($column),
             );
         return $this;
     }

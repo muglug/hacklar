@@ -28,13 +28,7 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
         $db = await self::database();
         $comment = await Models\Notes::query($db)->firstOrFail();
 
-        // The target model is explicit: Hakana does not infer it from a
-        // method reference before reading the label of its relations.
-        await $comment->loadMorph<_, Models\Posts, _>(
-            #subject,
-            self::post<>,
-            #author,
-        );
+        await $comment->loadMorph(#subject, self::post<>, #author);
 
         self::assertTrue($comment->relationLoaded(#subject));
         $post = self::post($comment->getRelation(#subject));
@@ -57,11 +51,7 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
     public async function testLoadMorphCount(): Awaitable<void> {
         $db = await self::database();
         $comment = await Models\Notes::query($db)->firstOrFail();
-        await $comment->loadMorphCount<_, _, _, _, Models\Posts, _>(
-            #subject,
-            self::post<>,
-            #notes,
-        );
+        await $comment->loadMorphCount(#subject, self::post<>, #notes);
         $post = self::post($comment->getRelation(#subject));
         self::assertSame(
             1,

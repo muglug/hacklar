@@ -245,14 +245,14 @@ abstract class AbstractPaginator<TItem>
         $first = C\first($items);
         if ($first is null) return $this;
         foreach (
-            await \HackCompat\Database\relation_of($first, $relation)
+            await $first::relation($relation)
                 ->morphTargets($first->getConnection(), $items, $target) as
                 $model
         )
             await $model->loadAggregate(
                 ...Vec\map(
                     $relations,
-                    $label ==> \HackCompat\Database\relation_of($model, $label)
+                    $label ==> $model::relation($label)
                         ->count(),
                 )
             );

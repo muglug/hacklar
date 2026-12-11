@@ -116,10 +116,7 @@ class Collection<TModel as EloquentModel>
         TModel as \HackCompat\Database\HasRelations<TRelations> {
         $first = C\first($this->items);
         if ($first is null) return vec[];
-        return Vec\map(
-            $relations,
-            $relation ==> \HackCompat\Database\relation_of($first, $relation),
-        );
+        return Vec\map($relations, $relation ==> $first::relation($relation));
     }
 
     private async function loadRelations(
@@ -161,17 +158,14 @@ class Collection<TModel as EloquentModel>
         $first = C\first($this->items);
         if ($first is null) return $this;
         $db = $first->getConnection();
-        $related = await \HackCompat\Database\relation_of($first, $relation)
+        $related = await $first::relation($relation)
             ->morphTargets($db, vec($this->items), $target);
         $model = C\first($related);
         if ($model is nonnull)
             await (new \Hacklar\EagerLoadState())->loadSelections(
                 $db,
                 $related,
-                Vec\map(
-                    $relations,
-                    $label ==> \HackCompat\Database\relation_of($model, $label),
-                ),
+                Vec\map($relations, $label ==> $model::relation($label)),
             );
         return $this;
     }
@@ -210,7 +204,7 @@ class Collection<TModel as EloquentModel>
         $first = C\first($this->items);
         if ($first is null) return $this;
         foreach (
-            await \HackCompat\Database\relation_of($first, $relation)
+            await $first::relation($relation)
                 ->morphTargets(
                     $first->getConnection(),
                     vec($this->items),
@@ -220,7 +214,7 @@ class Collection<TModel as EloquentModel>
             await $model->loadAggregate(
                 ...Vec\map(
                     $relations,
-                    $label ==> \HackCompat\Database\relation_of($model, $label)
+                    $label ==> $model::relation($label)
                         ->count(),
                 )
             );
@@ -265,11 +259,7 @@ class Collection<TModel as EloquentModel>
             TUpdate,
             TSelf,
             TRelations,
-        >(...Vec\map(
-            $relations,
-            $label ==>
-                \HackCompat\Database\relation_of($first, $label)->count(),
-        ));
+        >(...Vec\map($relations, $label ==> $first::relation($label)->count()));
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
@@ -296,8 +286,7 @@ class Collection<TModel as EloquentModel>
         >(
             ...Vec\map(
                 $relations,
-                $label ==>
-                    \HackCompat\Database\relation_of($first, $label)->exists(),
+                $label ==> $first::relation($label)->exists(),
             )
         );
     }
@@ -334,7 +323,7 @@ class Collection<TModel as EloquentModel>
             TUpdate,
             TSelf,
             TRelations,
-        >(\HackCompat\Database\relation_of($first, $relations)->sum($column));
+        >($first::relation($relations)->sum($column));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -369,7 +358,7 @@ class Collection<TModel as EloquentModel>
             TUpdate,
             TSelf,
             TRelations,
-        >(\HackCompat\Database\relation_of($first, $relations)->avg($column));
+        >($first::relation($relations)->avg($column));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -404,7 +393,7 @@ class Collection<TModel as EloquentModel>
             TUpdate,
             TSelf,
             TRelations,
-        >(\HackCompat\Database\relation_of($first, $relations)->min($column));
+        >($first::relation($relations)->min($column));
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
@@ -439,7 +428,7 @@ class Collection<TModel as EloquentModel>
             TUpdate,
             TSelf,
             TRelations,
-        >(\HackCompat\Database\relation_of($first, $relations)->max($column));
+        >($first::relation($relations)->max($column));
     }
 
     // Laravel's toQuery: a query for the collection's models by key.

@@ -369,8 +369,7 @@ abstract class Factory<TModel as EloquentModel> {
     ): this where TModel as \HackCompat\Database\HasRelations<TRelations> {
         $relation = new Relationship(
             $factory,
-            (TModel $owner) ==>
-                \HackCompat\Database\relation_of($owner, $relationship),
+            (TModel $owner) ==> $owner::relation($relationship),
         );
         $copy = clone $this;
         $copy->has[] = $model ==> $relation
@@ -422,8 +421,7 @@ abstract class Factory<TModel as EloquentModel> {
         $relation = new BelongsToManyRelationship(
             $factory,
             $pivot,
-            (TModel $owner) ==>
-                \HackCompat\Database\relation_of($owner, $relationship),
+            (TModel $owner) ==> $owner::relation($relationship),
             $models,
         );
         $copy = clone $this;
@@ -454,8 +452,7 @@ abstract class Factory<TModel as EloquentModel> {
     ): this where TModel as \HackCompat\Database\HasRelations<TRelations> {
         $relation = new BelongsToRelationship(
             $factory,
-            (TModel $owner) ==>
-                \HackCompat\Database\relation_of($owner, $relationship),
+            (TModel $owner) ==> $owner::relation($relationship),
             $model,
         );
         $copy = clone $this;
