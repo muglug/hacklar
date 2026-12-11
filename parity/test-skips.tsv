@@ -50,8 +50,7 @@ Integration/Container/ContextualAttributesBindingIntegrationTest.php	the #[Log] 
 Integration/Database/DatabaseEloquentModelCustomCastingTest.php	magic property set, serialize(), Castable resolution; behaviour covered by EloquentModelCustomCastingTest
 Integration/Database/Queue/BatchableTransactionTest.php	needs SIGALRM preemption and a SIGKILLed worker; HHVM uses a cooperative deadline
 Integration/Database/Queue/QueueTransactionTest.php	needs SIGALRM preemption and a SIGKILLed worker; HHVM uses a cooperative deadline
-Integration/Filesystem/ReceiveFileTest.php	Local disks take no uploads through signed URLs: ReceiveFile and the local temporaryUploadUrl() builder behind Laravel's 'serve' option are not ported (only S3 issues upload URLs); every case PUTs to a local temporaryUploadUrl()
-Integration/Filesystem/ServeFileTest.php	Local disks have no signed temporary URLs: Laravel's 'serve' option (ServeFile behind a signed route and the local temporaryUrl() builder) is not ported, served disks are public mounts read by FilesystemManager::publicResponse(); every case requests a temporaryUrl() of a local disk or checks its signature
+Integration/Filesystem/ReceiveFileTest.php	ported together with ServeFileTest.php in tests/laravel/Integration/Filesystem/ServeFileTest.hack (its header lists the Hack-forced differences: named signed routes instead of local temporaryUploadUrl(), invoke() for __invoke())
 Integration/Foundation/CloudBootstrapperTest.php	Laravel Cloud bootstrapping; cloud out of scope
 Integration/Foundation/Configuration/WithScheduleTest.php	needs withSchedule() plus console-route Schedule facade, Carbon "Next Due" diffs and Octane-style app clones via reflection; schedules come from Kernel::schedule()
 Integration/Foundation/Console/AboutCommandTest.php	runs `artisan about --json` in a remote Testbench process with its default drivers/caches
@@ -65,7 +64,6 @@ Integration/Foundation/Exceptions/RenderBladeFilesTest.php	Blade view compilatio
 Integration/Foundation/Exceptions/RendererTest.php	Blade-rendered exception page renderer not ported
 Integration/Foundation/RoutingServiceProviderTest.php	PSR-7 ServerRequestInterface route injection (merged data, gzipped body); no PSR-7 bridge, as Integration/Routing/RoutingServiceProviderTest
 Integration/Log/ContextIntegrationTest.php	ported together with ContextTest.php in tests/laravel/Integration/Log/ContextTest.hack (its header lists the Eloquent/unserialize cases left out: context values are scalars serialized as JSON)
-Integration/Log/JsonFormatterTest.php	Monolog JsonFormatter exception-context enrichment over Monolog TestHandler/stack handlers; the port logs its own text format without Monolog formatters
 Integration/Mail/MailableWithSecuredEncodingTest.php	Blade/markdown mail views with secured encoding; no Markdown mail renderer
 Integration/Mail/MailableWithoutSecuredEncodingTest.php	Blade/markdown mail views (markdown() templates and Markdown::withSecuredEncoding); no Markdown mail renderer
 Integration/Mail/MarkdownParserTest.php	Markdown::parse over league/commonmark with configurable extensions; no Markdown mail renderer
@@ -120,7 +118,7 @@ Support/SupportMacroableTest.php	macros are runtime magic
 Support/SupportOptionalTest.php	Optional is __get/__call/ArrayAccess magic
 Support/SupportReflectorTest.php	reflection helpers
 Support/SupportReflectsClosuresTest.php	closure parameter reflection
-Testing/Concerns/InteractsWithDatabaseTest.php	castAsJson per-grammar SQL over mocked PDO for Postgres/SqlServer/MariaDb; typed query builder has no grammar port
+Testing/Concerns/InteractsWithDatabaseTest.php	every case calls castAsJson(), which is not ported: assertDatabaseHas() and the other database assertions take scalar column values (dict<string, Scalar>), so a raw JSON-cast Expression has nowhere to go; two of the five cases are PostgreSQL and SQL Server, out of scope
 Testing/Concerns/InteractsWithDeprecationHandlingTest.php	toggles PHP's error handler to rethrow deprecations; no withoutDeprecationHandling in the port (HHVM has no get_error_handler)
 Testing/Concerns/TestCachesTest.php	ParaTest parallel testing (per-process cache prefixes)
 Testing/Concerns/TestDatabasesTest.php	ParaTest parallel testing (per-process databases)
@@ -130,3 +128,8 @@ Testing/ParallelTestingTest.php	ParaTest parallel testing out of scope
 Validation/ValidationMacroTest.php	Rule::macro() runtime macros are magic; typed rules are explicit classes
 Integration/Cache/MemcachedCacheLockTest.php	needs a running memcached server; the VM services provide MySQL and Redis only, and Cache/CacheMemcachedStoreTest.hack covers the lock calls against a recording Memcached
 Integration/Cache/MemcachedTaggedCacheTest.php	needs a running memcached server; the VM services provide MySQL and Redis only
+Cache/CacheDynamoDbStoreTest.php	DynamoDB/AWS SDK out of scope: no DynamoDB cache store (Mockery doubles of the AWS DynamoDbClient)
+Integration/Cache/DynamoDbStoreTest.php	DynamoDB/AWS SDK out of scope: needs a DynamoDB (local) server and the AWS SDK client; no DynamoDB cache store
+Database/DatabaseMariaDbSchemaStateTest.php	tests the mariadb-dump/mysql command line (connectionString() and baseVariables() via reflection); MariaDbSchemaState extends MySqlSchemaState, which dumps through the connection, as DatabaseMySqlSchemaStateTest.php records
+Integration/Database/MariaDb/DatabaseMariaDbSchemaBuilderAlterTableWithEnumTest.php	needs a MariaDB server: every case reads columns (hasColumn, getColumnType, getColumnListing) through MariaDbGrammar::compileColumns, which reads information_schema.check_constraints.table_name, a MariaDB-only column, so the VM's MySQL 8.4 cannot stand in; the MySQL port covers the same cases
+Integration/Database/MariaDb/EloquentVectorTest.php	needs a MariaDB 11.7+ server: vector columns, vector indexes and vec_distance_cosine() do not exist on the VM's MySQL 8.4, so it cannot stand in

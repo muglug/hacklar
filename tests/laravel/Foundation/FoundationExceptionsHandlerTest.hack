@@ -213,6 +213,41 @@ final class FoundationExceptionsHandlerTest extends TestCase {
         return $context is dict<_, _> ? dict($context) : dict[];
     }
 
+    // Not upstream: the text log format writes the reported exception as
+    // Monolog's LineFormatter does, since the context holds the Throwable.
+    public function testTextLogLineWritesTheReportedException(): void {
+        $lines = new \HH\Lib\Ref<vec<string>>(vec[]);
+        $handler = new Handler(
+            false,
+            \Illuminate\Log\Logger::channels(vec[shape(
+                'level' => \Hacklar\LogLevel::DEBUG,
+                'format' => \Hacklar\LogFormat::TEXT,
+                'write' => (string $line) ==> {
+                    $lines->value[] = $line;
+                },
+            )]),
+        );
+
+        $handler->report(
+            self::request(),
+            new \RuntimeException(
+                'Exception message',
+                3,
+                new \LogicException('Root cause'),
+            ),
+        );
+
+        $line = C\onlyx($lines->value);
+        self::assertStringContainsString(
+            '"exception":"[object] (RuntimeException(code: 3): Exception message at ',
+            $line,
+        );
+        self::assertStringContainsString(
+            '[previous exception] [object] (LogicException(code: 0): Root cause at ',
+            $line,
+        );
+    }
+
     public function testHandlerReportsExceptionAsContext(): void {
         $this->handler
             ->report(
