@@ -1121,6 +1121,37 @@ class BelongsToMany<
         );
     }
 
+    // Laravel's wherePivot(Closure): the callback narrows a query of the
+    // pivot model, so the pivot's scopes apply, and its where clauses filter
+    // the pivot rows. Hack has no union parameters, so the closure form has
+    // its own name.
+    public function wherePivotUsing<TPivotFields>(
+        (function(
+            TPivot,
+        ): \Illuminate\Database\Query\Builder<TPivotFields>) $callback,
+    ): this {
+        return $this->pivotWhereUsing($callback, false);
+    }
+
+    public function orWherePivotUsing<TPivotFields>(
+        (function(
+            TPivot,
+        ): \Illuminate\Database\Query\Builder<TPivotFields>) $callback,
+    ): this {
+        return $this->pivotWhereUsing($callback, true);
+    }
+
+    private function pivotWhereUsing<TPivotFields>(
+        (function(
+            TPivot,
+        ): \Illuminate\Database\Query\Builder<TPivotFields>) $callback,
+        bool $or,
+    ): this {
+        $condition = $callback($this->newPivot())->getWhereCondition();
+        if ($condition is null) return $this;
+        return $this->addPivotWhere($condition, $or);
+    }
+
     // The IN test of a pivot column or of an expression over the pivot
     // table, which the pivot filter subquery reads from.
     private function pivotColumnIn(

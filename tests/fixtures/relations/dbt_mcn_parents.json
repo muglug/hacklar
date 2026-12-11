@@ -1,0 +1,9 @@
+{
+  "class_name": "DbtMcnParent",
+  "timestamps": false,
+  "unguarded": true,
+  "has_many": {
+    "children": {"table": "dbt_mcn_children", "local": "id", "foreign": "parent_id"},
+    "childrenDefaultConn2": {"table": "dbt_mcn_conn2_children", "local": "id", "foreign": "parent_id"}
+  }
+}
