@@ -76,6 +76,9 @@ class Connection
     private bool $loggingQueries = false;
     private vec<QueryLogEntry> $queryLog = vec[];
     private vec<(function(Events\QueryExecuted): void)> $listeners = vec[];
+    // Laravel's listen() registers on the event dispatcher, so unsetting
+    // the dispatcher silences the listeners until one is set again.
+    private bool $listenersPaused = false;
     private vec<(function(\Hacklar\Sql, Connection): void)> $beforeExecuting =
         vec[];
     private ?vec<QueryLogEntry> $pretended = null;
@@ -516,11 +519,13 @@ class Connection
         \Illuminate\Events\Dispatcher<ConnectionDispatchedEvent> $events,
     ): this {
         $this->events = $events;
+        $this->listenersPaused = false;
         return $this;
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function unsetEventDispatcher(): void {
+        if ($this->events is nonnull) $this->listenersPaused = true;
         $this->events = null;
     }
 
@@ -779,8 +784,9 @@ class Connection
                 $this,
                 $this->latestReadWriteTypeUsed,
             );
-            foreach ($this->listeners as $listener)
-                $listener($event);
+            if (!$this->listenersPaused)
+                foreach ($this->listeners as $listener)
+                    $listener($event);
             foreach ($this->durationHandlers as $index => $handler) {
                 if (
                     $handler['fired'] ||

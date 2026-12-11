@@ -1,0 +1,9 @@
+{
+  "class_name": "ImbUser",
+  "fillable": ["name"],
+  "soft_deletes": true,
+  "has_many": {
+    "posts": {"table": "imb_posts", "local": "id", "foreign": "user_id"},
+    "comments": {"table": "imb_comments", "local": "id", "foreign": "user_id"}
+  }
+}

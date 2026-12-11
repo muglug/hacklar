@@ -1,0 +1,7 @@
+CREATE TABLE imb_tags (
+  id VARCHAR(26) NOT NULL PRIMARY KEY,
+  slug VARCHAR(255) NOT NULL,
+  post_id INTEGER NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

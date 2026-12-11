@@ -1,0 +1,1 @@
+{"class_name": "ImbTag", "generated_key": "ulid", "route_key": "slug", "fillable": ["slug", "post_id"]}

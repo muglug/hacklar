@@ -1,0 +1,7 @@
+CREATE TABLE imb_comments (
+  id VARCHAR(36) NOT NULL PRIMARY KEY,
+  slug VARCHAR(255) NOT NULL,
+  user_id INTEGER NOT NULL,
+  created_at DATETIME NULL,
+  updated_at DATETIME NULL
+);

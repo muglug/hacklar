@@ -1,0 +1,7 @@
+{
+  "class_name": "ImbPost",
+  "fillable": ["user_id"],
+  "has_many": {
+    "tags": {"table": "imb_tags", "local": "id", "foreign": "post_id"}
+  }
+}

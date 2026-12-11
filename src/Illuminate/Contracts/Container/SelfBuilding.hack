@@ -8,7 +8,7 @@ namespace Illuminate\Contracts\Container;
  * builds a class it has no factory for, so the contract names the method
  * and a registration binds it: bind<T>($c ==> T::newInstance($c)).
  */
-/* HAKANA_IGNORE[UnusedInterface] Laravel's self-building contract. */
+/* HAKANA_IGNORE[InterfaceSingleImplementor] Laravel's self-building contract, for applications to implement. */
 interface SelfBuilding {
     public static function newInstance(
         \Illuminate\Container\Container $container,

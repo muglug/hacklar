@@ -1984,7 +1984,6 @@
     "missing_method:Illuminate\\Filesystem\\FilesystemServiceProvider::loadFactoriesFrom": "37ef3168af32acb2ec170694137f76a0fb3764c5e5401d57fcd5610eceade3c8",
     "missing_method:Illuminate\\Filesystem\\FilesystemServiceProvider::loadViewComponentsAs": "970d2c85244ba2335da652b843a260cfe52485d67aa9550d8782c661f9cd9f9f",
     "missing_method:Illuminate\\Filesystem\\FilesystemServiceProvider::removeProviderFromBootstrapFile": "a1f999e53bdc4e282570426efeee528293a5ee387a42b59a1178e28a14e93f38",
-    "missing_method:Illuminate\\Filesystem\\FilesystemServiceProvider::serveFiles": "6ed77abeffabf394b21679250c8b2318b43cf3d4e5ad0e77f380e01bb1edec97",
     "missing_method:Illuminate\\Filesystem\\LocalFilesystemAdapter::__call": "0583e7ad9c48c2f7e107b8038ae45b26b1138e9702ad808ee8c2520276fe41bf",
     "missing_method:Illuminate\\Filesystem\\LocalFilesystemAdapter::__callStatic": "6e3ea16a1728dfb5b74cdac1c7be60d72407705dcc30acf18910d94bd341d2aa",
     "missing_method:Illuminate\\Filesystem\\LocalFilesystemAdapter::diskName": "75d483c935b62bac9ab4ee5aeb1c95269ce0d0dfece99fba51873d46fb820880",
