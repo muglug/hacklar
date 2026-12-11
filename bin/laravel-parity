@@ -46,6 +46,36 @@ def documented_forwarding(name, php, php_symbols, forwarding):
             if method not in taken and not method.startswith("__")}
 
 
+OMISSIONS = ROOT / "parity" / "method-omissions.tsv"
+MAGIC = re.compile(r"^(__\w+|macro|mixin|hasMacro|flushMacros|macroCall|hasGlobalMacro|getGlobalMacro)$")
+
+
+def recorded_missing_methods(findings):
+    """Classify missing methods: a reason recorded in parity/method-omissions.tsv
+    for the class or for the trait or parent that declares the method upstream,
+    runtime magic (excluded by design), or unexplained."""
+    reasons = {}
+    for line in OMISSIONS.read_text().splitlines():
+        if line.strip():
+            name, _, reason = line.partition("\t")
+            reasons[name.strip()] = reason.strip()
+    counts, used, unexplained = Counter(), set(), []
+    for item in findings:
+        if item["kind"] != "missing_method":
+            continue
+        name = f"{item['class']}::{item['method']}"
+        origin = f"{item['expected'].get('origin', '')}::{item['method']}"
+        if name in reasons or origin in reasons:
+            counts["reason"] += 1
+            used.add(name if name in reasons else origin)
+        elif MAGIC.match(item["method"]):
+            counts["magic"] += 1
+        else:
+            unexplained.append(name)
+    return {"reason": counts["reason"], "magic": counts["magic"],
+            "unexplained": sorted(unexplained), "stale": sorted(set(reasons) - used)}
+
+
 def inspect(root, manifest, snapshot):
     failures, report, findings = [], [], []
     symbols, aliases = {}, {}
@@ -185,7 +215,12 @@ def main():
             "findings": dict(sorted(actual.items()))}, indent=2) + "\n")
         print(f"Recorded {len(actual)} unresolved findings; behavioral parity is not certified")
         return
+    recorded = recorded_missing_methods(findings)
     summary = {"mapped_classes": len(report), "unmapped_core_declarations": len(unmapped),
+        "missing_methods_with_recorded_reason": recorded["reason"],
+        "missing_methods_excluded_as_magic": recorded["magic"],
+        "missing_methods_without_reason": recorded["unexplained"],
+        "stale_method_omissions": recorded["stale"],
         "unresolved_findings": len(findings), "by_kind": dict(sorted(Counter(x["kind"] for x in findings).items())),
         "new_or_changed_findings": len(added), "stale_baseline_findings": len(stale),
         "behavioral_parity_certified": False}
@@ -198,15 +233,22 @@ def main():
     else:
         print(f"{len(report)} canonical mappings; {len(snapshot['symbols'])} pinned PHP declarations with inheritance and traits")
         print(f"{len(findings)} unresolved structural findings ({len(added)} new/changed, {len(stale)} stale baseline entries)")
+        print(f"Missing methods: {summary['missing_methods_with_recorded_reason']} with a recorded reason, "
+              f"{summary['missing_methods_excluded_as_magic']} excluded as runtime magic, "
+              f"{len(summary['missing_methods_without_reason'])} without a reason")
         print("Behavioral parity is not certified; use --report for source origins and signature differences")
         for failure in failures:
             print(failure)
         if args.check:
+            for item in summary["missing_methods_without_reason"][:20]:
+                print("Missing method without a recorded reason: " + item)
+            for item in summary["stale_method_omissions"][:20]:
+                print("Recorded omission is no longer missing: " + item)
             for item in added[:20]:
                 print("New/changed: " + item)
             for item in stale[:20]:
                 print("Resolved; refresh the baseline: " + item)
-    if failures or (args.check and (added or stale)) or (args.strict and findings):
+    if failures or (args.check and (added or stale or summary["stale_method_omissions"])) or (args.strict and findings):
         raise SystemExit(1)
 
 

@@ -1,0 +1,132 @@
+Auth/AuthenticatableTest.php	remember tokens are kept by Hacklar\BrowserAuth in its own table, not on the user model; there is no Foundation\Auth\User with get/setRememberToken
+Auth/AuthorizesResourcesTest.php	authorizeResource() registers string 'can:ability,Model' middleware; aliases take no string parameters here (Authorize is built from typed AuthorizeArgument references) and AuthorizesRequests leaves it out
+Cache/CacheSpyMemoTest.php	Cache::spy() Mockery facade spies on the memoized repository; no facade mocking in the typed port
+Concurrency/ProcessDriverWithoutFacadesTest.php	ProcessDriver not ported: it serializes closures into child artisan processes
+Conditionable/ConditionableTest.php	asserts when()/unless() without a callback return a HigherOrderWhenProxy (__call magic); the callback forms are covered by Support/SupportConditionableTest.hack
+Console/CommandInputTest.php	CommandInput here is the parsed command line (positional string arguments, string options), not Laravel's mixed array bag; the InteractsWithData contract is covered over the same trait by ValidatedInputTest and SupportFluentTest
+Console/CommandSignatureTest.php	reflection (newInstanceWithoutConstructor) over a fixture of every framework command's Symfony InputDefinition; commands here declare typed signatures without Symfony definitions
+Console/ConfiguresPromptsTest.php	Laravel Prompts select()/multiselect() fallbacks (Prompt::fallbackWhen); no Laravel Prompts port, prompts are OutputStyle methods
+Container/ContainerCallTest.php	Container::call() method injection by reflecting on callable parameters (Class@method strings, callable arrays, bound methods); the typed container has no call() autowiring
+Container/ContainerResolveNonInstantiableTest.php	makeWith() parameter overrides for reflected constructor parameters (defaults, variadics); the container only runs registered factories
+Database/DatabaseConsoleDirectConnectionTest.php	PostgreSQL ::direct connection routing
+Database/DatabaseEloquentDynamicRelationsTest.php	resolveRelationUsing is runtime magic
+Database/DatabaseEloquentInverseRelationMorphManyTest.php	morphMany accessors return the related query (no inverse()); morphTo values are MorphTarget wrappers
+Database/DatabaseEloquentInverseRelationMorphOneTest.php	morphOne accessors return the related query (no inverse()); morphTo values are MorphTarget wrappers
+Database/DatabaseEloquentInverseRelationTest.php	Mockery builders and method_exists inverse guessing; inverse behaviour covered by HasOne/HasMany inverse tests
+Database/DatabaseEloquentIrregularPluralTest.php	table names come from the bin/models schema, not class-name pluralization
+Database/DatabaseEloquentModelAttributesTest.php	PHP class attributes (#[Table], #[Fillable]); generated models declare these in schema JSON
+Database/DatabaseEloquentWithAttributesPendingTest.php	covered by DatabaseEloquentWithAttributesTest
+Database/DatabaseMigrationResetCommandTest.php	covered by the rollback command test
+Database/DatabaseMigratorTest.php	PostgreSQL ::direct connection routing
+Database/DatabaseMySqlSchemaStateTest.php	tests the mysqldump/mysql command line; Hack schema state dumps through the connection
+Foundation/Bootstrap/HandleExceptionsTest.php	deprecation-channel configuration through LogManager/Monolog config, Env repository and reflection on the static app; the port logs deprecations to the bound Logger
+Foundation/Bootstrap/LoadConfigurationTest.php	no config/*.php loading bootstrapper; configuration is typed per application
+Foundation/Cloud/CloudManagerTest.php	Laravel Cloud out of scope
+Foundation/Cloud/ExceptionReportingTest.php	Laravel Cloud out of scope
+Foundation/Cloud/JsonFormatterTest.php	Laravel Cloud out of scope
+Foundation/Cloud/LineFormatterTest.php	Laravel Cloud out of scope
+Foundation/Cloud/QueueTest.php	Laravel Cloud out of scope
+Foundation/Cloud/SocketHandlerTest.php	Laravel Cloud out of scope
+Foundation/Console/BroadcastingInstallCommandTest.php	installs npm packages/Echo stubs; frontend scaffolding out of scope
+Foundation/Console/CliDumperTest.php	Symfony VarDumper CLI dumper out of scope
+Foundation/Exceptions/Renderer/FrameTest.php	exception page renderer (Blade/highlighting) not ported
+Foundation/Exceptions/Renderer/ListenerTest.php	exception page renderer query listener not ported
+Foundation/FoundationAliasLoaderTest.php	class_alias autoloader aliases are runtime magic; no AliasLoader in the typed port
+Foundation/Http/HtmlDumperTest.php	Symfony VarDumper HTML dumper out of scope
+Foundation/Testing/BootTraitsTest.php	reflection over trait setUp/tearDown method names
+Integration/Auth/ApiAuthenticationWithEloquentTest.php	needs a MySQL server rejecting PDO credentials through the string 'auth:api' Eloquent token guard; guards an Eloquent infinite loop with no counterpart in the typed user providers
+Integration/Auth/RehashOnLogoutOtherDevicesTest.php	logoutOtherDevices() deletes the principal's other BrowserAuth sessions instead of rehashing the password, so there is no rehash to observe
+Integration/Broadcasting/MercureFrankenPhpHubTest.php	FrankenPHP's built-in Mercure hub (mercure_publish() SAPI function, Symfony FrankenPhpHub); no FrankenPHP under HHVM
+Integration/Cache/PhpRedisBackoffTest.php	phpredis extension OPT_BACKOFF_* client options; the port speaks RESP over its own socket client
+Integration/Cache/PhpRedisCacheLockTest.php	phpredis OPT_SERIALIZER/OPT_COMPRESSION (igbinary, msgpack, lzf, zstd, lz4) client options; the port's Redis client has no serializer/compression modes and plain locks are covered by Integration/Cache/RedisCacheLockTest.hack
+Integration/Cache/Psr6RedisTest.php	cache.psr6 Symfony Psr16Adapter pool with PHP-serialization failure (predis/phpredis clients); no PSR-6 adapter in the port
+Integration/Concurrency/Console/InvokeSerializedClosureCommandTest.php	invoke-serialized-closure command not ported: serialized closures (SerializableClosure)
+Integration/Concurrency/ProcessDriverSecurityTest.php	ProcessDriver not ported: it runs serialized closures (SerializableClosure) in child artisan processes with signed envelopes
+Integration/Console/CommandSchedulingTest.php	runs scheduled commands through a generated PHP artisan script in child processes and reads their log file; no PHP artisan script to generate
+Integration/Console/Events/EventListCommandTest.php	event:list not ported: it reflects on string-keyed class listeners and closure file/line; dispatchers here are typed per event with closure listeners
+Integration/Console/Scheduling/CloudOutputTest.php	Laravel Cloud log socket for scheduled command output (LARAVEL_CLOUD_LOG_SOCKET, SingleCommandApplication child); not ported for the scheduler
+Integration/Console/Scheduling/EventPingTest.php	Guzzle MockHandler/ServerException; pings use the Laravel HTTP client, which does not throw on 5xx, and failures go to the error log since the exception handler's report() takes a request
+Integration/Container/ContextualAttributesBindingIntegrationTest.php	the #[Log] attribute's channel-name override renames a Monolog logger over a Monolog TestHandler; Hack Logger has no Monolog name/handlers (Log attribute takes the channel only)
+Integration/Database/DatabaseEloquentModelCustomCastingTest.php	magic property set, serialize(), Castable resolution; behaviour covered by EloquentModelCustomCastingTest
+Integration/Database/Queue/BatchableTransactionTest.php	needs SIGALRM preemption and a SIGKILLed worker; HHVM uses a cooperative deadline
+Integration/Database/Queue/QueueTransactionTest.php	needs SIGALRM preemption and a SIGKILLed worker; HHVM uses a cooperative deadline
+Integration/Filesystem/ReceiveFileTest.php	Local disks take no uploads through signed URLs: ReceiveFile and the local temporaryUploadUrl() builder behind Laravel's 'serve' option are not ported (only S3 issues upload URLs); every case PUTs to a local temporaryUploadUrl()
+Integration/Filesystem/ServeFileTest.php	Local disks have no signed temporary URLs: Laravel's 'serve' option (ServeFile behind a signed route and the local temporaryUrl() builder) is not ported, served disks are public mounts read by FilesystemManager::publicResponse(); every case requests a temporaryUrl() of a local disk or checks its signature
+Integration/Foundation/CloudBootstrapperTest.php	Laravel Cloud bootstrapping; cloud out of scope
+Integration/Foundation/Configuration/WithScheduleTest.php	needs withSchedule() plus console-route Schedule facade, Carbon "Next Due" diffs and Octane-style app clones via reflection; schedules come from Kernel::schedule()
+Integration/Foundation/Console/AboutCommandTest.php	runs `artisan about --json` in a remote Testbench process with its default drivers/caches
+Integration/Foundation/Console/ConfigCacheCommandTest.php	config:cache not ported (configuration is typed code, not cached config arrays)
+Integration/Foundation/Console/ConfigPublishCommandTest.php	config:publish copies framework config/*.php files; no PHP config files in the port
+Integration/Foundation/Console/EventCacheCommandTest.php	event:cache not ported (no listener discovery to cache)
+Integration/Foundation/Console/RouteCacheCommandTest.php	route:cache not ported (routes hold closures)
+Integration/Foundation/CoreContainerAliasesTest.php	string container aliases (ConnectionResolverInterface => db); the container is keyed by class and the subject is Database
+Integration/Foundation/DiscoverEventsTest.php	reflection-based listener discovery from class files; events registered explicitly
+Integration/Foundation/Exceptions/RenderBladeFilesTest.php	Blade view compilation in exception pages
+Integration/Foundation/Exceptions/RendererTest.php	Blade-rendered exception page renderer not ported
+Integration/Foundation/Http/Middleware/PreventStaleDatabaseReadsTest.php	sticky read/write connection middleware belongs to the Database area; not ported
+Integration/Foundation/RoutingServiceProviderTest.php	PSR-7 ServerRequestInterface route injection (merged data, gzipped body); no PSR-7 bridge, as Integration/Routing/RoutingServiceProviderTest
+Integration/Log/ContextIntegrationTest.php	ported together with ContextTest.php in tests/laravel/Integration/Log/ContextTest.hack (its header lists the Eloquent/unserialize cases left out: context values are scalars serialized as JSON)
+Integration/Log/JsonFormatterTest.php	Monolog JsonFormatter exception-context enrichment over Monolog TestHandler/stack handlers; the port logs its own text format without Monolog formatters
+Integration/Mail/MailableWithSecuredEncodingTest.php	Blade/markdown mail views with secured encoding; no Markdown mail renderer
+Integration/Mail/MailableWithoutSecuredEncodingTest.php	Blade/markdown mail views (markdown() templates and Markdown::withSecuredEncoding); no Markdown mail renderer
+Integration/Mail/MarkdownParserTest.php	Markdown::parse over league/commonmark with configurable extensions; no Markdown mail renderer
+Integration/Mail/SendingMarkdownMailTest.php	Blade/markdown mail views, themes and embedded images in markdown templates; no Markdown mail renderer
+Integration/Mail/SentMessageMailTest.php	checks NotificationSent survives PHP serialize()/unserialize() with an Eloquent notifiable; events are not PHP-serialized (queued work uses generated codecs)
+Integration/Notifications/DatabaseNotificationTest.php	Eloquent UUID key cast AsStringable (a Stringable object key) on a Foundation\Auth\User factory; no Stringable keys or Testbench user factory
+Integration/Notifications/SendingMailableNotificationsTest.php	markdown mailable notifications and mail themes; no Markdown mail renderer
+Integration/Queue/CustomPayloadTest.php	checks Testbench flushes createPayloadUsing callbacks between data-provider runs via container offsetUnset; no per-run provider lifecycle here
+Integration/Queue/DebouncedListenerTest.php	debounced queued listeners not ported; DebounceFor applies to bus commands (DebouncedJobTest.hack)
+Integration/Queue/DeleteMailableWhenMissingModelTest.php	SerializesModels on a mailable; queued mailables carry typed payloads, and DeleteWhenMissingModels on SendQueuedMailable is covered by Mail/MailableQueuedTest.hack
+Integration/Queue/DeleteModelWhenMissingTest.php	needs a codec-generated job over a migrated model table; the same flow (DeleteWhenMissingModels deletes, no failed job) is tests/job_models.hack ProviderModelJob
+Integration/Queue/DeleteNotificationWhenMissingModelTest.php	SerializesModels on a notifiable model; queued notifications carry typed payloads, the missing-model delete path is the shared CallQueuedHandler one in tests/job_models.hack
+Integration/Queue/DynamoBatchTest.php	DynamoDB batch repository out of scope
+Integration/Queue/QueueConnectionTest.php	SQS connection after_commit with mocked DatabaseTransactionsManager doubles
+Integration/Queue/SerializableClosureV1QueueTest.php	serialized closures; jobs use generated codecs
+Integration/Queue/UniqueUntilProcessingJobTest.php	worker-side unique locks are kept by Hacklar\JobQueue (startUnique), covered by tests/job_queue.hack, as UniqueJobTest.hack notes for its worker cases
+Integration/Redis/PredisConnectionTest.php	Predis-specific (Predis client events and options); no Predis client
+Integration/Routing/CompiledRouteCollectionTest.php	compiled/cached route collection (Symfony CompiledUrlMatcher) not ported
+Integration/Routing/RouteCachingTest.php	route caching (serialized routes/closures) not ported
+Integration/Routing/RouteViewTest.php	fixture is a Blade view interpolating data; only FileEngine is ported (no Blade/PHP engine)
+Integration/Routing/RoutingServiceProviderTest.php	PSR-7 ServerRequestInterface/ResponseInterface bindings
+Integration/Routing/SerializableClosureV1CacheRouteTest.php	serialized closures in route cache
+Integration/Session/AuthenticateSessionTest.php	AuthenticateSession is not ported: SessionGuard keeps sessions and remember tokens as database rows (Hacklar\BrowserAuth) and logoutOtherDevices deletes the other sessions, so there is no password_hash_<guard> session key, recaller hash or custom session guard to check; every case asserts on that key or on remember-cookie hashes
+Integration/Support/AuthFacadeTest.php	Auth::routes() is a laravel/ui stub that only throws; no typed meaning
+Integration/Support/OnceHelperTest.php	once() call-site memoization is covered by Support/OnceTest.hack (explicit hashes); this only adds Eloquent query-log counts
+Integration/Testing/TestCaseTest.php	withoutVite() fake swapping is not in the port (as InteractsWithContainerTest.hack records); Vite facade resolution is a container singleton
+Integration/Testing/TestWithoutDatabaseParallelTest.php	ParaTest parallel testing (ParallelTesting::callSetUpProcessCallbacks) out of scope
+Queue/BeforeCommitContractTest.php	asserts a helper defined in the test over Queueable::$afterCommit; Hack jobs carry afterCommit on the QueuedCommand (QueueSyncQueueTest covers after-commit dispatch)
+Queue/DynamoDbFailedJobProviderTest.php	DynamoDB/AWS SDK out of scope
+Queue/QueueBeanstalkdJobTest.php	Beanstalkd/Pheanstalk driver out of scope
+Queue/QueueBeanstalkdQueueTest.php	Beanstalkd/Pheanstalk driver out of scope
+Queue/QueueDatabaseQueueUnitTest.php	reflection on protected createPayload/buildDatabaseRecord and PDO driver mocks; DatabaseQueue stores typed envelopes via JobQueue
+Queue/QueueRedisJobTest.php	mocks RedisQueue (final) and container-resolved 'foo' handler strings; RedisJob runs typed registered jobs
+Queue/QueueRedisQueueTest.php	Hack RedisQueue always names hash-tagged slots ({jobs:name}); Laravel's cluster-conditional queues:name wrapping and scan-prefix cases do not apply
+Queue/QueueSqsConnectorTest.php	SQS/AWS SDK client config out of scope
+Queue/QueueSqsJobTest.php	SQS/AWS SDK out of scope
+Redis/ConcurrencyLimiterTest.php	phpredis/Predis cluster client doubles; the hash-tag key cases are covered by tests/laravel/Redis/ConcurrentLimiterTest.hack (testHashTagsWrapClusterKeys over Connection::hasHashTag)
+Redis/Connections/PhpRedisClusterConnectionTest.php	phpredis RedisCluster-specific (Mockery doubles of the ext-redis cluster client)
+Redis/PhpRedisConnectorTest.php	phpredis-specific connector (ext-redis client options, persistent ids, context); no phpredis client
+Redis/PredisConnectorTest.php	Predis-specific connector (Predis client options and parameters); no Predis client
+Redis/RedisConnectorTest.php	asserts phpredis/Predis client parameter objects (getParameters, sentinel, TCP keepalive, client prefix options); the native client's URL and prefix parsing is covered by tests/redis.hack
+Routing/RouteActionTest.php	detects serialized closures in route actions; routes hold typed handlers, no serialization
+Routing/RouteSignatureParametersTest.php	reflection over serialized closure parameters
+Support/DateFacadeTest.php	Carbon/Date factory swapping is Carbon-only
+Support/ForwardsCallsTest.php	__call forwarding magic
+Support/HigherOrderProxyTest.php	higher-order proxies are __get/__call magic
+Support/SupportCapsuleManagerTraitTest.php	Capsule manager belongs to Database area and is container-global magic
+Support/SupportCarbonTest.php	Carbon-only API
+Support/SupportComposerTest.php	Composer process wrapper (dump-autoload/require); no Composer in a Hack app
+Support/SupportDurationFunctionsTest.php	seconds()/minutes() return CarbonInterval; Carbon-only
+Support/SupportEnumValueFunctionTest.php	Hack enums are their values; enum_value() has no counterpart (see HackCompat/Validation/RuleValue)
+Support/SupportMacroableTest.php	macros are runtime magic
+Support/SupportOptionalTest.php	Optional is __get/__call/ArrayAccess magic
+Support/SupportReflectorTest.php	reflection helpers
+Support/SupportReflectsClosuresTest.php	closure parameter reflection
+Testing/Concerns/InteractsWithDatabaseTest.php	castAsJson per-grammar SQL over mocked PDO for Postgres/SqlServer/MariaDb; typed query builder has no grammar port
+Testing/Concerns/InteractsWithDeprecationHandlingTest.php	toggles PHP's error handler to rethrow deprecations; no withoutDeprecationHandling in the port (HHVM has no get_error_handler)
+Testing/Concerns/TestCachesTest.php	ParaTest parallel testing (per-process cache prefixes)
+Testing/Concerns/TestDatabasesTest.php	ParaTest parallel testing (per-process databases)
+Testing/Concerns/TestViewsTest.php	ParaTest parallel testing (per-process compiled views)
+Testing/ParallelConsoleOutputTest.php	ParaTest parallel testing out of scope
+Testing/ParallelTestingTest.php	ParaTest parallel testing out of scope
+Validation/ValidationMacroTest.php	Rule::macro() runtime macros are magic; typed rules are explicit classes
