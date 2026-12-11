@@ -21,11 +21,6 @@ final class RouteRegistrar {
 
     public function __construct(protected Router $router) {}
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getAttributes(): RouteGroupAttributes {
-        return $this->attributes;
-    }
-
     public function prefix(string $prefix): this {
         $this->attributes['prefix'] = $prefix;
         return $this;

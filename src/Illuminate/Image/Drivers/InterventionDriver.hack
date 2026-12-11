@@ -102,7 +102,7 @@ abstract class InterventionDriver implements Driver {
     }
 
     // Apply one built-in transformation.
-    protected function apply(
+    private function apply(
         EditableImage $image,
         Transformation $transformation,
     ): EditableImage {

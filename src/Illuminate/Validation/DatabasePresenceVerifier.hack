@@ -80,7 +80,7 @@ class DatabasePresenceVerifier implements DatabasePresenceVerifierInterface {
     }
 
     // The extra conditions as where clauses.
-    protected static function conditions(
+    private static function conditions(
         dict<string, string> $conditions,
     ): vec<Sql> {
         $wheres = vec[];

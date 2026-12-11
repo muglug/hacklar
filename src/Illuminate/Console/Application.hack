@@ -226,20 +226,9 @@ final class Application {
         $this->descriptions[$name] = $description;
     }
 
-    // A command's description, '' when it has none.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function description(string $name): string {
-        return $this->descriptions[$name] ?? '';
-    }
-
     // Leaves a registered command out of the command list.
     public function hide(string $name): void {
         $this->hiddenCommands[] = $name;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function isHidden(string $name): bool {
-        return C\contains_key($this->hiddenCommands, $name);
     }
 
     public function withTicks(\Hacklar\Ticks $ticks): this {

@@ -35,7 +35,7 @@ final class DatabaseJobRecord {
     }
 
     // The row's columns.
-    public function record(): DatabaseJobRow {
+    private function record(): DatabaseJobRow {
         return $this->record;
     }
 }

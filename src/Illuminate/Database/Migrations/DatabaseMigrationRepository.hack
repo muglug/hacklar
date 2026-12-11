@@ -131,11 +131,6 @@ final class DatabaseMigrationRepository
         $this->connectionName = $name;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getTable(): string {
-        return $this->table;
-    }
-
     // A ledger from before batches were recorded reads as batch 1 until
     // createRepository() adds the column.
     private async function select(Sql $tail): Awaitable<vec<MigrationRecord>> {

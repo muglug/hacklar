@@ -192,7 +192,7 @@ final class Sleep {
         }
     }
 
-    protected function add(int $unit): this {
+    private function add(int $unit): this {
         $this->duration += (int)($this->pullPending() * $unit);
         return $this;
     }

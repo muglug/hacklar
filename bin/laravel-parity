@@ -212,6 +212,7 @@ def inspect(root, manifest, snapshot):
         return value
 
     php_by_hack, upstream = {hack_class(php_class): php_class for php_class in classes}, {}
+    declared_above, pending_above = set(), []
 
     def explain_inherited_upstream(item, actual, hack_name):
         """A Hack method that a class inherits from a mapped class or trait whose
@@ -248,6 +249,12 @@ def inspect(root, manifest, snapshot):
         hack, unresolved_hack = effective_methods(hack_name, symbols)
         delta = compare(name, php, hack, canonical_hack, static_target(name, php_symbols),
                         symbols[hack_name].get("final", False), aliases, explanations, throws, subclass)
+        for method, declared in hack.items():
+            if (method in php and declared.get("origin") not in (None, hack_name) and
+                    declared["visibility"] == php[method]["visibility"]):
+                declared_above.add((declared["origin"], method))
+        pending_above.extend((item, hack[item["method"]].get("origin"), hack_name) for item in delta
+                             if item["kind"] == "unexpected_method")
         for item in delta:
             origins[item["id"]] = [m["origin"] for m in [php.get(item["method"]), hack.get(item["method"])]
                                    if m and m.get("origin")]
@@ -290,6 +297,13 @@ def inspect(root, manifest, snapshot):
         if enum is not None:
             report[-1]["enum"] = enum
         findings.extend(delta)
+    # A Hack-only method on a mapped trait or parent that a mapped class below
+    # it reaches as an upstream method of its own, with the same visibility,
+    # is that upstream method declared higher in Hack (the mirror of
+    # inherited_upstream_method); the class's own comparison checks it.
+    for item, origin, hack_name in pending_above:
+        if origin == hack_name and item["id"] not in explanations and (origin, item["method"]) in declared_above:
+            explanations[item["id"]] = "upstream_method_declared_above"
     unmapped = [{"hack": node["path"], "declaration": name} for name, node in sorted(symbols.items())
                 if node["path"].startswith("src/Illuminate/") and mapped.get(name) != node["path"]]
     for item in unmapped:
