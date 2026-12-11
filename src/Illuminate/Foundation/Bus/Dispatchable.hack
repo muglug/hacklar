@@ -17,8 +17,17 @@ trait Dispatchable {
     abstract public function toQueuedCommand(): \Hacklar\QueuedCommand;
 
     // Dispatch the job with the given arguments.
+    // As in Laravel's PendingDispatch::shouldDispatch(), a job that
+    // prepares itself is prepared first and false aborts the dispatch; the
+    // job is prepared before it becomes a bus command, so the command
+    // carries what the preparation set.
     public function dispatch(): PendingDispatch {
-        return static::newPendingDispatch($this->toQueuedCommand());
+        $prepared = !(
+            $this is \Illuminate\Contracts\Queue\PreparesForDispatch
+        ) ||
+            $this->prepareForDispatch();
+        return static::newPendingDispatch($this->toQueuedCommand())
+            ->withPreparedForDispatch($prepared);
     }
 
     // Dispatch the job if the given truth test passes.

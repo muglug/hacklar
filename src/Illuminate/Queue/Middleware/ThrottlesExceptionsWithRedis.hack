@@ -8,7 +8,6 @@ use type Illuminate\Redis\RedisManager;
  * ThrottlesExceptions over a Redis duration limiter, on a connection of
  * the container's RedisManager.
  */
-/* HAKANA_IGNORE[UnusedClass] Laravel API. */
 final class ThrottlesExceptionsWithRedis extends ThrottlesExceptions {
     use \Illuminate\Support\InteractsWithTime;
 
@@ -47,6 +46,7 @@ final class ThrottlesExceptionsWithRedis extends ThrottlesExceptions {
     }
 
     // Specify the Redis connection that should be used.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function connection(string $name): this {
         $this->connectionName = $name;
         return $this;
