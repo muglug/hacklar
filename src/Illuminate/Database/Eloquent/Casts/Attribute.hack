@@ -4,7 +4,9 @@ final class Attribute<+T> {
     public bool $withCaching = false;
     public bool $withObjectCaching = true;
 
-    private function __construct(private (function(): T) $getter) {}
+    // Create a new attribute accessor. Laravel's also takes a set mutator;
+    // mutators are typed attribute setters here (see make()).
+    public function __construct(private (function(): T) $get) {}
 
     public static function get<TValue>(
         (function(): TValue) $get,
@@ -19,7 +21,7 @@ final class Attribute<+T> {
     }
 
     public function value(): T {
-        return ($this->getter)();
+        return ($this->get)();
     }
 
     public function withoutObjectCaching()[write_props]: this {

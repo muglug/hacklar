@@ -14,6 +14,13 @@ use type Illuminate\Routing\Route;
  */
 final class PrecognitionCallableDispatcher
     implements \Illuminate\Routing\Contracts\CallableDispatcher {
+    // Create a new dispatcher instance, as Laravel's CallableDispatcher does.
+    public function __construct(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+        protected ?\Illuminate\Container\Container $container = null,
+    ) {}
+
     // Dispatch a request to a given callable.
     public async function dispatch(
         Route $_route,

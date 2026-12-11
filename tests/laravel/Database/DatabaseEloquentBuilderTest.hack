@@ -1416,6 +1416,24 @@ final class DatabaseEloquentBuilderTest extends TestCase {
         self::assertSame($clone, $cloned->value);
     }
 
+    // Hack-only: Laravel's __clone runs the callbacks, so the clone keyword
+    // runs them too, on the copy.
+    public async function testCloneKeywordRunsOnCloneCallbacks(
+    ): Awaitable<void> {
+        $db = await self::db();
+        $query = Models\DbtEbUser::query($db);
+        $cloned = new \HH\Lib\Ref(null);
+        $query->onClone($clone ==> {
+            $cloned->value = $clone;
+        });
+        $clone = clone $query;
+        $clone->where(#name, 'taylor');
+        self::assertNotSame($query, $clone);
+        self::assertSame($clone, $cloned->value);
+        self::assertEquals(vec[], $query->getBindings());
+        self::assertEquals(vec['taylor'], $clone->getBindings());
+    }
+
     public async function testToRawSql(): Awaitable<void> {
         $db = await self::db();
         self::assertStringEndsWith(

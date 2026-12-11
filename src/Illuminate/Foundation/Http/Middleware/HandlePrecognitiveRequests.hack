@@ -5,6 +5,13 @@ use type Illuminate\Http\{Request, Response};
 use type HackCompat\Handler;
 
 final class HandlePrecognitiveRequests {
+    // Create a new middleware instance.
+    public function __construct(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        /* HAKANA_IGNORE[UnusedPublicOrProtectedProperty] Laravel API. */
+        protected ?\Illuminate\Container\Container $container = null,
+    ) {}
+
     public async function handle(
         Request $request,
         Handler $next,
