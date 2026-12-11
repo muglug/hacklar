@@ -1,18 +1,19 @@
 namespace Hacklar\Test\Laravel\Integration\Foundation\Configuration;
 
+use type HackCompat\Handler;
+use type Illuminate\Auth\{AuthManager, GenericUser};
+use type Illuminate\Auth\Middleware\Authenticate;
 use type Illuminate\Foundation\Application;
-use type Illuminate\Http\Response;
+use type Illuminate\Http\{Request, Response};
 use type Illuminate\Routing\UrlGenerator;
 
 /**
  * Port of laravel/framework tests/Integration/Foundation/Configuration/PrefersJsonDisabledTest.php.
  *
  * Hack differences: the application is configured with
- * prefersJsonResponses(false) rather than a bare withMiddleware().
- * Left out: testUnauthenticatedWildcardStillRedirectsWhenDisabled (the
- * exception handler renders HTML only for requests that prefer text/html,
- * so a wildcard Accept gets the JSON 401 where Laravel's expectsJson()
- * default redirects).
+ * prefersJsonResponses(false) rather than a bare withMiddleware(). The
+ * protected route builds Authenticate over an AuthManager whose only guard
+ * never signs anyone in.
  */
 final class PrefersJsonDisabledTest
     extends \Illuminate\Foundation\Testing\TestCase {
@@ -37,6 +38,31 @@ final class PrefersJsonDisabledTest
             ->assertOk()
             ->assertSee('hello')
             ->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+    }
+
+    public async function testUnauthenticatedWildcardStillRedirectsWhenDisabled(
+    ): Awaitable<void> {
+        $router = $this->app()->router();
+        $router->get('/login', async $_ ==> new Response('login page'))
+            ->name('login');
+        $auth = new AuthManager<GenericUser>(
+            'web',
+            dict['web' => shape('driver' => 'nobody')],
+        );
+        $auth->viaRequest(
+            'nobody',
+            async ($_request, $_provider) ==> null,
+            $user ==> (string)$user->getAuthIdentifier(),
+        );
+        $authenticate = new Authenticate<GenericUser>($auth);
+        $router->get('/protected', async $_ ==> new Response('secret'))
+            ->middleware(vec[
+                (Request $request, Handler $next) ==>
+                    $authenticate->handle($request, $next),
+            ]);
+
+        (await $this->get('/protected', dict['Accept' => '*/*']))
+            ->assertRedirect();
     }
 }
 

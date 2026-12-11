@@ -24,7 +24,14 @@ type RouteFileConfiguration = shape(
 );
 
 final class ApplicationBuilder {
-    public function __construct(private Application $app) {}
+    // Laravel's withMiddleware() starts from redirectGuestsTo(route('login'));
+    // every configured application does so here. Without a login route
+    // guests get Laravel's empty 401 rather than a RouteNotFoundException.
+    public function __construct(private Application $app) {
+        \Illuminate\Auth\Middleware\Authenticate::redirectUsing(
+            $_ ==> $app->router()->has('login') ? $app->route('login') : null,
+        );
+    }
 
     public function withProviders(
         vec<class<ServiceProvider>> $providers = vec[],

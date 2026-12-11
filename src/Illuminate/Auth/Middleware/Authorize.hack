@@ -1,14 +1,17 @@
 namespace Illuminate\Auth\Middleware;
 
+use namespace HH\Lib\Vec;
 use type HackCompat\{Handler, Middleware};
+use type HackCompat\Auth\AuthorizeArgument;
 use type Illuminate\Auth\Access\Gate;
 use type Illuminate\Http\{Request, Response};
 
 /**
- * Laravel's Authorize middleware. Laravel's model arguments are route
- * parameter names or class names resolved per request; here the gate's
- * typed arguments come from a callback over the request, and the gate is
- * asked for the request's principal. The gate throws
+ * Laravel's Authorize middleware. Laravel's model arguments are strings
+ * read by rule per request; here models() takes typed AuthorizeArgument
+ * references (route parameters, class names or values) and passes the gate
+ * their values as a vec, and the constructor takes any typed callback over
+ * the request. The gate is asked for the request's principal. The gate throws
  * AuthorizationException, which the exception handler renders. Laravel's
  * static using() returns a middleware string; here it is an instance
  * method returning the middleware closure.
@@ -19,6 +22,18 @@ final class Authorize<T> {
         protected Gate<T> $gate,
         protected (function(Request): T) $arguments,
     ) {}
+
+    // Laravel's handle($request, $next, $ability, ...$models) arguments: the
+    // gate receives the models' values in order.
+    public static function models(
+        Gate<vec<mixed>> $gate,
+        AuthorizeArgument ...$models
+    ): Authorize<vec<mixed>> {
+        return new Authorize(
+            $gate,
+            $request ==> Vec\map($models, $model ==> $model->resolve($request)),
+        );
+    }
 
     public function using(string $ability): Middleware {
         return (Request $request, Handler $next) ==>

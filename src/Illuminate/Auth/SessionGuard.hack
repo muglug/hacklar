@@ -62,6 +62,9 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         private string $name = 'web',
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's guard takes a timebox to substitute. */
         ?\Illuminate\Support\Timebox $timebox = null,
+        // Laravel's hashing.rehash_on_login: rehash a password whose hash
+        // needs it after a successful attempt.
+        private bool $rehashOnLogin = true,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel's guard takes the timebox duration. */
         private int $timeboxDuration = 200000,
     ) {
@@ -86,12 +89,15 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         (function(TModel): string) $principal,
         ?string $login = '/login',
         string $name = 'web',
+        bool $rehashOnLogin = true,
     ): SessionGuard<TModel> {
         $guard = new SessionGuard<TModel>(
             $auth,
             $id ==> $provider->retrieveById($id),
             $login,
             $name,
+            null,
+            $rehashOnLogin,
         );
         $guard->provider = $provider;
         $guard->principal = $principal;
@@ -370,6 +376,9 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
         TUser $user,
         dict<string, string> $credentials,
     ): Awaitable<void> {
+        if (!$this->rehashOnLogin)
+            return async {
+            };
         return $this->credentialsProvider()
             ->rehashPasswordIfRequired($user, $credentials, false);
     }

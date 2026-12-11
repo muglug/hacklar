@@ -15,7 +15,7 @@ def exercise_accounts(base, database, mailbox, artisan):
 
     def post(path, fields, headers=None):
         req = Request(base + path, data=json.dumps(fields).encode(),
-                      headers={"Content-Type": "application/json", "X-Lara-Login": "1", **(headers or {})})
+                      headers={"Content-Type": "application/json", "Accept": "application/json", "X-Lara-Login": "1", **(headers or {})})
         try:
             response = urlopen(req, timeout=10)
         except HTTPError as error:
@@ -98,7 +98,7 @@ def exercise_accounts(base, database, mailbox, artisan):
     parsed = link_in(delivery(before))
     assert parsed.path.startswith("/verify-email/") and "signature=" in parsed.query
     verify = base + parsed.path + "?" + parsed.query
-    for changed, headers in ((verify + "0", {"Cookie": session}), (verify, {})):
+    for changed, headers in ((verify + "0", {"Cookie": session, "Accept": "application/json"}), (verify, {"Accept": "application/json"})):
         try:
             urlopen(Request(changed, headers=headers))
         except HTTPError as error:
@@ -140,7 +140,7 @@ def exercise_accounts(base, database, mailbox, artisan):
         statuses = list(pool.map(lambda _: post("/reset-password", reset)[0], range(2)))
     assert sorted(statuses) == [200, 422]
     try:
-        urlopen(Request(base + "/me", headers={"Cookie": cookie}))
+        urlopen(Request(base + "/me", headers={"Cookie": cookie, "Accept": "application/json"}))
         raise AssertionError("Old session survived password reset")
     except HTTPError as error:
         assert error.code == 401
@@ -148,7 +148,7 @@ def exercise_accounts(base, database, mailbox, artisan):
     assert post("/login", {"email": email, "password": replacement})[0] == 200
     def assert_revoked(recalled):
         try:
-            urlopen(Request(base + "/me", headers={"Cookie": recalled}))
+            urlopen(Request(base + "/me", headers={"Cookie": recalled, "Accept": "application/json"}))
             raise AssertionError("Revoked remember credential was accepted")
         except HTTPError as error:
             assert error.code == 401
@@ -215,7 +215,7 @@ def exercise_accounts(base, database, mailbox, artisan):
     assert status == 200 and changed["csrf"] != active["csrf"]
     assert_revoked(current_cookie)
     try:
-        urlopen(Request(base + "/api/me", headers={"Authorization": f"Bearer {old_api}"}))
+        urlopen(Request(base + "/api/me", headers={"Authorization": f"Bearer {old_api}", "Accept": "application/json"}))
     except HTTPError as error:
         assert error.code == 401
     else:
@@ -233,7 +233,7 @@ def exercise_accounts(base, database, mailbox, artisan):
     assert_revoked(updated_cookie)
     for path in ("/profile/share", "/broadcast/announcements"):
         try:
-            urlopen(Request(base + path, headers={"Cookie": updated_cookie})).close()
+            urlopen(Request(base + path, headers={"Cookie": updated_cookie, "Accept": "application/json"})).close()
         except HTTPError as error:
             assert error.code == 401
         else:

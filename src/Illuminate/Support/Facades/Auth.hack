@@ -447,6 +447,7 @@ final class Auth extends Facade {
         (function(TModel): string) $principal,
         ?string $login = '/login',
         string $name = 'web',
+        bool $rehashOnLogin = true,
     ): \Illuminate\Auth\SessionGuard<TModel> {
         return \Illuminate\Auth\SessionGuard::withProvider<TModel>(
             $auth,
@@ -454,6 +455,7 @@ final class Auth extends Facade {
             $principal,
             $login,
             $name,
+            $rehashOnLogin,
         );
     }
 }
