@@ -13,6 +13,8 @@ use type Illuminate\Events\Dispatcher;
  * BaseCommand).
  */
 final class RefreshCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\Prohibitable;
+
     public function __construct(
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         protected ?Dispatcher<MigrationEvent> $dispatcher = null,
@@ -40,6 +42,8 @@ final class RefreshCommand extends \Illuminate\Console\Command {
     }
 
     public async function handle(int $step = 0): Awaitable<void> {
+        if (await $this->isProhibited())
+            throw new \Hacklar\CommandFailed('', 1);
         if ($step > 0) {
             await $this->runRollback($step);
         } else {

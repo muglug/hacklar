@@ -17,7 +17,10 @@ use type Illuminate\Session\{
  * runningUnitTests() override is not needed, as the Hack middleware has no
  * unit-test bypass, and the XSRF-TOKEN cookie it adds is not asserted.
  * test_xsrf_cookie_and_serialization_flags is a Hack addition for
- * shouldAddXsrfTokenCookie() and serialized().
+ * shouldAddXsrfTokenCookie() and serialized(), and the
+ * test_subclass_* cases are Hack additions for the protected
+ * getTokenFromRequest()/tokensMatch()/isReading() hooks a VerifyCsrfToken
+ * subclass overrides.
  */
 final class PreventRequestForgeryTest extends TestCase {
     <<__Override>>
@@ -166,6 +169,54 @@ final class PreventRequestForgeryTest extends TestCase {
         self::assertEquals('OK', $response->getContent());
     }
 
+    public async function test_subclass_reads_token_from_custom_header(
+    ): Awaitable<void> {
+        $request = self::createRequest(
+            dict[
+                'HTTP_SEC_FETCH_SITE' => 'cross-site',
+                'HTTP_X_APP_TOKEN' => 'test-token',
+            ],
+        );
+
+        $response = await (new PreventRequestForgeryTestStub())
+            ->handle($request, async $_ ==> new Response('OK'));
+
+        self::assertSame('OK', $response->getContent());
+        self::assertTrue(
+            \HH\Lib\C\any(
+                $response->additionalCookies,
+                $cookie ==>
+                    \HH\Lib\Str\starts_with($cookie, 'XSRF-TOKEN=test-token'),
+            ) ||
+                \HH\Lib\Str\starts_with(
+                    $response->headers['Set-Cookie'] ?? '',
+                    'XSRF-TOKEN=test-token',
+                ),
+        );
+    }
+
+    public async function test_subclass_tokens_match_and_is_reading_hooks(
+    ): Awaitable<void> {
+        $middleware = new PreventRequestForgeryTestStub();
+        $put = self::createRequest(
+            dict['HTTP_SEC_FETCH_SITE' => 'cross-site'],
+            null,
+            'PUT',
+        );
+        $response =
+            await $middleware->handle($put, async $_ ==> new Response('OK'));
+        self::assertSame('OK', $response->getContent());
+
+        $post = self::createRequest(
+            dict['HTTP_SEC_FETCH_SITE' => 'cross-site'],
+            'wrong-token',
+        );
+        await self::assertThrowsAsync(
+            TokenMismatchException::class,
+            () ==> $middleware->handle($post, async $_ ==> new Response('OK')),
+        );
+    }
+
     private static function handle(Request $request): Awaitable<Response> {
         return (new PreventRequestForgery())
             ->handle($request, async $_ ==> new Response('OK'));
@@ -190,6 +241,26 @@ final class PreventRequestForgeryTest extends TestCase {
         $request->setLaravelSession($session);
 
         return $request;
+    }
+}
+
+// A VerifyCsrfToken-style subclass: PUT counts as reading, and the token
+// may come from an X-App-Token header.
+final class PreventRequestForgeryTestStub extends PreventRequestForgery {
+    <<__Override>>
+    protected function isReading(Request $request): bool {
+        return parent::isReading($request) || $request->method === 'PUT';
+    }
+
+    <<__Override>>
+    protected function getTokenFromRequest(Request $request): ?string {
+        return $request->headers['x-app-token'] ??
+            parent::getTokenFromRequest($request);
+    }
+
+    <<__Override>>
+    protected function tokensMatch(Request $request): bool {
+        return parent::tokensMatch($request);
     }
 }
 

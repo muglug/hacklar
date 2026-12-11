@@ -188,7 +188,7 @@ final class Application
 
     // The contracts resolve to the kernels. Laravel aliases its string
     // service names; services here are keyed by type.
-    protected function registerCoreContainerAliases(): void {
+    public function registerCoreContainerAliases(): void {
         $this
             ->bind<HttpKernel>($services ==> $services->get<Kernel>());
         $this->bind<ConsoleKernelContract>(

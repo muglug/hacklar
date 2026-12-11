@@ -60,6 +60,29 @@ final class RouteRegistrar {
         return $this;
     }
 
+    // Laravel's can($ability, $models): the group's routes authorize the
+    // ability, as Route::can() does; the Authorize middleware carries the
+    // models to check.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function can<T>(
+        string $ability,
+        \Illuminate\Auth\Middleware\Authorize<T> $authorize,
+    ): this {
+        $this->attributes['middleware'] = Vec\concat(
+            $this->attributes['middleware'] ?? vec[],
+            vec[$authorize->using($ability)],
+        );
+        return $this;
+    }
+
+    // Laravel's missing($missing): the handler the group's routes use when
+    // an implicitly bound model is not found.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function missing(MissingRouteModelHandler $missing): this {
+        $this->attributes['missing'] = $missing;
+        return $this;
+    }
+
     public function controller(ControllerActions $controller): this {
         $this->attributes['controller'] = $controller;
         return $this;

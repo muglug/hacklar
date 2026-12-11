@@ -642,7 +642,7 @@ class Container implements \Illuminate\Contracts\Container\Container {
 
     // Laravel passes the object's attributes; here each callback reads the
     // attribute it registered for.
-    protected function fireAfterResolvingAttributeCallbacks(
+    public function fireAfterResolvingAttributeCallbacks(
         nonnull $object,
     ): void {
         $this->fireCallbackArray(

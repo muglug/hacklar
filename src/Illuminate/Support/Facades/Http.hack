@@ -183,6 +183,18 @@ final class Http extends Facade {
             ->bodyFormat($format);
     }
 
+    public static function buildHandlerStack(
+    ): vec<\Illuminate\Http\Client\ClientMiddleware> {
+        return static::getFacadeRoot()->createPendingRequest()
+            ->buildHandlerStack();
+    }
+
+    public static function buildStubHandler(
+    ): \Illuminate\Http\Client\ClientMiddleware {
+        return
+            static::getFacadeRoot()->createPendingRequest()->buildStubHandler();
+    }
+
     public static function connectTimeout(
         num $seconds,
     ): \Illuminate\Http\Client\PendingRequest {

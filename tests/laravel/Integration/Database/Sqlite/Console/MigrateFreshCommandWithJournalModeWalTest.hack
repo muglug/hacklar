@@ -15,7 +15,8 @@ use type Illuminate\Database\Migrations\{DatabaseMigrationRepository, Migrator};
  * Laravel copies a fixture database already in WAL mode; here the
  * database is a temp file opened with journal_mode wal and migrated
  * first. Migrations are a registered manifest, so --path and --realpath
- * are not offered.
+ * are not offered. testProhibitedDestructiveCommandsDoNotRun is a Hack
+ * addition for DB::prohibitDestructiveCommands().
  */
 final class MigrateFreshCommandWithJournalModeWalTest extends TestCase {
     public async function testRunningMigrateFreshCommandWithWalJournalMode(
@@ -63,6 +64,52 @@ final class MigrateFreshCommandWithJournalModeWalTest extends TestCase {
             foreach (vec['', '-wal', '-shm'] as $suffix) {
                 if (\file_exists($path.$suffix)) \unlink($path.$suffix);
             }
+        }
+    }
+
+    public async function testProhibitedDestructiveCommandsDoNotRun(
+    ): Awaitable<void> {
+        $path = \sys_get_temp_dir().'/hacklar-prohibit-'.\getmypid().'.sqlite';
+        \file_put_contents($path, '');
+        \Illuminate\Support\Facades\DB::prohibitDestructiveCommands();
+        try {
+            $config = dict['driver' => 'sqlite', 'database' => $path];
+            $db = new SQLiteConnection(
+                await (new SQLiteConnector())->connect($config),
+                $path,
+                '',
+                $config,
+            );
+            $manager = new DatabaseManager();
+            $manager->add('default', $db, null);
+            $artisan =
+                Fixtures\migration_artisan($db, Fixtures\migrations_one());
+            (
+                new FreshCommand(
+                    new Migrator(new DatabaseMigrationRepository($db), $db),
+                )
+            )->register($artisan);
+            (new WipeCommand($manager))->register($artisan);
+            await Fixtures\run_artisan($artisan, vec['migrate']);
+
+            foreach (vec['migrate:fresh', 'db:wipe'] as $command) {
+                list($code, $output) = await Fixtures\run_artisan(
+                    $artisan,
+                    vec[$command, '--force'],
+                );
+                self::assertSame(1, $code);
+                self::assertStringContainsString('prohibited', $output);
+            }
+            self::assertTrue(await $db->getSchemaBuilder()->hasTable('users'));
+
+            \Illuminate\Support\Facades\DB::prohibitDestructiveCommands(false);
+            list($code, $_) =
+                await Fixtures\run_artisan($artisan, vec['db:wipe', '--force']);
+            self::assertSame(0, $code);
+            self::assertFalse(await $db->getSchemaBuilder()->hasTable('users'));
+        } finally {
+            \Illuminate\Support\Facades\DB::prohibitDestructiveCommands(false);
+            if (\file_exists($path)) \unlink($path);
         }
     }
 }

@@ -32,6 +32,15 @@ final class Queue extends Facade {
         static::whenResolved<\Illuminate\Queue\QueueManager>($callback);
     }
 
+    // Laravel's popUsing($workerName, $callback): registers the callback a
+    // named worker pops jobs with (Worker::popUsing).
+    public static function popUsing(
+        string $workerName,
+        ?\Illuminate\Queue\WorkerPopCallback $callback,
+    ): void {
+        \Illuminate\Queue\Worker::popUsing($workerName, $callback);
+    }
+
     // Laravel's fake($jobsToFake): records the named jobs pushed onto the
     // application's job queue instead of running them. An empty list
     // fakes every job. A fake already active stops intercepting first.

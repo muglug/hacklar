@@ -48,6 +48,17 @@ final class SupportFacadesEventTest extends TestCase {
         Facade::setFacadeApplication(null);
     }
 
+    // A Hack addition: makeListener() is public, as in Laravel, so the
+    // facade forwards it.
+    public async function testMakeListenerThroughTheFacade(): Awaitable<void> {
+        $seen = new \HH\Lib\Ref<mixed>(null);
+        $listener = Event::makeListener(async $event ==> {
+            $seen->value = $event;
+        });
+        await $listener('payload', null);
+        self::assertSame('payload', $seen->value);
+    }
+
     public async function testFakeFor(): Awaitable<void> {
         await Event::fakeFor(async () ==> {
             await (new FakeForStub())->dispatch();

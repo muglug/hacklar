@@ -143,6 +143,20 @@ final class Notification extends Facade {
         return static::getFacadeRoot()->queuedNotifications();
     }
 
+    public static function resolveConnectionFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return static::getFacadeRoot()->resolveConnectionFromQueueRoute(
+            $queueable,
+        );
+    }
+
+    public static function resolveQueueFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return static::getFacadeRoot()->resolveQueueFromQueueRoute($queueable);
+    }
+
     public static function send(
         \Illuminate\Contracts\Notifications\Notifiables $notifiables,
         \Illuminate\Notifications\Notification $notification,

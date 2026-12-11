@@ -37,14 +37,17 @@ use type Illuminate\Routing\{Route, Router};
  *   testWillUseTheLatestGroupController,
  *   testCanOverrideGroupControllerWithArraySyntax,
  *   testCanSetRouteNameWithNonCallableControllerActionArray.
- * - Stringable, null and 'can:' string middleware (middleware is a closure
- *   or a MiddlewareReference): testMiddlewareAsStringableObject,
+ * - Stringable and null middleware (middleware is a closure or a
+ *   MiddlewareReference): testMiddlewareAsStringableObject,
  *   testMiddlewareAsStringableObjectOnRouteInstance,
  *   testMiddlewareAsArrayWithStringables, testMiddlewareAsNull,
  *   testCanRegisterGroupWithStringableMiddleware,
- *   testResourceWithMiddlewareAsStringable, testCanSetMiddlewareCanOnGroups,
- *   testCanSetMiddlewareCanWithModelsOnGroups,
- *   testCanSetMiddlewareCanNestedOnGroups.
+ *   testResourceWithMiddlewareAsStringable.
+ * - Group can() takes the Authorize middleware, which carries the models,
+ *   so the 'can:' strings are not compared: testCanSetMiddlewareCanOnGroups
+ *   and testCanSetMiddlewareCanNestedOnGroups check the added middleware,
+ *   and testCanSetMiddlewareCanWithModelsOnGroups is left out.
+ *   testCanSetMissingOnGroups is a Hack addition for group missing().
  * - withTrashed() on routes is covered with model bindings in
  *   RoutingRouteTest: testGetRouteWithTrashed.
  * - Backed enums as names and domains (both are strings):
@@ -791,6 +794,59 @@ final class RouteRegistrarTest extends TestCase {
         self::assertEquals(
             dict['head' => dict['title' => 'Replaced']],
             $route->getMetadata(),
+        );
+    }
+
+    public function testCanSetMiddlewareCanOnGroups(): void {
+        $this->router
+            ->can('test', self::authorize())
+            ->group($router ==> {
+                $router->get('/', self::respond('home'));
+            });
+
+        self::assertCount(1, $this->getRoute()->gatherMiddleware());
+    }
+
+    public function testCanSetMiddlewareCanNestedOnGroups(): void {
+        $this->router
+            ->can('access-admin', self::authorize())
+            ->group($router ==> {
+                $router->can('edit', self::authorize())
+                    ->group($router ==> {
+                        $router->get(
+                            '/post/{post}/edit',
+                            self::respond('edit'),
+                        );
+                    });
+            });
+
+        self::assertCount(2, $this->getRoute()->gatherMiddleware());
+    }
+
+    public function testCanSetMissingOnGroups(): void {
+        $missing = async ($_, $_) ==> new Response('missing');
+        $this->router
+            ->missing($missing)
+            ->group($router ==> {
+                $router->get('users/{user}', self::respond('user'));
+                $router->get('posts/{post}', self::respond('post'))
+                    ->missing(async ($_, $_) ==> new Response('own'));
+            });
+        $routes = $this->router->getRoutes()->get();
+
+        self::assertSame($missing, $routes[0]->getMissing());
+        self::assertNotNull($routes[1]->getMissing());
+        self::assertNotSame($missing, $routes[1]->getMissing());
+
+        $this->router->get('other', self::respond('other'));
+        self::assertNull($this->getRoute()->getMissing());
+    }
+
+    private static function authorize(
+    ): \Illuminate\Auth\Middleware\Authorize<null> {
+        return new \Illuminate\Auth\Middleware\Authorize(
+            new \Illuminate\Auth\Access\Gate<null>(() ==> null),
+            $_ ==> null,
         );
     }
 

@@ -14,6 +14,7 @@ type RouteGroupAttributes = shape(
     ?'metadata' => RouteMetadata,
     ?'excluded_middleware' => vec<RouteMiddleware>,
     ?'scope_bindings' => bool,
+    ?'missing' => MissingRouteModelHandler,
 );
 
 abstract final class RouteGroup {
@@ -45,6 +46,8 @@ abstract final class RouteGroup {
             $new['scope_bindings'] ?? $old['scope_bindings'] ?? null;
         if ($scopeBindings is nonnull)
             $merged['scope_bindings'] = $scopeBindings;
+        $missing = $new['missing'] ?? $old['missing'] ?? null;
+        if ($missing is nonnull) $merged['missing'] = $missing;
         return $merged;
     }
 
