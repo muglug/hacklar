@@ -552,15 +552,15 @@ final class RedisConnectionTest extends TestCase {
         );
         self::assertEquals(vec['x'], await $redis->sDiff($a, $b));
         self::assertEquals(
-            keyset['y', 'z'],
-            keyset(await $redis->sInter($a, $b)),
+            vec['y', 'z'],
+            Vec\sort(await $redis->sInter($a, $b)),
         );
         self::assertSame(2, await $redis->sintercard(vec[$a, $b]));
         self::assertSame(1, await $redis->sintercard(vec[$a, $b], 1));
         self::assertSame(4, await $redis->sUnionStore($out, $a, $b));
         self::assertSame(
-            keyset['w', 'x', 'y', 'z'],
-            keyset(await $redis->sMembers($out)),
+            vec['w', 'x', 'y', 'z'],
+            Vec\sort(await $redis->sMembers($out)),
         );
         self::assertTrue(await $redis->sMove($a, $b, 'x'));
         self::assertSame(1, await $redis->srem($b, 'x'));
