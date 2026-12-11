@@ -61,7 +61,7 @@ class ConcurrencyLimiter {
         await $lock->release();
     }
 
-    private async function sleep(int $milliseconds): Awaitable<void> {
+    protected async function sleep(int $milliseconds): Awaitable<void> {
         $clock = $this->clock;
         if ($clock is nonnull && $clock->isFrozen()) {
             $clock->advanceMicroseconds($milliseconds * 1000);
