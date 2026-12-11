@@ -82,9 +82,9 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertEqual(methods["inherited"]["origin"], r"Shared\Behavior")
         self.assertEqual(methods["inherited"]["path"], "shared.hack")
-        self.assertEqual(methods["apply"]["parameters"][0]["type"], r"shape('Contract'=>Shared\Contract)")
+        self.assertEqual(methods["apply"]["parameters"][0]["type"], r"shape('Contract'=>\Shared\Contract)")
         self.assertEqual(methods["apply"]["parameters"][1]["type"], r"\Contract")
-        self.assertEqual(methods["apply"]["return_type"], r"Tools\Metadata\Payload")
+        self.assertEqual(methods["apply"]["return_type"], r"\Tools\Metadata\Payload")
 
     @unittest.skipUnless(shutil.which("php"), "PHP is only required to refresh upstream snapshots")
     def test_grouped_php_imports_preserve_type_names_only(self):
@@ -96,8 +96,8 @@ class SourceTest(unittest.TestCase):
             }
         """, "consumer.php", "php")
         method = symbols[r"App\Consumer"]["methods"]["apply"]
-        self.assertEqual([p["type"] for p in method["parameters"]], [r"Shared\Type", "helper", "VALUE"])
-        self.assertEqual(method["return_type"], r"Shared\Result")
+        self.assertEqual([p["type"] for p in method["parameters"]], [r"\Shared\Type", "helper", "VALUE"])
+        self.assertEqual(method["return_type"], r"\Shared\Result")
 
     def test_phpdoc_types_span_lines_and_callable_parameters(self):
         params, returns, templates = doc_tags("""/**

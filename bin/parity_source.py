@@ -125,7 +125,8 @@ def resolve_type(value, aliases):
         alias = aliases.get(first)
         if alias is None or (name.startswith("\\") and alias != first):
             return name
-        return "\\".join([alias, *tail])
+        # Rooted, so a comparison can tell an imported name from a namespace-relative one.
+        return "\\" + "\\".join([alias, *tail])
     return TYPE_REFERENCE.sub(replace, value)
 
 
