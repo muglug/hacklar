@@ -1,0 +1,9 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+function collection_foreign_relation(
+    \Illuminate\Database\Eloquent\Collection<Models\Users> $users,
+): Awaitable<\Illuminate\Database\Eloquent\Collection<Models\Users>> {
+    return $users->load(Models\PostsRelations#author);
+}

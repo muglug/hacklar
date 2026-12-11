@@ -19,23 +19,24 @@ final class Relationship<
 > {
     public function __construct(
         protected Factory<TChild> $factory,
-        protected AggregateRelationLabel<
+        // The label resolved on the model it is used for.
+        protected (function(TParent): AggregateRelationLabel<
             TParent,
             TRelatedFields,
             TChild,
             TChildRelations,
             TResult,
-        > $relationship,
+        >) $relationship,
     ) {}
 
     public async function createFor(TParent $parent): Awaitable<void> {
-        $join = $this->relationship->getJoin();
-        $parentKey = $parent->getAttributeByName(
-            $this->relationship->getParentKeyName(),
-        );
+        $relationship = ($this->relationship)($parent);
+        $join = $relationship->getJoin();
+        $parentKey =
+            $parent->getAttributeByName($relationship->getParentKeyName());
         if ($join is null) {
             await $this->factory
-                ->set($this->relationship->getRelatedKeyName(), $parentKey)
+                ->set($relationship->getRelatedKeyName(), $parentKey)
                 ->create(dict[], $parent);
             return;
         }
@@ -45,7 +46,7 @@ final class Relationship<
             $parent,
             $parentKey,
             $join,
-            $this->relationship->getRelatedKeyName(),
+            $relationship->getRelatedKeyName(),
             vec($related),
             dict[],
         );

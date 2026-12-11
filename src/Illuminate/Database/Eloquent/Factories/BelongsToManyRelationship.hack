@@ -21,18 +21,20 @@ final class BelongsToManyRelationship<
     public function __construct(
         protected Factory<TRelated> $factory,
         protected (function(TParent): dict<string, mixed>) $pivot,
-        protected AggregateRelationLabel<
+        // The label resolved on the model it is used for.
+        protected (function(TParent): AggregateRelationLabel<
             TParent,
             TRelatedFields,
             TRelated,
             TRelatedRelations,
             TResult,
-        > $relationship,
+        >) $relationship,
         protected vec<TRelated> $models = vec[],
     ) {}
 
     public async function createFor(TParent $model): Awaitable<void> {
-        $join = $this->relationship->getJoin();
+        $relationship = ($this->relationship)($model);
+        $join = $relationship->getJoin();
         invariant(
             $join is nonnull,
             'hasAttached() needs a belongs-to-many relation',
@@ -42,10 +44,9 @@ final class BelongsToManyRelationship<
             $related = vec(await $this->factory->create(dict[], $model));
         await self::attach(
             $model,
-            $model->getAttributes()[$this->relationship->getParentKeyName()] ??
-                null,
+            $model->getAttributes()[$relationship->getParentKeyName()] ?? null,
             $join,
-            $this->relationship->getRelatedKeyName(),
+            $relationship->getRelatedKeyName(),
             $related,
             ($this->pivot)($model),
         );

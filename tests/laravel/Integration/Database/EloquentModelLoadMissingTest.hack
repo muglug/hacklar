@@ -49,7 +49,7 @@ final class EloquentModelLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtLmPost::relation(#firstComment)->with(
                 Models\DbtLmComment::relation(#parent),
             ),

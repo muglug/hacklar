@@ -12,7 +12,8 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
         \Illuminate\Contracts\Broadcasting\HasBroadcastChannel,
         \Illuminate\Contracts\Routing\UrlRoutable,
         \Illuminate\Contracts\Queue\QueueableEntity,
-        \HackCompat\Database\EloquentModel {
+        \HackCompat\Database\EloquentModel,
+        \HackCompat\Database\HasRelations<TRelations> {
     use \Illuminate\Database\Eloquent\Concerns\GuardsAttributes;
     use \Illuminate\Database\Eloquent\Concerns\HasAttributes<TFields>;
     use \Illuminate\Database\Eloquent\Concerns\HasEvents<TModel>;
@@ -1746,21 +1747,31 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
     // call; here the target picks one morph type, one call per type.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function loadMorph<TValue, TRelated>(
+    public async function loadMorph<
+        TValue,
+        TRelated as \HackCompat\Database\HasRelations<TRelatedRelations>,
+        TRelatedRelations,
+    >(
         \HH\EnumClass\Label<
             TRelations,
             \Hacklar\MorphToRelationLabel<TModel, TValue>,
         > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\EagerLoad<TRelated> ...$relations
+        \HH\EnumClass\Label<TRelatedRelations, \Hacklar\EagerLoad<TRelated>>
+            ...$relations
     ): Awaitable<this> {
         $related = await $this->morphTargets($relation, $target);
-        if (!C\is_empty($related))
+        $model = C\first($related);
+        if ($model is nonnull)
             await (new \Hacklar\EagerLoadState())
                 ->loadSelections(
                     $this->getConnection(),
                     $related,
-                    vec($relations),
+                    Vec\map(
+                        $relations,
+                        $label ==>
+                            \HackCompat\Database\relation_of($model, $label),
+                    ),
                 );
         return $this;
     }
@@ -1830,11 +1841,18 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
             \Hacklar\MorphToRelationLabel<TModel, TValue>,
         > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelation<TRelated> ...$relations
+        \HH\EnumClass\Label<
+            TRelatedRelations,
+            \Hacklar\AggregateRelation<TRelated>,
+        > ...$relations
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
             await $model->loadAggregate(
-                ...\HH\Lib\Vec\map($relations, $relation ==> $relation->count())
+                ...Vec\map(
+                    $relations,
+                    $label ==> \HackCompat\Database\relation_of($model, $label)
+                        ->count(),
+                )
             );
         return $this;
     }
@@ -1865,17 +1883,21 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
             \Hacklar\MorphToRelationLabel<TModel, TValue>,
         > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelatedRelations, \Hacklar\AggregateRelationLabel<
             TRelated,
             TOtherFields,
             TOther,
             TOtherRelations,
             TResult,
-        > $relations,
+        >> $relations,
         \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadAggregate($relations->sum($column));
+            await $model->loadAggregate(
+                \HackCompat\Database\relation_of($model, $relations)->sum(
+                    $column,
+                ),
+            );
         return $this;
     }
 
@@ -1905,17 +1927,21 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
             \Hacklar\MorphToRelationLabel<TModel, TValue>,
         > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelatedRelations, \Hacklar\AggregateRelationLabel<
             TRelated,
             TOtherFields,
             TOther,
             TOtherRelations,
             TResult,
-        > $relations,
+        >> $relations,
         \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadAggregate($relations->avg($column));
+            await $model->loadAggregate(
+                \HackCompat\Database\relation_of($model, $relations)->avg(
+                    $column,
+                ),
+            );
         return $this;
     }
 
@@ -1945,17 +1971,21 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
             \Hacklar\MorphToRelationLabel<TModel, TValue>,
         > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelatedRelations, \Hacklar\AggregateRelationLabel<
             TRelated,
             TOtherFields,
             TOther,
             TOtherRelations,
             TResult,
-        > $relations,
+        >> $relations,
         \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadAggregate($relations->min($column));
+            await $model->loadAggregate(
+                \HackCompat\Database\relation_of($model, $relations)->min(
+                    $column,
+                ),
+            );
         return $this;
     }
 
@@ -1985,17 +2015,21 @@ abstract class Model<TFields, TInsert, TUpdate, TModel, TRelations>
             \Hacklar\MorphToRelationLabel<TModel, TValue>,
         > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelatedRelations, \Hacklar\AggregateRelationLabel<
             TRelated,
             TOtherFields,
             TOther,
             TOtherRelations,
             TResult,
-        > $relations,
+        >> $relations,
         \HH\MemberOf<TOtherFields, \Hacklar\Column<T>> $column,
     ): Awaitable<this> {
         foreach (await $this->morphTargets($relation, $target) as $model)
-            await $model->loadAggregate($relations->max($column));
+            await $model->loadAggregate(
+                \HackCompat\Database\relation_of($model, $relations)->max(
+                    $column,
+                ),
+            );
         return $this;
     }
 

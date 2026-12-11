@@ -13,28 +13,44 @@ use type Hacklar\RelationLabel;
  * model is only set where one is given.
  */
 trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
-    private ?string $declaringInverseRelationship = null;
-    private ?string $relatedInverseRelationship = null;
+    // The names of the pivot relations chaperone() set, read from a pivot.
+    private ?(function(TPivot): string) $declaringInverseRelationship = null;
+    private ?(function(TPivot): string) $relatedInverseRelationship = null;
     private ?(function(TPivot, TParent): void) $declaringInverseAssignment =
         null;
     private ?(function(TPivot, TModel): void) $relatedInverseAssignment = null;
 
+    abstract protected function newPivotInstance(
+        \HackCompat\RawRow $attributes,
+        bool $exists,
+    ): TPivot;
+
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function chaperone<TDeclaring super TParent, TRelated super TModel>(
-        ?RelationLabel<TPivot, TDeclaring> $declaring = null,
-        ?RelationLabel<TPivot, TRelated> $related = null,
-    ): this {
-        $this->declaringInverseRelationship = $declaring?->name();
+    public function chaperone<
+        TPivotRelations,
+        TDeclaring super TParent,
+        TRelated super TModel,
+    >(
+        ?\HH\EnumClass\Label<TPivotRelations, RelationLabel<TPivot, TDeclaring>>
+            $declaring = null,
+        ?\HH\EnumClass\Label<TPivotRelations, RelationLabel<TPivot, TRelated>>
+            $related = null,
+    ): this where TPivot as \HackCompat\Database\HasRelations<TPivotRelations> {
+        $this->declaringInverseRelationship = $declaring is null
+            ? null
+            : (TPivot $pivot) ==> $pivot::relation($declaring)->name();
         $this->declaringInverseAssignment = $declaring is null
             ? null
             : (TPivot $pivot, TParent $model) ==> {
-                $declaring->assign($pivot, $model);
+                $pivot::relation($declaring)->assign($pivot, $model);
             };
-        $this->relatedInverseRelationship = $related?->name();
+        $this->relatedInverseRelationship = $related is null
+            ? null
+            : (TPivot $pivot) ==> $pivot::relation($related)->name();
         $this->relatedInverseAssignment = $related is null
             ? null
             : (TPivot $pivot, TModel $model) ==> {
-                $related->assign($pivot, $model);
+                $pivot::relation($related)->assign($pivot, $model);
             };
         return $this;
     }
@@ -48,12 +64,17 @@ trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
         return $this;
     }
 
-    // The pivot relations chaperone() set, as Laravel's properties hold.
+    // The pivot relations chaperone() set, as Laravel's properties hold,
+    // named from a new pivot since the labels resolve on the pivot model.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function getPivotInverseRelationships(): (?string, ?string) {
+        $declaring = $this->declaringInverseRelationship;
+        $related = $this->relatedInverseRelationship;
+        if ($declaring is null && $related is null) return tuple(null, null);
+        $pivot = $this->newPivotInstance(dict[], false);
         return tuple(
-            $this->declaringInverseRelationship,
-            $this->relatedInverseRelationship,
+            $declaring is null ? null : $declaring($pivot),
+            $related is null ? null : $related($pivot),
         );
     }
 

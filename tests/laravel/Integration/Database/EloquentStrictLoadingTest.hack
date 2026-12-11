@@ -89,7 +89,7 @@ final class EloquentStrictLoadingTest extends TestCase {
         await Models\DbtSlModel1::create(shape(), $db);
         $models = await Models\DbtSlModel1::query($db)->get();
         await (new \Illuminate\Database\Eloquent\Collection($models))
-            ->load(Models\DbtSlModel1::relation(#modelTwos));
+            ->load(#modelTwos);
 
         self::assertSame(
             vec[],

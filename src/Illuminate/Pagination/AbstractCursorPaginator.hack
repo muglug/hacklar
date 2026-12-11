@@ -71,11 +71,23 @@ abstract class AbstractCursorPaginator<TItem>
     // must be models.
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public async function loadMorph<TValue, TRelated>(
-        \Hacklar\MorphToRelationLabel<TItem, TValue> $relation,
+    public async function loadMorph<
+        TRelations,
+        TValue,
+        TRelated as \HackCompat\Database\HasRelations<TRelatedRelations>,
+        TRelatedRelations,
+    >(
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TItem, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\EagerLoad<TRelated> ...$relations
-    ): Awaitable<this> where TItem as \HackCompat\Database\EloquentModel {
+        \HH\EnumClass\Label<TRelatedRelations, \Hacklar\EagerLoad<TRelated>>
+            ...$relations
+    ): Awaitable<this>
+    where
+        TItem as \HackCompat\Database\EloquentModel,
+        TItem as \HackCompat\Database\HasRelations<TRelations> {
         await (new \Illuminate\Database\Eloquent\Collection($this->items()))
             ->loadMorph($relation, $target, ...$relations);
         return $this;
@@ -85,6 +97,7 @@ abstract class AbstractCursorPaginator<TItem>
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function loadMorphCount<
+        TRelations,
         TValue,
         TRelatedFields,
         TRelatedInsert,
@@ -98,22 +111,35 @@ abstract class AbstractCursorPaginator<TItem>
         >,
         TRelatedRelations,
     >(
-        \Hacklar\MorphToRelationLabel<TItem, TValue> $relation,
+        \HH\EnumClass\Label<
+            TRelations,
+            \Hacklar\MorphToRelationLabel<TItem, TValue>,
+        > $relation,
         (function(TValue): ?TRelated) $target,
-        \Hacklar\AggregateRelation<TRelated> ...$relations
-    ): Awaitable<this> where TItem as \HackCompat\Database\EloquentModel {
+        \HH\EnumClass\Label<
+            TRelatedRelations,
+            \Hacklar\AggregateRelation<TRelated>,
+        > ...$relations
+    ): Awaitable<this>
+    where
+        TItem as \HackCompat\Database\EloquentModel,
+        TItem as \HackCompat\Database\HasRelations<TRelations> {
+        // As Collection::loadMorphCount(), which Hakana cannot be passed
+        // this method's self-referencing TRelated bound.
         $items = $this->items();
         $first = C\first($items);
         if ($first is null) return $this;
         foreach (
-            await $relation->morphTargets(
-                $first->getConnection(),
-                $items,
-                $target,
-            ) as $model
+            await \HackCompat\Database\relation_of($first, $relation)
+                ->morphTargets($first->getConnection(), $items, $target) as
+                $model
         )
             await $model->loadAggregate(
-                ...\HH\Lib\Vec\map($relations, $relation ==> $relation->count())
+                ...Vec\map(
+                    $relations,
+                    $label ==> \HackCompat\Database\relation_of($model, $label)
+                        ->count(),
+                )
             );
         return $this;
     }

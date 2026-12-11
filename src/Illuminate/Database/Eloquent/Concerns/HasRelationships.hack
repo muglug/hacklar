@@ -1250,13 +1250,19 @@ trait HasRelationships<TModel, TRelations> {
         return \HH\Lib\C\contains($this->getTouchedRelations(), $relation);
     }
 
+    // The touched relations by name: the Touches attribute and $touches
+    // name them as strings, since an attribute argument cannot be a label.
     public function getTouchedRelations(): vec<string> {
         return $this->touches;
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function setTouchedRelations(vec<string> $touches): this {
-        $this->touches = $touches;
+    public function setTouchedRelations(
+        vec<\HH\EnumClass\Label<TRelations, Hacklar\NamedRelation<TModel>>>
+            $touches,
+    ): this {
+        $this->touches =
+            Vec\map($touches, $label ==> static::relation($label)->name());
         return $this;
     }
 

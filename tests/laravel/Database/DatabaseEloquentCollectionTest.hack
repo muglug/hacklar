@@ -138,11 +138,11 @@ final class DatabaseEloquentCollectionTest extends TestCase {
         $collection = new Collection(vec[
             (await Models\RelUser::find(1, $db)) as nonnull,
         ]);
-        await $collection->load(Models\RelUser::relation(#posts));
+        await $collection->load(#posts);
         $loaded = $collection->offsetGet(0);
         self::assertTrue($loaded->relationLoaded(#posts));
         self::assertCount(1, $loaded->getRelation(#posts));
-        await $collection->loadMissing(Models\RelUser::relation(#posts));
+        await $collection->loadMissing(#posts);
         self::assertSame(vec['posts'], $collection->getQueueableRelations());
     }
 
@@ -325,12 +325,12 @@ final class DatabaseEloquentCollectionTest extends TestCase {
             $db,
         );
         $collection = new Collection($users);
-        await $collection->loadExists(Models\RelUser::relation(#posts));
+        await $collection->loadExists(#posts);
         self::assertSame(
             vec[true, false],
             Vec\map($users, $user ==> idx($user->toArray(), 'posts_exists')),
         );
-        await $collection->loadCount(Models\RelUser::relation(#posts));
+        await $collection->loadCount(#posts);
         self::assertSame(
             vec[1, 0],
             Vec\map($users, $user ==> idx($user->toArray(), 'posts_count')),

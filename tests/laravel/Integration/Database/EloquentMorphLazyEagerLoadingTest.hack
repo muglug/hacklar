@@ -28,10 +28,12 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
         $db = await self::database();
         $comment = await Models\Notes::query($db)->firstOrFail();
 
-        await $comment->loadMorph(
+        // The target model is explicit: Hakana does not infer it from a
+        // method reference before reading the label of its relations.
+        await $comment->loadMorph<_, Models\Posts, _>(
             #subject,
             self::post<>,
-            Models\Posts::relation(#author),
+            #author,
         );
 
         self::assertTrue($comment->relationLoaded(#subject));
@@ -44,11 +46,7 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
         $models = await Models\Notes::query($db)->get();
         $comments = new Collection($models);
 
-        await $comments->loadMorph(
-            Models\Notes::relation(#subject),
-            self::post<>,
-            Models\Posts::relation(#author),
-        );
+        await $comments->loadMorph(#subject, self::post<>, #author);
 
         $post = self::post($models[0]->getRelation(#subject));
         self::assertSame(1, $post?->getRelation(#author)?->id);
@@ -59,10 +57,10 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
     public async function testLoadMorphCount(): Awaitable<void> {
         $db = await self::database();
         $comment = await Models\Notes::query($db)->firstOrFail();
-        await $comment->loadMorphCount(
+        await $comment->loadMorphCount<_, _, _, _, Models\Posts, _>(
             #subject,
             self::post<>,
-            Models\Posts::relation(#notes),
+            #notes,
         );
         $post = self::post($comment->getRelation(#subject));
         self::assertSame(
@@ -72,11 +70,7 @@ final class EloquentMorphLazyEagerLoadingTest extends TestCase {
 
         $models = await Models\Notes::query($db)->get();
         $comments = new Collection($models);
-        await $comments->loadMorphCount(
-            Models\Notes::relation(#subject),
-            self::post<>,
-            Models\Posts::relation(#notes),
-        );
+        await $comments->loadMorphCount(#subject, self::post<>, #notes);
         self::assertSame(
             1,
             self::post($models[0]->getRelation(#subject))
