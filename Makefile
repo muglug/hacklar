@@ -67,6 +67,7 @@ test-models:
 	bin/job-codecs --errors tests/invalid-job-codecs
 	python3 tests/models.py
 	python3 tests/parity_audit.py
+	python3 tests/parity_types.py
 
 test-runtime: test-sqlite test-http
 

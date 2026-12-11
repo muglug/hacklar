@@ -64,6 +64,9 @@ NATIVE_PHP = {"ArrayAccess", "Closure", "Countable", "DateTime", "DateTimeImmuta
 #  Foo (no generic arguments)         Foo<A, B>                    PHP leaves the arguments unchecked
 #  Foo<*>                             Foo<anything>                PHPStan's "any argument"
 #  Foo relative to the namespace      Ns\Foo                       the same class (same_class)
+#  Ns\Sub\Foo                         Sub\Foo written in Ns         a Hack qualified name without a leading
+#                                                                  backslash is namespace-relative; imports
+#                                                                  are rooted when parsed (qualify_relative)
 #  T (method @template)               T2 (method generic)          consistent renaming within the method
 #  T (class @template, position i)    T2 (class generic, pos. i)   the same class parameter; when the lists
 #                                                                  differ in length, one renaming per pair of
@@ -569,7 +572,7 @@ def substitute(node, mapping):
         return node
     if node[1] in mapping["params"] and not node[2]:
         return mapping["params"][node[1]]
-    name = node[1]
+    name = relative_name(node[1], mapping["namespace"])
     if ("\\" not in name and name[:1].isupper() and name not in HH_AUTOIMPORTS
             and name.lower() not in BUILTINS | HACK_ARRAYS | HACK_TRAVERSABLES | UNION_ALIASES.keys()):
         name = mapping["namespace"] + "\\" + name if mapping["namespace"] else name
@@ -594,13 +597,46 @@ def hack_expander(context):
     return expand
 
 
+def qualify_relative(node, origin):
+    """Resolve the namespace-relative qualified class names of one side's type tree
+    (`Query\\Grammars\\Grammar` written in namespace Illuminate\\Database) against the
+    namespace of the class that declares the method (relative_name)."""
+    kind = node[0]
+    if kind == "union":
+        return union(qualify_relative(member, origin) for member in node[1])
+    if kind == "tuple":
+        return ("tuple", tuple(qualify_relative(item, origin) for item in node[1]))
+    if kind == "shape":
+        return ("shape", tuple((k, o, qualify_relative(v, origin)) for k, o, v in node[1]), node[2])
+    if kind != "name":
+        return node
+    return ("name", relative_name(node[1], namespace(origin)),
+            tuple(qualify_relative(arg, origin) for arg in node[2]))
+
+
+def relative_name(name, prefix):
+    """The full name of a class name written in namespace `prefix`, when it is a
+    qualified relative name; any other name unchanged. Not relative: a name with a
+    leading backslash (parity_source roots Hack imports this way), an HH\\ name (Hack
+    resolves those globally), and a name starting with the namespace's own root
+    (Illuminate\\...), which is how the pinned PHP snapshot spells imported names.
+    An imported vendor name (Symfony\\...) left unrooted by that snapshot gains the
+    prefix, but no class of the declaring namespace has that name, so it still
+    cannot match a Hack class it does not name."""
+    root = name.split("\\")[0]
+    if prefix and "\\" in name and root not in {"", "HH", prefix.split("\\")[0]}:
+        return prefix + "\\" + name
+    return name
+
+
 def types_match(php_type, hack_type, context):
     """Whether a Hack parameter or return type (context.parameter) translates the PHP one."""
-    hack = parse_type(hack_type)
+    hack = qualify_relative(parse_type(hack_type), context.hack_origin)
     if (not context.parameter and hack[0] == "name" and len(hack[2]) == 1
             and hack[1].lstrip("\\") in {"Awaitable", "HH\\Awaitable"}):
         hack = hack[2][0]
-    return attempt(canon(parse_type(php_type), True), canon(hack, False, hack_expander(context)), context)
+    php = qualify_relative(parse_type(php_type), context.php_origin)
+    return attempt(canon(php, True), canon(hack, False, hack_expander(context)), context)
 
 
 
