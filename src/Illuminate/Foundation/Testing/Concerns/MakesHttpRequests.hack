@@ -497,7 +497,7 @@ trait MakesHttpRequests {
     }
 
     // Apply the pending session data and authenticated user to a request.
-    protected async function prepareRequestState(
+    private async function prepareRequestState(
         Request $request,
     ): Awaitable<void> {
         await $this->applySessionToRequest($request);

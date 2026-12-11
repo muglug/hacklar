@@ -387,12 +387,6 @@ final class DB extends Facade {
             ->isUniqueConstraintError($exception);
     }
 
-    public static function latestReadWriteTypeUsed(): ?string {
-        return static::getFacadeRoot()->connection()
-            ->writer()
-            ->latestReadWriteTypeUsed();
-    }
-
     public static function listen(
         (function(\Illuminate\Database\Events\QueryExecuted): void) $callback,
     ): void {

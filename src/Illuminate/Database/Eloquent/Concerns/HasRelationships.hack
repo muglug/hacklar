@@ -42,7 +42,7 @@ trait HasRelationships<TModel, TRelations> {
      * query without reflection, and the related key as its typed column;
      * generated relation methods supply every argument from the schema.
      */
-    protected function hasOneThrough<
+    public function hasOneThrough<
         TRelatedFields,
         TRelated,
         TRelatedRelations,
@@ -76,7 +76,7 @@ trait HasRelationships<TModel, TRelations> {
         );
     }
 
-    protected function hasManyThrough<
+    public function hasManyThrough<
         TRelatedFields,
         TRelated,
         TRelatedRelations,
@@ -111,7 +111,7 @@ trait HasRelationships<TModel, TRelations> {
     }
 
     // $pivot builds the pivot table's model from raw pivot attributes.
-    protected function belongsToMany<
+    public function belongsToMany<
         TRelatedFields,
         TRelated,
         TRelatedRelations,
@@ -155,7 +155,7 @@ trait HasRelationships<TModel, TRelations> {
      * class defaults to the morph map alias of this model, or of the related
      * model when $inverse is true.
      */
-    protected function morphToMany<
+    public function morphToMany<
         TRelatedFields,
         TRelated,
         TRelatedRelations,
@@ -210,7 +210,7 @@ trait HasRelationships<TModel, TRelations> {
         );
     }
 
-    protected function morphedByMany<
+    public function morphedByMany<
         TRelatedFields,
         TRelated,
         TRelatedRelations,
@@ -1406,7 +1406,7 @@ trait HasRelationships<TModel, TRelations> {
     }
 
     // relationLoaded() for a resolved relation.
-    public function hasCachedRelation(
+    private function hasCachedRelation(
         Hacklar\NamedRelation<TModel> $key,
     ): bool {
         return C\contains_key($this->relations, $key->name());
@@ -1529,7 +1529,7 @@ trait HasRelationships<TModel, TRelations> {
     }
 
     // getRelationValue() for a resolved relation.
-    public async function loadRelationValue<TValue>(
+    private async function loadRelationValue<TValue>(
         Hacklar\RelationLabel<TModel, TValue> $key,
     ): Awaitable<TValue> {
         if ($this->hasCachedRelation($key))
@@ -1593,7 +1593,7 @@ trait HasRelationships<TModel, TRelations> {
         return $this;
     }
 
-    protected async function reloadRelations(): Awaitable<void> {
+    private async function reloadRelations(): Awaitable<void> {
         await $this->loadRelations(
             Vec\map($this->relations, $entry ==> $entry['relation']),
             false,

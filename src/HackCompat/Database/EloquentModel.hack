@@ -28,7 +28,7 @@ interface EloquentModel extends \JsonSerializable {
     public function save(): Awaitable<bool>;
     public function delete(): Awaitable<?bool>;
     public function forceDelete(): Awaitable<?bool>;
-    public function isSoftDeletable(): bool;
+    public static function isSoftDeletable(): bool;
     public function fresh(): Awaitable<?this>;
     public function refresh(): Awaitable<this>;
     public function is(mixed $model): bool;

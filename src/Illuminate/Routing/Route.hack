@@ -627,26 +627,10 @@ final class Route {
         return $this->controllerDispatcher;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function setControllerDispatcher(
-        Contracts\ControllerDispatcher $dispatcher,
-    ): this {
-        $this->controllerDispatcher = $dispatcher;
-        return $this;
-    }
-
     private function callableDispatcher(): Contracts\CallableDispatcher {
         $this->callableDispatcher ??=
             $this->router?->callableDispatcher() ?? new CallableDispatcher();
         return $this->callableDispatcher;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function setCallableDispatcher(
-        Contracts\CallableDispatcher $dispatcher,
-    ): this {
-        $this->callableDispatcher = $dispatcher;
-        return $this;
     }
 
     public function getControllerMethod(): string {

@@ -17,7 +17,7 @@ use type Illuminate\Database\Console\PrunableModel;
  * registry of prunable models where Laravel scans app/Models.
  */
 trait Prunable<TFields, TModel as EloquentModel, TRelations> {
-    abstract public function isSoftDeletable(): bool;
+    abstract public static function isSoftDeletable(): bool;
     abstract public function delete(): Awaitable<?bool>;
     abstract public function forceDelete(): Awaitable<?bool>;
 
@@ -33,7 +33,7 @@ trait Prunable<TFields, TModel as EloquentModel, TRelations> {
     ): Awaitable<int> {
         $total = new \HH\Lib\Ref(0);
         $query = $this->prunable();
-        if ($this->isSoftDeletable())
+        if (static::isSoftDeletable())
             $query->withoutGlobalScope(nameof SoftDeletingScope);
         await $query->chunkById(
             $chunkSize,
@@ -52,7 +52,7 @@ trait Prunable<TFields, TModel as EloquentModel, TRelations> {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public async function prune(): Awaitable<?bool> {
         await $this->pruning();
-        if ($this->isSoftDeletable()) return await $this->forceDelete();
+        if (static::isSoftDeletable()) return await $this->forceDelete();
         return await $this->delete();
     }
 
@@ -60,7 +60,7 @@ trait Prunable<TFields, TModel as EloquentModel, TRelations> {
 
     // Prunes one record of the prunable() query.
     protected async function pruneRecord(TModel $model): Awaitable<void> {
-        if ($model->isSoftDeletable()) {
+        if ($model::isSoftDeletable()) {
             await $model->forceDelete();
         } else {
             await $model->delete();

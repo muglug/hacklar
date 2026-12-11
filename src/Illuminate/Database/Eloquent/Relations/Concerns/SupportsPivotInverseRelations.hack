@@ -64,20 +64,6 @@ trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
         return $this;
     }
 
-    // The pivot relations chaperone() set, as Laravel's properties hold,
-    // named from a new pivot since the labels resolve on the pivot model.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getPivotInverseRelationships(): (?string, ?string) {
-        $declaring = $this->declaringInverseRelationship;
-        $related = $this->relatedInverseRelationship;
-        if ($declaring is null && $related is null) return tuple(null, null);
-        $pivot = $this->newPivotInstance(dict[], false);
-        return tuple(
-            $declaring is null ? null : $declaring($pivot),
-            $related is null ? null : $related($pivot),
-        );
-    }
-
     protected function applyChaperonesToPivot(
         TPivot $pivot,
         TParent $declaring,

@@ -65,7 +65,7 @@ async function model_soft_delete_lifecycle(
     invariant(
         $saved &&
             !$model->trashed() &&
-            $model->isSoftDeletable() &&
+            $model::isSoftDeletable() &&
             $model->getQualifiedDeletedAtColumn() ===
                 'soft_delete_records.archived_at' &&
             ($model->getCasts()['archived_at'] ?? null) === 'datetime' &&

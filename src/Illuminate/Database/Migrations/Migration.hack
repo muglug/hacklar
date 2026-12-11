@@ -31,7 +31,7 @@ abstract class Migration {
     }
 
     // The manifest record for this migration under $id.
-    public function toRecord(
+    private function toRecord(
         string $id,
         \Hacklar\Dialect $dialect,
     ): \HackCompat\Migration {

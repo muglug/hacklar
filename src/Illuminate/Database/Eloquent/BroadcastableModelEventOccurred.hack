@@ -73,7 +73,8 @@ final class BroadcastableModelEventOccurred
     }
 
     public function shouldBroadcastNow(): bool {
-        return $this->event === 'deleted' && !$this->model->isSoftDeletable();
+        $model = $this->model;
+        return $this->event === 'deleted' && !$model::isSoftDeletable();
     }
 
     public function event(): string {

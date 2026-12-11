@@ -35,7 +35,7 @@ abstract class Constraint {
         return Assert::export($other).' '.$this->toString();
     }
 
-    protected function additionalFailureDescription(mixed $_other): string {
+    private function additionalFailureDescription(mixed $_other): string {
         return '';
     }
 }

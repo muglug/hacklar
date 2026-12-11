@@ -204,7 +204,7 @@ class BelongsToMany<
         ?Sql $columns = null,
     ): TQuery {
         if ($columns is nonnull) $query->selectRaw($columns);
-        $hash = static::getRelationCountHash();
+        $hash = $this->getRelationCountHash();
         return $query->from($hash)
             ->whereRaw(
                 Sql::column($hash, $this->relatedKey->name())

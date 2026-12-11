@@ -255,8 +255,8 @@ async function has_many_relation_writes(
     );
     $eager = await $relation->getEager();
     $all = await $relation->get();
-    $first = Relation::getRelationCountHash();
-    $same = Relation::getRelationCountHash(false);
+    $first = $relation->getRelationCountHash();
+    $same = $relation->getRelationCountHash(false);
     invariant(
         !$relation->getModel()->exists &&
             $relation->getBaseQuery() === $relation->getQuery() &&

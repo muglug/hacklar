@@ -124,6 +124,10 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
+    public function castBinding(mixed $value): \HackCompat\Scalar {
+        return $this->getQuery()->castBinding($value);
+    }
+
     public function chunk(
         int $count,
         (function(vec<TModel>, int): Awaitable<?bool>) $callback,
@@ -252,17 +256,38 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->ddRawSql();
     }
 
-    public function decrement<T as ?num>(
+    public function decrement<T as ?num, TInsert, TUpdate>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
-    ): Awaitable<int> {
-        return $this->getQuery()->decrement<T>($column, $amount);
+        ?TUpdate $extra = null,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())->decrement<
+            T,
+        >($column, $amount, $extra);
     }
 
-    public function decrementEach(
+    public function decrementEach<TInsert, TUpdate>(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
-    ): Awaitable<int> {
-        return $this->getQuery()->decrementEach($columns);
+        ?TUpdate $extra = null,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->decrementEach($columns, $extra);
     }
 
     public function delete(): Awaitable<int> {
@@ -736,17 +761,38 @@ trait ForwardsRelationQueries<
         return $this;
     }
 
-    public function increment<T as ?num>(
+    public function increment<T as ?num, TInsert, TUpdate>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
-    ): Awaitable<int> {
-        return $this->getQuery()->increment<T>($column, $amount);
+        ?TUpdate $extra = null,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())->increment<
+            T,
+        >($column, $amount, $extra);
     }
 
-    public function incrementEach(
+    public function incrementEach<TInsert, TUpdate>(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
-    ): Awaitable<int> {
-        return $this->getQuery()->incrementEach($columns);
+        ?TUpdate $extra = null,
+    ): Awaitable<int>
+    where
+        TQuery as \HackCompat\Database\RowWrites<
+            TFields,
+            TModel,
+            TRelations,
+            TInsert,
+            TUpdate,
+        > {
+        return self::rowWrites<TInsert, TUpdate>($this->getQuery())
+            ->incrementEach($columns, $extra);
     }
 
     public function incrementOrCreate<T as ?num, TInsert, TUpdate>(

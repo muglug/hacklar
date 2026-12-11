@@ -244,7 +244,7 @@ class OutputStyle implements Contracts\NewLineAware {
         return $this->beginProgress($total, $label);
     }
 
-    public function spinner(
+    private function spinner(
         string $label,
     ): Awaitable<\Hacklar\ConsoleProgress> {
         return $this->beginProgress(null, $label);

@@ -2953,7 +2953,7 @@ abstract class Builder<TFields>
     }
 
     // A binding as the driver takes it; Hack enums are already scalars.
-    protected function castBinding(mixed $value): \HackCompat\Scalar {
+    public function castBinding(mixed $value): \HackCompat\Scalar {
         return \Hacklar\Value::scalar($value);
     }
 
@@ -3172,20 +3172,24 @@ abstract class Builder<TFields>
     public function increment<T as ?num>(
         Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
+        ?this::TUpdate $extra = null,
     ): Awaitable<int> {
         return $this->stepEach(
             vec[tuple($this->column($column)->name(), $amount)],
             \Hacklar\Sql::raw(' + '),
+            $this->extraFields($extra),
         );
     }
 
     public function decrement<T as ?num>(
         Label<TFields, \Hacklar\Column<T>> $column,
         num $amount = 1,
+        ?this::TUpdate $extra = null,
     ): Awaitable<int> {
         return $this->stepEach(
             vec[tuple($this->column($column)->name(), $amount)],
             \Hacklar\Sql::raw(' - '),
+            $this->extraFields($extra),
         );
     }
 
@@ -3193,19 +3197,23 @@ abstract class Builder<TFields>
     // with their amounts: vec[tuple(UsersFields::score, 2)].
     public function incrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        ?this::TUpdate $extra = null,
     ): Awaitable<int> {
         return $this->stepEach(
             Vec\map($columns, $c ==> tuple($c[0]->name(), $c[1])),
             \Hacklar\Sql::raw(' + '),
+            $this->extraFields($extra),
         );
     }
 
     public function decrementEach(
         vec<(\HH\MemberOf<TFields, \Hacklar\NamedColumn>, num)> $columns,
+        ?this::TUpdate $extra = null,
     ): Awaitable<int> {
         return $this->stepEach(
             Vec\map($columns, $c ==> tuple($c[0]->name(), $c[1])),
             \Hacklar\Sql::raw(' - '),
+            $this->extraFields($extra),
         );
     }
 
@@ -3215,17 +3223,31 @@ abstract class Builder<TFields>
     protected async function stepEach(
         vec<(string, num)> $steps,
         \Hacklar\Sql $operator,
+        dict<string, \HackCompat\Scalar> $extra = dict[],
     ): Awaitable<int> {
         $builder = $this->applyBeforeQueryCallbacks();
         $sql = \Hacklar\Sql::raw('UPDATE ')
             ->then(\Hacklar\Sql::identifier(static::TABLE))
             ->then(\Hacklar\Sql::raw(' SET '))
             ->then(static::stepAssignments($steps, $operator));
+        if (!C\is_empty($extra))
+            $sql = $sql->then(\Hacklar\Sql::raw(', '))
+                ->then(\Hacklar\Writes::assignments($extra));
         $where = $builder->getWhereCondition();
         if ($where is nonnull)
             $sql = $sql->then(\Hacklar\Sql::raw(' WHERE '))->then($where);
         $result = await $builder->db->execute($sql);
         return $result['affected'];
+    }
+
+    // The extra columns an increment or decrement also sets, as Laravel's
+    // $extra array.
+    private function extraFields(
+        ?this::TUpdate $extra,
+    ): dict<string, \HackCompat\Scalar> {
+        return $extra is null
+            ? dict[]
+            : \Hacklar\Writes::fields(Shapes::toDict($extra), static::FIELDS);
     }
 
     // "column = column + amount" for each step.

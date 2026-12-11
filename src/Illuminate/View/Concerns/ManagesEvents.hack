@@ -108,7 +108,7 @@ trait ManagesEvents {
     }
 
     // The listeners for an event: exact ones, then matching wildcards.
-    protected function getViewListeners(string $event): vec<ViewCallback> {
+    private function getViewListeners(string $event): vec<ViewCallback> {
         $listeners = $this->viewListeners[$event] ?? vec[];
         foreach ($this->viewListeners as $name => $wildcard) {
             if (Str\contains($name, '*') && Strings::is($name, $event))

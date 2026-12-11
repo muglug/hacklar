@@ -344,7 +344,7 @@ abstract class Factory<TModel as EloquentModel> {
         return $this->stateUsing(($_, $_) ==> $state);
     }
 
-    public function stateUsing(FactoryStateCallback $state): this {
+    private function stateUsing(FactoryStateCallback $state): this {
         $factory = clone $this;
         $factory->states[] = $state;
         return $factory;

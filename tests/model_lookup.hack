@@ -892,7 +892,7 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
             C\contains_key($user->except('name'), 'email') &&
             $user->getKeyForSaveQuery() === 700 &&
             $user->getKeyForSelectQuery() === 700 &&
-            !$user->isSoftDeletable(),
+            !$user::isSoftDeletable(),
         'Original values, attribute subsets and save keys',
     );
     $conditional = $user

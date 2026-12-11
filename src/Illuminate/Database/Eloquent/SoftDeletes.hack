@@ -164,7 +164,7 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel, TRelations>
         return $restored;
     }
 
-    public function isSoftDeletable(): bool {
+    public static function isSoftDeletable(): bool {
         return true;
     }
 
