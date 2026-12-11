@@ -35,6 +35,7 @@
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/Http/ForwardsRequestCalls.hack",
+      "src/HackCompat/Redis/RedisCommands.hack",
       "tests/fixtures/**/generated/**",
       "third-party/xhp-lib/**",
       "tests/**"
@@ -48,6 +49,7 @@
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
       "src/HackCompat/Foundation/Http/ForwardsRequestCalls.hack",
+      "src/HackCompat/Redis/RedisCommands.hack",
       "tests/fixtures/**/generated/**",
       "third-party/xhp-lib/**"
     ],
@@ -60,7 +62,8 @@
       "src/HackCompat/Console/ForwardsPendingEventAttributes.hack",
       "src/HackCompat/Database/ForwardsModelQueries.hack",
       "src/HackCompat/Database/ForwardsRelationQueries.hack",
-      "src/HackCompat/Foundation/Http/ForwardsRequestCalls.hack"
+      "src/HackCompat/Foundation/Http/ForwardsRequestCalls.hack",
+      "src/HackCompat/Redis/RedisCommands.hack"
     ],
     "PossiblyInvalidArgument": [
       "src/Illuminate/Support/Facades/Request.hack"

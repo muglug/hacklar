@@ -29,6 +29,23 @@ def static_target(name, php_symbols):
     return None
 
 
+def documented_forwarding(name, php, php_symbols, forwarding):
+    """Methods a class forwards through __call to a client outside the framework
+    (Redis Connection to phpredis), as the facade's @method docblock records
+    them: instance methods of the class, except the ones the class declares and
+    the ones the excepted classes (the facade's manager) declare."""
+    entry = (forwarding or {}).get(name)
+    if not entry:
+        return {}
+    taken = set(php)
+    for other in entry.get("except", []):
+        taken |= set(effective_methods(other, php_symbols)[0])
+    documented = php_symbols.get(entry["facade"], {}).get("documented_methods", {})
+    return {method: dict(signature, static=False, forwarded_from=entry["facade"])
+            for method, signature in documented.items()
+            if method not in taken and not method.startswith("__")}
+
+
 def inspect(root, manifest, snapshot):
     failures, report, findings = [], [], []
     symbols, aliases = {}, {}
@@ -63,6 +80,7 @@ def inspect(root, manifest, snapshot):
         if symbols[hack_name]["kind"] != php_symbols[name]["kind"]:
             failures.append(f"{name}: declaration kind differs from PHP")
         php, unresolved_php = effective_methods(name, php_symbols, manifest.get("php_forwarding"))
+        php.update(documented_forwarding(name, php, php_symbols, manifest.get("php_documented_forwarding")))
         hack, unresolved_hack = effective_methods(hack_name, symbols)
         delta = compare(name, php, hack, canonical_hack, static_target(name, php_symbols),
                         symbols[hack_name].get("final", False), aliases)

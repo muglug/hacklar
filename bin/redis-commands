@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Generate the typed Redis command methods of the Redis connection.
+
+Laravel's Redis Connection forwards any method to phpredis or Predis
+through __call, so Redis::hGetAll($key) sends HGETALL. Hack has no __call,
+so this script reads bin/redis-commands.spec, one line per phpredis method
+(its typed parameters, the command it sends and the RedisCodec decoder
+for the reply), and writes one typed async method per command into
+src/HackCompat/Redis/RedisCommands.hack, a trait the connection uses.
+Each method sends its command through the connection's request(), so
+command events, clustering and the key prefix work as for any command.
+Run it after changing the spec; --check fails when the trait is stale.
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SPEC = ROOT / "bin/redis-commands.spec"
+TARGET = ROOT / "src/HackCompat/Redis/RedisCommands.hack"
+HAKANA = os.environ.get("HAKANA_BIN") or shutil.which("hakana") or ROOT.parent / "hakana/target/release/hakana"
+CODEC = "RedisCodec"
+
+# Parameter kinds: (Hack type, whether the value is spliced as a vec).
+KINDS = {
+    "key": "string", "?key": "?string", "keys": "vec<string>", "key...": "string",
+    "kdict": "dict<string, string>", "dict": "dict<string, string>", "scores": "dict<string, float>",
+    "string": "string", "?string": "?string", "string...": "string",
+    "int": "int", "?int": "?int", "float": "float", "bool": "bool", "?bool": "?bool",
+    "vec<string>": "vec<string>", "?vec<string>": "?vec<string>",
+    "vec<float>": "vec<float>", "?vec<float>": "?vec<float>",
+}
+# RedisCodec decoders and the Hack type each returns.
+DECODERS = {
+    "int": "int", "nullableInt": "?int", "bool": "bool", "ok": "bool", "status": "bool",
+    "string": "string", "nullableString": "?string", "float": "float", "nullableFloat": "?float",
+    "strings": "vec<string>", "nullableStrings": "vec<?string>", "nullableStringList": "?vec<string>",
+    "ints": "vec<int>", "bools": "vec<bool>", "nullableFloats": "vec<?float>",
+    "map": "dict<string, string>", "scoreMap": "dict<string, float>", "info": "dict<string, string>",
+    "scan": "(string, vec<string>)", "hashScan": "(string, dict<string, string>)",
+    "sortedSetScan": "(string, dict<string, float>)", "keyedList": "?(string, vec<string>)",
+    "keyedScores": "?(string, dict<string, float>)", "positions": "vec<?(float, float)>",
+    "entries": "dict<string, dict<string, string>>",
+    "streams": "?dict<string, dict<string, dict<string, string>>>",
+    "reply": "\\Hacklar\\RedisReply",
+}
+LINE = re.compile(r"^(\w+)\((.*?)\)\s*->\s*(\w+)\s*(:?=)\s*(.*)$")
+
+
+class Param:
+    def __init__(self, text):
+        match = re.fullmatch(r"(\S+)\s+\$(\w+)(?:\s*=\s*(.+))?", text.strip())
+        if not match or match.group(1) not in KINDS:
+            raise ValueError(f"bad parameter: {text}")
+        self.kind, self.name, self.default = match.groups()
+        self.variadic = self.kind.endswith("...")
+
+    def declaration(self):
+        variadic = "..." if self.variadic else ""
+        default = f" = {self.default}" if self.default is not None else ""
+        return f"{KINDS[self.kind]} {variadic}${self.name}{default}"
+
+    def var(self):
+        return "$" + self.name
+
+    def condition(self):
+        """When an optional group holding this parameter is emitted."""
+        if self.kind.startswith("?"):
+            return f"{self.var()} is nonnull"
+        if self.kind == "bool":
+            return self.var()
+        if self.default is None:
+            raise ValueError(f"${self.name} in an optional group needs a default")
+        return f"{self.var()} !== {self.default}"
+
+    def scalar(self):
+        """A single argument, or None when the parameter is spliced."""
+        kind = self.kind.lstrip("?")
+        if kind == "key":
+            return f"$this->prefixed({self.var()})"
+        if kind == "string":
+            return self.var()
+        if kind == "int":
+            return f"(string){self.var()}"
+        if kind == "float":
+            return f"{CODEC}::number({self.var()})"
+        return None
+
+    def splice(self):
+        kind = self.kind.lstrip("?")
+        if kind in {"keys", "key..."}:
+            return f"Vec\\map({self.var()}, $item ==> $this->prefixed($item))"
+        if kind in {"vec<string>", "string..."}:
+            return self.var()
+        if kind == "vec<float>":
+            return f"{CODEC}::numbers({self.var()})"
+        if kind == "dict":
+            return f"{CODEC}::pairs({self.var()})"
+        if kind == "kdict":
+            return f"{CODEC}::pairs(Dict\\map_keys({self.var()}, $item ==> $this->prefixed($item)))"
+        if kind == "scores":
+            return f"{CODEC}::scores({self.var()})"
+        raise ValueError(f"${self.name} ({self.kind}) has no arguments")
+
+
+def tokens(template):
+    return re.findall(r"\[|\]|[^\s\[\]]+", template)
+
+
+def segments(items, params):
+    """Template tokens as a list of vec expressions to concatenate."""
+    parts, scalars = [], []
+
+    def flush():
+        if scalars:
+            parts.append("vec[" + ", ".join(scalars) + "]")
+            scalars.clear()
+
+    index = 0
+    while index < len(items):
+        token = items[index]
+        if token == "[":
+            end = items.index("]", index)
+            group = items[index + 1:end]
+            names = [t.lstrip("#$") for t in group if t.startswith(("$", "#$"))]
+            condition = " && ".join(params[n].condition() for n in dict.fromkeys(names))
+            inner = segments(group, params)
+            flush()
+            body = inner[0] if len(inner) == 1 else "Vec\\concat(" + ", ".join(inner) + ")"
+            parts.append(f"({condition}) ? {body} : vec[]")
+            index = end + 1
+            continue
+        if token.startswith("#$"):
+            scalars.append(f"(string)C\\count({params[token[2:]].var()})")
+        elif token.startswith("$"):
+            param = params[token[1:]]
+            if param.kind == "bool":
+                pass
+            elif param.scalar() is not None:
+                scalars.append(param.scalar())
+            else:
+                flush()
+                parts.append(param.splice())
+        else:
+            scalars.append("'" + token.replace("\\", "\\\\").replace("'", "\\'") + "'")
+        index += 1
+    flush()
+    return parts
+
+
+def render(line):
+    match = LINE.match(line)
+    if not match:
+        raise ValueError(f"bad spec line: {line}")
+    name, param_text, decoder, form, body = match.groups()
+    if decoder not in DECODERS:
+        raise ValueError(f"{name}: unknown decoder {decoder}")
+    params = [Param(p) for p in re.split(r",(?![^<]*>)", param_text) if p.strip()]
+    by_name = {p.name: p for p in params}
+    if form == ":=":
+        args = body.strip()
+    else:
+        parts = segments(tokens(body), by_name)
+        args = parts[0] if len(parts) == 1 else "Vec\\concat(" + ", ".join(parts) + ")"
+    command = body.split()[0] if form == "=" else re.search(r"'([A-Z_]+)'", body).group(1)
+    command = "the given command" if command.startswith("$") else command
+    signature = ", ".join(p.declaration() for p in params)
+    return (f"    // phpredis' {name}(): {command}.\n"
+            f"    public async function {name}({signature}): Awaitable<{DECODERS[decoder]}> {{\n"
+            f"        return {CODEC}::{decoder}(await $this->request({args}));\n"
+            f"    }}\n")
+
+
+def generate():
+    methods, seen = [], set()
+    for number, raw in enumerate(SPEC.read_text().splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        try:
+            method = render(line)
+        except (ValueError, KeyError, AttributeError) as error:
+            sys.exit(f"{SPEC.relative_to(ROOT)}:{number}: {error}")
+        name = LINE.match(line).group(1)
+        if name.lower() in seen:
+            sys.exit(f"{SPEC.relative_to(ROOT)}:{number}: duplicate method {name}")
+        seen.add(name.lower())
+        methods.append(method)
+    source = (
+        "// Generated by bin/redis-commands from bin/redis-commands.spec. Edit the spec, not this file.\n"
+        "namespace HackCompat\\Redis;\n\n"
+        "use namespace HH\\Lib\\{C, Dict, Vec};\n\n"
+        "// Typed stand-ins for the phpredis methods Laravel's Redis Connection\n"
+        "// forwards through __call. Keys are prefixed as phpredis' OPT_PREFIX\n"
+        "// prefixes them; EVAL's keys and arguments are sent as given.\n"
+        "trait RedisCommands {\n"
+        "    abstract public function prefixed(string $key): string;\n\n"
+        "    abstract public function request(vec<string> $args): Awaitable<\\Hacklar\\RedisReply>;\n\n"
+        + "\n".join(methods)
+        + "}\n"
+    )
+    return subprocess.run([str(HAKANA), "format", "--root", str(ROOT)], input=source,
+                          capture_output=True, text=True, check=True).stdout
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    source = generate()
+    if args.check:
+        if not TARGET.exists() or TARGET.read_text() != source:
+            sys.exit("Redis commands are stale. Run bin/redis-commands.")
+        return
+    TARGET.parent.mkdir(parents=True, exist_ok=True)
+    TARGET.write_text(source)
+
+
+if __name__ == "__main__":
+    main()

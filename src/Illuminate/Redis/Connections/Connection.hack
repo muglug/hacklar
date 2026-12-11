@@ -29,6 +29,8 @@ case type RedisCommandEvent = \Illuminate\Redis\Events\CommandExecuted
  * itself, since there is no separate client object.
  */
 final class Connection implements \Illuminate\Contracts\Redis\Connection {
+    use \HackCompat\Redis\RedisCommands;
+
     const int TIMEOUT_NS = 5000000000;
     const int IDLE_SOCKETS = 8;
     private ?\Hacklar\RedisCluster $topology = null;
