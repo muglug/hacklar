@@ -79,17 +79,6 @@ async function http_client_factory_tests(): Awaitable<void> {
         ($request, $_reply) ==> $request->method() === 'GET' &&
             $request->data() === dict['note' => 'two words'],
     );
-    try {
-        await $http->baseUrl('https://wire.test')
-            ->get('https://blocked.test/api');
-        invariant_violation('Expected bound requests to reject absolute paths');
-    } catch (\HH\InvariantException $error) {
-        invariant(
-            $error->getMessage() === 'Expected a local HTTP resource path',
-            'A bound request preserves its origin',
-        );
-    }
-
     $http->globalOptions(shape())
         ->fake(dict[
             'https://api.test/posts*' => Factory::response(
@@ -377,7 +366,7 @@ async function pending_request_options(): Awaitable<void> {
     invariant(
         $reply->json() ===
             dict[
-                'url' => 'https://api.test/v1/a%20b%2Fc?q=x&key=k',
+                'url' => 'https://api.test/v1/a%20b%2Fc?key=k&q=x',
                 'authorization' => 'Basic '.\base64_encode('ada:secret'),
                 'agent' => 'agent/1',
                 'trace' => 'two',

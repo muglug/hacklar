@@ -75,6 +75,8 @@ final class PendingRequest {
     private ?(function(Response, RequestException): void) $throwCallback = null;
     private ?(function(Response): bool) $throwIfCallback = null;
     private dict<string, string> $queryParameters = dict[];
+    // The query of the request being sent, from get() or head().
+    private dict<string, string> $requestQuery = dict[];
     private dict<string, string> $urlParameters = dict[];
     private int $attempts = 1;
     private vec<int> $backoff = vec[];
@@ -632,23 +634,26 @@ final class PendingRequest {
             !C\contains_key($parts, 'pass');
     }
 
+    // Laravel's buildUrl() plus Guzzle's query option: the client's query
+    // parameters merged with the request's replace the URL's query string,
+    // and a relative path is joined to the base URL.
     private function url(string $path): string {
-        $path = self::withQuery(
-            $this->expandUrlParameters($path),
-            $this->queryParameters,
-        );
+        $query = $this->queryParameters;
+        foreach ($this->requestQuery as $name => $value)
+            $query[$name] = $value;
+        $this->requestQuery = dict[];
+        $path = $this->expandUrlParameters($path);
+        if (!C\is_empty($query))
+            $path = Str\split($path, '?', 2)[0].'?'.self::encode($query);
         $base = $this->base;
-        if ($base is null) {
-            invariant(self::isHttpUrl($path), 'Expected an absolute HTTP URL');
-            return $path;
-        }
-        invariant(
-            Str\starts_with($path, '/') &&
-                !Str\starts_with($path, '//') &&
-                !Regex\matches($path, re'/[\x00-\x20\x7f\\\\#]/'),
-            'Expected a local HTTP resource path',
-        );
-        return Str\trim_right($base, '/').$path;
+        if (
+            $base is nonnull &&
+            !Str\starts_with($path, 'http://') &&
+            !Str\starts_with($path, 'https://')
+        )
+            $path = Str\trim_right($base, '/').'/'.Str\trim_left($path, '/');
+        invariant(self::isHttpUrl($path), 'Expected an absolute HTTP URL');
+        return $path;
     }
 
     public async function open(
@@ -1234,24 +1239,16 @@ final class PendingRequest {
         string $url,
         dict<string, string> $query = dict[],
     ): Awaitable<Response> {
-        return $this->send('GET', self::withQuery($url, $query));
+        $this->requestQuery = $query;
+        return $this->send('GET', $url);
     }
 
     public function head(
         string $url,
         ?dict<string, string> $query = null,
     ): Awaitable<Response> {
-        return $this->send('HEAD', self::withQuery($url, $query ?? dict[]));
-    }
-
-    private static function withQuery(
-        string $path,
-        dict<string, string> $query,
-    ): string {
-        if (!C\is_empty($query))
-            $path .=
-                (Str\contains($path, '?') ? '&' : '?').self::encode($query);
-        return $path;
+        $this->requestQuery = $query ?? dict[];
+        return $this->send('HEAD', $url);
     }
 
     public function post(

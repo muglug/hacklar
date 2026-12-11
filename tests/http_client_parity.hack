@@ -301,8 +301,7 @@ async function http_client_fluent_requests(): Awaitable<void> {
             $sent[5]['method'] === 'DELETE' &&
             $sent[5]['body'] === '{"id":7}' &&
             $sent[6]['method'] === 'HEAD' &&
-            $sent[6]['url'] ===
-                'https://client.test/v1/resource?single=1&search=a%20b',
+            $sent[6]['url'] === 'https://client.test/v1/resource?search=a%20b',
         'Fluent verbs send the selected encoding, request headers and query',
     );
 
