@@ -422,6 +422,34 @@ class DbtRoComment extends \Illuminate\Database\Eloquent\Model<DbtRoCommentField
         return await $this->findStoredRow($updatedKeys);
     }
 
+    <<__Override>>
+    protected function stepStoredColumn<T as ?num>(
+        \HH\EnumClass\Label<DbtRoCommentFields, Hacklar\Column<T>> $column,
+        num $amount,
+        int $sign,
+        ?DbtRoCommentUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->increment($column, $amount, $extra)
+            : $query->decrement($column, $amount, $extra);
+    }
+
+    <<__Override>>
+    protected function stepStoredColumns(
+        vec<(\HH\MemberOf<DbtRoCommentFields, Hacklar\NamedColumn>, num)>
+            $columns,
+        int $sign,
+        ?DbtRoCommentUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->incrementEach($columns, $extra)
+            : $query->decrementEach($columns, $extra);
+    }
+
     private async function findStoredRow(
         Hacklar\Sql $keys,
     ): Awaitable<?\HackCompat\RawRow> {

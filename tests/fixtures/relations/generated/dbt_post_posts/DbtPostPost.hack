@@ -378,6 +378,34 @@ class DbtPostPost extends \Illuminate\Database\Eloquent\Relations\Pivot<DbtPostP
         return await $this->findStoredRow($updatedKeys);
     }
 
+    <<__Override>>
+    protected function stepStoredColumn<T as ?num>(
+        \HH\EnumClass\Label<DbtPostPostFields, Hacklar\Column<T>> $column,
+        num $amount,
+        int $sign,
+        ?DbtPostPostUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->increment($column, $amount, $extra)
+            : $query->decrement($column, $amount, $extra);
+    }
+
+    <<__Override>>
+    protected function stepStoredColumns(
+        vec<(\HH\MemberOf<DbtPostPostFields, Hacklar\NamedColumn>, num)>
+            $columns,
+        int $sign,
+        ?DbtPostPostUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->incrementEach($columns, $extra)
+            : $query->decrementEach($columns, $extra);
+    }
+
     protected async function performDeleteOnModel(): Awaitable<void> {
         await $this->newModelQuery()
             ->whereRaw($this->setKeysForSaveQuery())

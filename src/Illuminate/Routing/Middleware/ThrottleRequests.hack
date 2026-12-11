@@ -132,11 +132,14 @@ class ThrottleRequests {
         return $response;
     }
 
-    protected function calculateRemainingAttempts(
+    protected async function calculateRemainingAttempts(
         string $key,
         int $maxAttempts,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?int $retryAfter = null,
     ): Awaitable<int> {
-        return $this->limiter->retriesLeft($key, $maxAttempts);
+        if ($retryAfter is nonnull) return 0;
+        return await $this->limiter->retriesLeft($key, $maxAttempts);
     }
 
     protected function getTimeUntilNextRetry(string $key): Awaitable<int> {
@@ -183,6 +186,8 @@ class ThrottleRequests {
         Response $response,
         int $maxAttempts,
         int $remainingAttempts,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?int $retryAfter = null,
     ): Response {
         $limitHeaders = keyset['x-ratelimit-limit', 'x-ratelimit-remaining'];
         foreach ($response->headers as $name => $value) {
@@ -199,7 +204,7 @@ class ThrottleRequests {
             }
         }
         foreach (
-            $this->getHeaders($maxAttempts, $remainingAttempts) as
+            $this->getHeaders($maxAttempts, $remainingAttempts, $retryAfter) as
                 $key => $value
         ) {
             $response->headers[$key] = (string)$value;

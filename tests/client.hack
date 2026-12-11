@@ -505,7 +505,11 @@ async function feature_client_tests(): Awaitable<void> {
                         200,
                     ),
                 );
-                $router->where('items', 'key', $key ==> $key === 'allowed');
+                $router->whereRouteParameter(
+                    'items',
+                    'key',
+                    $key ==> $key === 'allowed',
+                );
                 invariant(
                     $router->url('items', dict[]) === '/items',
                     'Optional URL segment',
@@ -1117,7 +1121,7 @@ async function catch_all_route_test(): Awaitable<void> {
                 200,
             ),
         );
-        $routes->where(
+        $routes->whereRouteParameter(
             'asset',
             'asset',
             $asset ==> \HH\Lib\Str\ends_with($asset, '.js'),

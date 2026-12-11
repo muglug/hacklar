@@ -471,4 +471,17 @@ async function quiet_instance_touch(TimestampedUser $user): Awaitable<void> {
                 vec['saving', 'updating', 'updated', 'saved'],
         'A subsequent ordinary touch dispatches events',
     );
+
+    // Laravel's touch($attribute) sets the given column to the current time
+    // and saves, which also refreshes updated_at.
+    $user->clock->advance(60);
+    $touched = await $user->touch(#email);
+    $stored = await Models\Users::query($db)->findOrFail(1);
+    invariant(
+        $touched &&
+            $user->email === '2024-01-01 00:11:00' &&
+            $stored->email === '2024-01-01 00:11:00' &&
+            $stored->name === '2024-01-01 00:11:00',
+        'Touch with an attribute stamps that column',
+    );
 }

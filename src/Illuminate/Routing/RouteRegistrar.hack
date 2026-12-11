@@ -89,8 +89,8 @@ final class RouteRegistrar {
     }
 
     <<__Override>>
-    public function where(ResourceConstraints $wheres): this {
-        $this->attributes['where'] = $wheres;
+    public function where(ResourceConstraints $where): this {
+        $this->attributes['where'] = $where;
         return $this;
     }
 

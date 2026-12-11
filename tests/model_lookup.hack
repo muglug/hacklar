@@ -371,7 +371,7 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                         },
                     )
                         ->bindModels($bindings);
-                    $group->where('inline.optional', 'post', $value ==> $value !== 'Second');
+                    $group->whereRouteParameter('inline.optional', 'post', $value ==> $value !== 'Second');
                     $wildcard = $group->named(Method::GET, 'files', '/files/{tail...}', async (Request $request) ==> {
                         $route = $request->route() as nonnull;
                         return new Response($route->originalParameter('tail') ?? '', 200);
@@ -839,6 +839,23 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
             $stored->score === 9 &&
             !$stored->isDirty(),
         'Model incrementEach updates the row and the instance',
+    );
+    // Laravel's $extra: the other columns are set on the row and the
+    // instance in the same UPDATE.
+    $extraUp = await $stored->increment(#score, 2, shape('name' => 'Extra'));
+    $extraDown = await $stored->decrementEach(
+        vec[tuple(UsersFields::score, 2)],
+        shape('name' => 'Counter'),
+    );
+    $renamed = await Users::query($db)->findOrFail(700);
+    invariant(
+        $extraUp === 1 &&
+            $extraDown === 1 &&
+            $stored->name === 'Counter' &&
+            $renamed->name === 'Counter' &&
+            $renamed->score === 9 &&
+            !$stored->isDirty(),
+        'Model increments write the extra columns',
     );
     $sole = await Users::query($db)->findSole(700);
     \ob_start();

@@ -18,18 +18,18 @@ final class FakeProcessSequence {
     ) {}
 
     public function push(FakeProcessSequenceItem $process): this {
-        $this->processes[] = self::toProcessResult($process);
+        $this->processes[] = $this->toProcessResult($process);
         return $this;
     }
 
     // Answers with the given result once the sequence is empty.
     public function whenEmpty(FakeProcessSequenceItem $process): this {
         $this->failWhenEmpty = false;
-        $this->emptyProcess = self::toProcessResult($process);
+        $this->emptyProcess = $this->toProcessResult($process);
         return $this;
     }
 
-    protected static function toProcessResult(
+    protected function toProcessResult(
         FakeProcessSequenceItem $process,
     ): FakeProcessSequenceItem {
         if ($process is string) return new FakeProcessResult('', 0, $process);

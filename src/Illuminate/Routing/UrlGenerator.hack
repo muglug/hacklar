@@ -402,8 +402,8 @@ final class UrlGenerator implements UrlGeneratorContract {
 
     public function toRoute(
         Route $route,
-        dict<string, string> $parameters = dict[],
-        bool $absolute = true,
+        dict<string, string> $parameters,
+        bool $absolute,
     ): string {
         return $this->routeUrl($route, $parameters, $absolute, dict[], false);
     }

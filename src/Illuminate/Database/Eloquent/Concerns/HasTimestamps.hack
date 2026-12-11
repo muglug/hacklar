@@ -2,7 +2,7 @@ namespace Illuminate\Database\Eloquent\Concerns;
 
 case type TimestampValue = null | string | \DateTimeInterface;
 
-trait HasTimestamps {
+trait HasTimestamps<TFields> {
     const ?string CREATED_AT = 'created_at';
     const ?string UPDATED_AT = 'updated_at';
     const bool TIMESTAMPS = true;
@@ -21,6 +21,9 @@ trait HasTimestamps {
     ): T;
     abstract public function getDateFormat(): string;
     abstract public function fromDateTime(TimestampValue $value): ?string;
+    abstract protected function column<T>(
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+    ): \Hacklar\Column<T>;
     abstract protected function setRawAttribute(
         string $name,
         \HackCompat\Scalar $value,
@@ -32,13 +35,27 @@ trait HasTimestamps {
         }
     }
 
-    public async function touch(): Awaitable<bool> {
+    // Laravel's touch($attribute): a given column is set to the current
+    // time and saved; without one the model's timestamps are refreshed.
+    public async function touch<T>(
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $attribute = null,
+    ): Awaitable<bool> {
+        if ($attribute is nonnull) {
+            $this->setRawAttribute(
+                $this->column($attribute)->name(),
+                $this->fromDateTime($this->freshTimestamp()),
+            );
+            return await $this->save();
+        }
         if (!$this->usesTimestamps()) return false;
         return await $this->updateTimestamps()->save();
     }
 
-    public function touchQuietly(): Awaitable<bool> {
-        return static::withoutEvents(() ==> $this->touch());
+    public function touchQuietly<T>(
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
+        ?\HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $attribute = null,
+    ): Awaitable<bool> {
+        return static::withoutEvents(() ==> $this->touch($attribute));
     }
 
     public function updateTimestamps(): this {

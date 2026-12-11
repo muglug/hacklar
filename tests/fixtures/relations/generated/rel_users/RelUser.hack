@@ -387,6 +387,33 @@ class RelUser extends \Illuminate\Database\Eloquent\Model<RelUserFields, RelUser
         return await $this->findStoredRow($updatedKeys);
     }
 
+    <<__Override>>
+    protected function stepStoredColumn<T as ?num>(
+        \HH\EnumClass\Label<RelUserFields, Hacklar\Column<T>> $column,
+        num $amount,
+        int $sign,
+        ?RelUserUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->increment($column, $amount, $extra)
+            : $query->decrement($column, $amount, $extra);
+    }
+
+    <<__Override>>
+    protected function stepStoredColumns(
+        vec<(\HH\MemberOf<RelUserFields, Hacklar\NamedColumn>, num)> $columns,
+        int $sign,
+        ?RelUserUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->incrementEach($columns, $extra)
+            : $query->decrementEach($columns, $extra);
+    }
+
     protected async function performDeleteOnModel(): Awaitable<void> {
         await $this->newModelQuery()
             ->whereRaw($this->setKeysForSaveQuery())

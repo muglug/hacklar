@@ -407,9 +407,9 @@ final class BroadcastManager implements FactoryContract {
                 case 'redis':
                     return $this->createRedisDriver($config);
                 case 'log':
-                    return $this->createLogDriver();
+                    return $this->createLogDriver($config);
                 default:
-                    return $this->createNullDriver();
+                    return $this->createNullDriver($config);
             }
         } catch (\Exception $e) {
             throw new \RuntimeException(
@@ -484,12 +484,18 @@ final class BroadcastManager implements FactoryContract {
     }
 
     // Create an instance of the driver.
-    protected function createLogDriver(): BroadcasterContract {
+    protected function createLogDriver(
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API: the log driver reads no options. */
+        BroadcastConnectionConfig $config,
+    ): BroadcasterContract {
         return new LogBroadcaster($this->app->get<\Illuminate\Log\Logger>());
     }
 
     // Create an instance of the driver.
-    protected function createNullDriver(): BroadcasterContract {
+    protected function createNullDriver(
+        /* HAKANA_IGNORE[UnusedParameter] Laravel API: the null driver reads no options. */
+        BroadcastConnectionConfig $config,
+    ): BroadcasterContract {
         return new NullBroadcaster();
     }
 

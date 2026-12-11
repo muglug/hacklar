@@ -41,7 +41,7 @@ final class PreviewForm extends FormRequest<PrecognitionInput> {
     }
 
     <<__Override>>
-    protected function withValidator(
+    public function withValidator(
         Request $_request,
         Validator $_validator,
     ): void {

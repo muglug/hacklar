@@ -33,7 +33,7 @@ class DatabasePresenceVerifier implements DatabasePresenceVerifierInterface {
         dict<string, string> $extra = dict[],
     ): Awaitable<int> {
         $wheres = vec[
-            Sql::compare($column, Comparison::EQ, self::prepareValue($value)),
+            Sql::compare($column, Comparison::EQ, $this->prepareValue($value)),
         ];
         if ($excludeId is nonnull && $excludeId !== 'NULL')
             $wheres[] = Sql::compare(
@@ -65,7 +65,7 @@ class DatabasePresenceVerifier implements DatabasePresenceVerifierInterface {
             ->then(Sql::allOf(Vec\concat(
                 vec[Sql::inList(
                     $column,
-                    Vec\map($values, $value ==> self::prepareValue($value)),
+                    Vec\map($values, $value ==> $this->prepareValue($value)),
                 )],
                 self::conditions($extra),
             )));
@@ -73,7 +73,7 @@ class DatabasePresenceVerifier implements DatabasePresenceVerifierInterface {
     }
 
     // Prepare the given value for the query.
-    protected static function prepareValue(PresenceValue $value): Scalar {
+    protected function prepareValue(PresenceValue $value): Scalar {
         if ($value is bool) return (string)(int)$value;
         if ($value is int) return (string)$value;
         return $value;

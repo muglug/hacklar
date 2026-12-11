@@ -307,8 +307,8 @@ final class URL extends Facade {
 
     public static function toRoute(
         \Illuminate\Routing\Route $route,
-        dict<string, string> $parameters = dict[],
-        bool $absolute = true,
+        dict<string, string> $parameters,
+        bool $absolute,
     ): string {
         return static::getFacadeRoot()->toRoute($route, $parameters, $absolute);
     }

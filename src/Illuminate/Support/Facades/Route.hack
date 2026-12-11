@@ -734,11 +734,9 @@ final class Route extends Facade {
     }
 
     public static function where(
-        string $route,
-        string $parameter,
-        (function(string): bool) $allows,
-    ): void {
-        static::getFacadeRoot()->where($route, $parameter, $allows);
+        \Illuminate\Routing\ResourceConstraints $where,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->where($where);
     }
 
     public static function whereAlpha(
@@ -764,6 +762,18 @@ final class Route extends Facade {
         \Illuminate\Routing\RouteConstraintParameters $parameters,
     ): \Illuminate\Routing\RouteRegistrar {
         return static::getFacadeRoot()->whereNumber($parameters);
+    }
+
+    public static function whereRouteParameter(
+        string $route,
+        string $parameter,
+        (function(string): bool) $allows,
+    ): void {
+        static::getFacadeRoot()->whereRouteParameter(
+            $route,
+            $parameter,
+            $allows,
+        );
     }
 
     public static function whereUlid(

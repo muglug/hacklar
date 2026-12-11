@@ -475,6 +475,16 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
              "        ->then(Hacklar\\Writes::assignments($attributes))->then(Hacklar\\Sql::raw(' WHERE '))->then($keys);",
              "      await $this->connection->execute($sql);", "    }",
              "    return await $this->findStoredRow($updatedKeys);", "  }")
+        # The query's TUpdate is this model's update shape, so increment()
+        # and decrement() pass their extra columns through to it.
+        emit("", "  <<__Override>>",
+             f"  protected function stepStoredColumn<T as ?num>(\\HH\\EnumClass\\Label<{cls}Fields, Hacklar\\Column<T>> $column, num $amount, int $sign, ?{cls}Update $extra): Awaitable<int> {{",
+             "    $query = $this->newQueryWithoutScopes()->whereRaw($this->setKeysForSaveQuery());",
+             "    return $sign > 0 ? $query->increment($column, $amount, $extra) : $query->decrement($column, $amount, $extra);", "  }",
+             "", "  <<__Override>>",
+             f"  protected function stepStoredColumns(vec<(\\HH\\MemberOf<{cls}Fields, Hacklar\\NamedColumn>, num)> $columns, int $sign, ?{cls}Update $extra): Awaitable<int> {{",
+             "    $query = $this->newQueryWithoutScopes()->whereRaw($this->setKeysForSaveQuery());",
+             "    return $sign > 0 ? $query->incrementEach($columns, $extra) : $query->decrementEach($columns, $extra);", "  }")
         if not deleted_at:
             emit("", "  protected async function performDeleteOnModel(): Awaitable<void> {",
                  "    await $this->newModelQuery()->whereRaw($this->setKeysForSaveQuery())->delete();", "  }")

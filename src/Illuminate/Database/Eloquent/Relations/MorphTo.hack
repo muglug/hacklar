@@ -245,12 +245,23 @@ final class MorphTo<
     }
 
     // Laravel's gatherKeysByType: the foreign keys of the eager models of
-    // one morph type.
+    // one morph type, as non-empty strings when the key type is 'string'.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
-    protected function gatherKeysByType(string $type): vec<arraykey> {
-        return Vec\keys(
+    protected function gatherKeysByType(
+        string $type,
+        string $keyType,
+    ): vec<arraykey> {
+        $keys = Vec\keys(
             $this->dictionary[$this->getDictionaryKey($type)] ?? dict[],
+        );
+        if ($keyType !== 'string') return $keys;
+        return Vec\map(
+            Vec\filter(
+                $keys,
+                $key ==> $key !== 0 && $key !== '' && $key !== '0',
+            ),
+            $key ==> (string)$key,
         );
     }
 

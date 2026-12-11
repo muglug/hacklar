@@ -48,7 +48,7 @@ final class Once {
         $stored = $this->values[$owner][$hash] ?? null;
         if (
             $stored is nonnull &&
-            self::usesSameObjects($stored['objects'], $objects)
+            $this->usesSameObjects($stored['objects'], $objects)
         )
             return ($stored['value'] as ResolvedInstance<T>)->value;
         $value = ($onceable->callable)();
@@ -61,7 +61,7 @@ final class Once {
         return $value;
     }
 
-    protected static function usesSameObjects(
+    protected function usesSameObjects(
         vec<nonnull> $references,
         vec<nonnull> $objects,
     ): bool {

@@ -40,13 +40,14 @@ final class MemoizedTaggedCache extends TaggedCache {
 
     // Retrieve multiple items from the cache by key.
     <<__Override>>
-    public async function many(ManyKeys $keys): Awaitable<dict<string, mixed>> {
-        $defaults = dict[];
-        if ($keys is vec<_>) {
+    public async function many(
+        ManyKeys $defaults,
+    ): Awaitable<dict<string, mixed>> {
+        if ($defaults is vec<_>) {
+            $keys = $defaults;
+            $defaults = dict[];
             foreach ($keys as $key)
                 $defaults[$key] = null;
-        } else {
-            $defaults = $keys;
         }
         $memoized = dict[];
         $missing = vec[];

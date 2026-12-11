@@ -408,6 +408,34 @@ class DbtPvtTaggable extends \Illuminate\Database\Eloquent\Relations\MorphPivot<
         return await $this->findStoredRow($updatedKeys);
     }
 
+    <<__Override>>
+    protected function stepStoredColumn<T as ?num>(
+        \HH\EnumClass\Label<DbtPvtTaggableFields, Hacklar\Column<T>> $column,
+        num $amount,
+        int $sign,
+        ?DbtPvtTaggableUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->increment($column, $amount, $extra)
+            : $query->decrement($column, $amount, $extra);
+    }
+
+    <<__Override>>
+    protected function stepStoredColumns(
+        vec<(\HH\MemberOf<DbtPvtTaggableFields, Hacklar\NamedColumn>, num)>
+            $columns,
+        int $sign,
+        ?DbtPvtTaggableUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->incrementEach($columns, $extra)
+            : $query->decrementEach($columns, $extra);
+    }
+
     protected async function performDeleteOnModel(): Awaitable<void> {
         await $this->newModelQuery()
             ->whereRaw($this->setKeysForSaveQuery())

@@ -406,7 +406,7 @@ abstract class FormRequest<+T>
         );
     }
 
-    protected function withValidator(
+    public function withValidator(
         Request $_request,
         Validator $_validator,
     ): void {}

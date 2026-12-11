@@ -400,6 +400,33 @@ class DbtRoRole extends \Illuminate\Database\Eloquent\Model<DbtRoRoleFields, Dbt
         return await $this->findStoredRow($updatedKeys);
     }
 
+    <<__Override>>
+    protected function stepStoredColumn<T as ?num>(
+        \HH\EnumClass\Label<DbtRoRoleFields, Hacklar\Column<T>> $column,
+        num $amount,
+        int $sign,
+        ?DbtRoRoleUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->increment($column, $amount, $extra)
+            : $query->decrement($column, $amount, $extra);
+    }
+
+    <<__Override>>
+    protected function stepStoredColumns(
+        vec<(\HH\MemberOf<DbtRoRoleFields, Hacklar\NamedColumn>, num)> $columns,
+        int $sign,
+        ?DbtRoRoleUpdate $extra,
+    ): Awaitable<int> {
+        $query = $this->newQueryWithoutScopes()
+            ->whereRaw($this->setKeysForSaveQuery());
+        return $sign > 0
+            ? $query->incrementEach($columns, $extra)
+            : $query->decrementEach($columns, $extra);
+    }
+
     private async function findStoredRow(
         Hacklar\Sql $keys,
     ): Awaitable<?\HackCompat\RawRow> {
