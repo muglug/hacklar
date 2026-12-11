@@ -65,7 +65,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
         $job = self::job('job');
         $connection = new WorkerTestConnection(dict['queue' => vec[$job]]);
 
-        await $worker->runNextJobOn($connection, 'queue', new WorkerOptions());
+        await $worker->runNextJobOn(
+            $connection,
+            'queue',
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertSame(vec['job'], $fired->value);
         self::assertSame(1, self::count($events, $e ==> $e is JobPopping));
@@ -85,7 +89,7 @@ final class QueueWorkerPoppedJobTest extends TestCase {
             await $worker->runNextJobOn(
                 $connection,
                 'high,low',
-                new WorkerOptions(),
+                new WorkerOptions('default', vec[], 128, null, 3, null),
             );
 
         self::assertSame(vec['high.1', 'high.2', 'low.1'], $fired->value);
@@ -139,7 +143,7 @@ final class QueueWorkerPoppedJobTest extends TestCase {
         await $worker->process(
             'default',
             self::job('job'),
-            new WorkerOptions(),
+            new WorkerOptions('default', vec[], 128, null, 3, null),
         );
 
         $attempted = C\find($events->value, $e ==> $e is JobAttempted)
@@ -156,7 +160,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
 
         await self::assertThrowsAsync(
             \RuntimeException::class,
-            () ==> $worker->process('default', $job, new WorkerOptions()),
+            () ==> $worker->process(
+                'default',
+                $job,
+                new WorkerOptions('default', vec[], 128, null, 3, null),
+            ),
         );
 
         self::assertTrue($job->hasFailed());
@@ -173,7 +181,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
             ],
         ]);
 
-        await $worker->runNextJobOn($connection, 'queue', new WorkerOptions());
+        await $worker->runNextJobOn(
+            $connection,
+            'queue',
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertSame(vec['throw'], $reported->value);
     }
@@ -185,7 +197,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
 
         await self::assertThrowsAsync(
             \RuntimeException::class,
-            () ==> $worker->process('default', $job, new WorkerOptions()),
+            () ==> $worker->process(
+                'default',
+                $job,
+                new WorkerOptions('default', vec[], 128, null, 3, null),
+            ),
         );
 
         self::assertTrue($job->hasFailed());
@@ -200,7 +216,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
 
         await self::assertThrowsAsync(
             MaxAttemptsExceededException::class,
-            () ==> $worker->process('default', $job, new WorkerOptions()),
+            () ==> $worker->process(
+                'default',
+                $job,
+                new WorkerOptions('default', vec[], 128, null, 3, null),
+            ),
         );
 
         self::assertSame(vec[], $fired->value);
@@ -228,7 +248,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
 
         await self::assertThrowsAsync(
             \RuntimeException::class,
-            () ==> $worker->process('default', $job, new WorkerOptions()),
+            () ==> $worker->process(
+                'default',
+                $job,
+                new WorkerOptions('default', vec[], 128, null, 3, null),
+            ),
         );
 
         self::assertSame(10, $job->releaseDelay);
@@ -241,7 +265,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
 
         await self::assertThrowsAsync(
             \RuntimeException::class,
-            () ==> $worker->process('default', $job, new WorkerOptions()),
+            () ==> $worker->process(
+                'default',
+                $job,
+                new WorkerOptions('default', vec[], 128, null, 3, null),
+            ),
         );
 
         self::assertSame(20, $job->releaseDelay);
@@ -252,7 +280,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
         $job = self::job('job');
         $job->delete();
 
-        await $worker->process('default', $job, new WorkerOptions());
+        await $worker->process(
+            'default',
+            $job,
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertSame(vec[], $fired->value);
         self::assertSame(1, self::count($events, $e ==> $e is JobProcessed));
@@ -268,7 +300,7 @@ final class QueueWorkerPoppedJobTest extends TestCase {
         await $worker->runNextJobOn(
             $connection,
             'default',
-            new WorkerOptions(),
+            new WorkerOptions('default', vec[], 128, null, 3, null),
         );
         await $worker->runNextJobOn(
             $connection,
@@ -288,7 +320,7 @@ final class QueueWorkerPoppedJobTest extends TestCase {
         await $worker2->runNextJobOn(
             $connection,
             'default',
-            new WorkerOptions(),
+            new WorkerOptions('default', vec[], 128, null, 3, null),
         );
         await $worker2->runNextJobOn(
             $connection,
@@ -324,7 +356,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
             ],
         ]);
 
-        await $worker->runNextJobOn($connection, 'queue', new WorkerOptions());
+        await $worker->runNextJobOn(
+            $connection,
+            'queue',
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertTrue($worker->lostConnection);
     }
@@ -344,7 +380,7 @@ final class QueueWorkerPoppedJobTest extends TestCase {
             await $worker->runNextJobOn(
                 $connection,
                 'queue',
-                new WorkerOptions(),
+                new WorkerOptions('default', vec[], 128, null, 3, null),
             );
         } finally {
             Worker::$stopOnLostConnection = true;
@@ -369,7 +405,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
             ),
         );
 
-        await $worker->process('default', $job, new WorkerOptions());
+        await $worker->process(
+            'default',
+            $job,
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertTrue($job->hasFailed());
         self::assertTrue($job->failedWith is TimeoutExceededException);
@@ -388,7 +428,11 @@ final class QueueWorkerPoppedJobTest extends TestCase {
         try {
             await self::assertThrowsAsync(
                 TimeoutExceededException::class,
-                () ==> $worker->process('default', $job, new WorkerOptions()),
+                () ==> $worker->process(
+                    'default',
+                    $job,
+                    new WorkerOptions('default', vec[], 128, null, 3, null),
+                ),
             );
         } finally {
             Worker::$killOnTimeout = true;
@@ -456,7 +500,7 @@ final class QueueWorkerPoppedJobTest extends TestCase {
         vec<int> $backoff,
         num $sleep,
     ): WorkerOptions {
-        $options = new WorkerOptions();
+        $options = new WorkerOptions('default', vec[], 128, null, 3, null);
         $options->maxTries = $maxTries;
         $options->backoff = $backoff;
         $options->sleep = $sleep;

@@ -25,7 +25,22 @@ async function queue_worker_test(): Awaitable<void> {
 async function queue_worker_lane_contract(): Awaitable<void> {
     $attempts = new Ref<vec<string>>(vec[]);
     $worker = queue_worker_without_controls();
-    $once = new WorkerOptions(0.5, false, 0, 1, 4, true);
+    $once = new WorkerOptions(
+        'default',
+        vec[],
+        128,
+        null,
+        0.5,
+        null,
+        false,
+        false,
+        0,
+        1,
+        0,
+        0,
+        4,
+        true,
+    );
     await $worker->daemon(
         'database',
         dict[
@@ -51,7 +66,18 @@ async function queue_worker_lane_contract(): Awaitable<void> {
         'One-shot work claims one job in lane order without reaching lower lanes',
     );
 
-    $drain = new WorkerOptions(0.5, true, 0, 1);
+    $drain = new WorkerOptions(
+        'default',
+        vec[],
+        128,
+        null,
+        0.5,
+        null,
+        false,
+        true,
+        0,
+        1,
+    );
     $calls = new Ref(0);
     await $worker->daemon(
         'database',
@@ -121,7 +147,18 @@ async function queue_worker_controls_contract(): Awaitable<void> {
                 return true;
             },
         ],
-        new WorkerOptions(0.5, false, 1, 1),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            1,
+            1,
+        ),
         () ==> true,
         async $milliseconds ==> {
             $sleeps->value[] = $milliseconds;
@@ -152,7 +189,21 @@ async function queue_worker_concurrency_contract(): Awaitable<void> {
                 return true;
             },
         ],
-        new WorkerOptions(0.5, false, 4, 1, 3),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            4,
+            1,
+            0,
+            0,
+            3,
+        ),
         () ==> C\count($startedAtWidths->value) < 10,
         unexpected_worker_pause<>,
     );
@@ -187,7 +238,21 @@ async function queue_worker_concurrency_contract(): Awaitable<void> {
             },
             'secondary' => async () ==> false,
         ],
-        new WorkerOptions(0.5, false, 0, 1, 2),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            0,
+            1,
+            0,
+            0,
+            2,
+        ),
         () ==> $completed->value < 4,
         unexpected_worker_pause<>,
     );
@@ -216,7 +281,18 @@ async function queue_worker_stop_contract(): Awaitable<void> {
                 return true;
             },
         ],
-        new WorkerOptions(0.5, false, 0, 1),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            0,
+            1,
+        ),
         () ==> $calls->value < 2,
         unexpected_worker_pause<>,
         (float)\microtime(true) - 2.0,
@@ -241,7 +317,18 @@ async function queue_worker_stop_contract(): Awaitable<void> {
     await $worker->daemon(
         'database',
         dict['idle' => async () ==> false],
-        new WorkerOptions(5, false, 0, 2),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            5,
+            null,
+            false,
+            false,
+            0,
+            2,
+        ),
         () ==> $active->value,
         async $milliseconds ==> {
             $sleep->value = $milliseconds;
@@ -320,7 +407,7 @@ async function queue_worker_signals_contract(): Awaitable<void> {
                 return true;
             },
         ],
-        new WorkerOptions(0),
+        new WorkerOptions('default', vec[], 128, null, 0, null),
         () ==> true,
         async $milliseconds ==> {
             invariant($worker->paused, 'Only a paused worker sleeps here');
@@ -356,7 +443,7 @@ async function queue_worker_signals_contract(): Awaitable<void> {
     $status = await $worker->daemon(
         'database',
         dict['signals' => async () ==> false],
-        new WorkerOptions(5),
+        new WorkerOptions('default', vec[], 128, null, 5, null),
         () ==> $hooks->value === 0,
         async $_milliseconds ==> {
             await queue_worker_signal(\SIGTERM, () ==> $hooks->value === 1);

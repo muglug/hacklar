@@ -85,7 +85,7 @@ async function queue_delivery_event_contract(
     $run = () ==> $worker->runNextJob(
         $connection,
         dict[$lane => () ==> $queue->workOne($events)],
-        new WorkerOptions(0),
+        new WorkerOptions('default', vec[], 128, null, 0, null),
     );
     await $run();
     $idle = assert_delivery_event_types($observed, vec['JobPopping'])[0]

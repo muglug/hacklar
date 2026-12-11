@@ -82,7 +82,12 @@ final class QueueWorkerTest extends TestCase {
         list($queue, $worker, $events) = await self::jobQueue();
         await $queue->push('worker.fake', 'success');
 
-        await self::runNextJob($queue, $worker, $events, new WorkerOptions());
+        await self::runNextJob(
+            $queue,
+            $worker,
+            $events,
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertSame(1, self::count($events, $e ==> $e is JobPopping));
         self::assertSame(1, self::count($events, $e ==> $e is JobPopped));
@@ -97,7 +102,12 @@ final class QueueWorkerTest extends TestCase {
         list($queue, $worker, $events) = await self::jobQueue();
         await $queue->push('worker.fake', 'success');
 
-        await self::runNextJob($queue, $worker, $events, new WorkerOptions());
+        await self::runNextJob(
+            $queue,
+            $worker,
+            $events,
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertSame(1, self::count($events, $e ==> $e is JobPopping));
         $popping = C\find($events->value, $e ==> $e is JobPopping)
@@ -108,7 +118,8 @@ final class QueueWorkerTest extends TestCase {
 
     public async function testWorkerCanWorkUntilQueueIsEmpty(
     ): Awaitable<void> {
-        $workerOptions = new WorkerOptions();
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 3, null);
         $workerOptions->stopWhenEmpty = true;
         list($worker, $events) = self::worker();
         $firstJob = new WorkerFakeJob();
@@ -128,7 +139,8 @@ final class QueueWorkerTest extends TestCase {
 
     public async function testWorkerStopsWhenQueueIsEmptyForConfiguredSeconds(
     ): Awaitable<void> {
-        $workerOptions = new WorkerOptions(0.5);
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 0.5, null);
         $workerOptions->stopWhenEmptyFor = 1;
         list($worker, $events) = self::worker();
 
@@ -144,7 +156,8 @@ final class QueueWorkerTest extends TestCase {
 
     public async function testWorkerResetsQueueEmptyTimerAfterProcessingJob(
     ): Awaitable<void> {
-        $workerOptions = new WorkerOptions(0.5);
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 0.5, null);
         $workerOptions->stopWhenEmptyFor = 1;
         list($worker, $events) = self::worker();
         // The job outlasts the empty-for limit, so a worker that kept
@@ -168,7 +181,8 @@ final class QueueWorkerTest extends TestCase {
     }
 
     public async function testWorkerStopsWhenMemoryExceeded(): Awaitable<void> {
-        $workerOptions = new WorkerOptions();
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 3, null);
         $workerOptions->memory = 1;
         list($worker, $_events) = self::worker();
         $firstJob = new WorkerFakeJob();
@@ -212,7 +226,7 @@ final class QueueWorkerTest extends TestCase {
         $run = () ==> $worker->runNextJob(
             'default',
             $queues,
-            new WorkerOptions(),
+            new WorkerOptions('default', vec[], 128, null, 3, null),
             null,
             async $_ ==> {},
         );
@@ -237,7 +251,7 @@ final class QueueWorkerTest extends TestCase {
         await $worker->runNextJob(
             'default',
             dict['queue' => self::lane(vec[])],
-            new WorkerOptions(5),
+            new WorkerOptions('default', vec[], 128, null, 5, null),
             null,
             async $milliseconds ==> {
                 $sleptFor->value = $milliseconds;
@@ -276,7 +290,12 @@ final class QueueWorkerTest extends TestCase {
         list($queue, $worker, $events) = await self::jobQueue();
         $id = await $queue->push('worker.fake', 'throw');
 
-        await self::runNextJob($queue, $worker, $events, new WorkerOptions());
+        await self::runNextJob(
+            $queue,
+            $worker,
+            $events,
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertSame(1, self::count($events, $e ==> $e is JobAttempted));
         $attempted = C\find($events->value, $e ==> $e is JobAttempted)
@@ -293,7 +312,8 @@ final class QueueWorkerTest extends TestCase {
     ): Awaitable<void> {
         list($queue, $worker, $events) = await self::jobQueue();
         await $queue->push('worker.fake', 'throw');
-        $workerOptions = new WorkerOptions();
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 3, null);
         $workerOptions->maxTries = 1;
 
         $reported =
@@ -317,7 +337,8 @@ final class QueueWorkerTest extends TestCase {
     public async function testJobBasedMaxRetries(): Awaitable<void> {
         list($queue, $worker, $events) = await self::jobQueue();
         await $queue->push('worker.fake', 'throw-with-tries');
-        $workerOptions = new WorkerOptions();
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 3, null);
         $workerOptions->maxTries = 1;
 
         await self::runNextJob($queue, $worker, $events, $workerOptions);
@@ -366,7 +387,7 @@ final class QueueWorkerTest extends TestCase {
             await self::daemon(
                 $worker,
                 dict['queue' => vec[$firstJob, $secondJob]],
-                new WorkerOptions(0),
+                new WorkerOptions('default', vec[], 128, null, 0, null),
             );
         } catch (LoopBreakerException $_) {
             $thrown = true;
@@ -382,7 +403,12 @@ final class QueueWorkerTest extends TestCase {
         list($queue, $worker, $events) = await self::jobQueue();
         await $queue->push('worker.fake', 'release');
 
-        await self::runNextJob($queue, $worker, $events, new WorkerOptions());
+        await self::runNextJob(
+            $queue,
+            $worker,
+            $events,
+            new WorkerOptions('default', vec[], 128, null, 3, null),
+        );
 
         self::assertSame(1, (await $queue->status())['delayed']);
         self::assertSame(0, (await $queue->status())['failed']);
@@ -390,7 +416,8 @@ final class QueueWorkerTest extends TestCase {
     }
 
     public async function testWorkerStartingIsDispatched(): Awaitable<void> {
-        $workerOptions = new WorkerOptions();
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 3, null);
         $workerOptions->stopWhenEmpty = true;
         list($worker, $events) = self::worker();
         $firstJob = new WorkerFakeJob();
@@ -408,7 +435,8 @@ final class QueueWorkerTest extends TestCase {
     }
 
     public async function testWorkerIdleIsDispatched(): Awaitable<void> {
-        $workerOptions = new WorkerOptions();
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 3, null);
         $workerOptions->stopWhenEmpty = true;
         list($worker, $events) = self::worker();
 
@@ -422,7 +450,8 @@ final class QueueWorkerTest extends TestCase {
     }
 
     public async function testWorkerStoppingIsDispatched(): Awaitable<void> {
-        $workerOptions = new WorkerOptions();
+        $workerOptions =
+            new WorkerOptions('default', vec[], 128, null, 3, null);
         $workerOptions->stopWhenEmpty = true;
         list($worker, $events) = self::worker();
         $firstJob = new WorkerFakeJob();
@@ -580,7 +609,7 @@ final class QueueWorkerTest extends TestCase {
         ?int $maxTries,
         vec<int> $backoff,
     ): WorkerOptions {
-        $options = new WorkerOptions();
+        $options = new WorkerOptions('default', vec[], 128, null, 3, null);
         $options->maxTries = $maxTries;
         $options->backoff = $backoff;
         return $options;

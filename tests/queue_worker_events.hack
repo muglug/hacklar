@@ -93,7 +93,17 @@ async function queue_manager_worker_hooks(): Awaitable<void> {
         'attempts' => 1,
     );
     $error = new \RuntimeException('boom');
-    $options = new WorkerOptions(0, false, 1);
+    $options = new WorkerOptions(
+        'default',
+        vec[],
+        128,
+        null,
+        0,
+        null,
+        false,
+        false,
+        1,
+    );
     await $events->dispatch(
         new WorkerStarting('database', 'default', $options),
     );
@@ -259,7 +269,17 @@ async function queue_pause_manager_contract(): Awaitable<void> {
                     return true;
                 },
             ],
-            new WorkerOptions(0, false, 1),
+            new WorkerOptions(
+                'default',
+                vec[],
+                128,
+                null,
+                0,
+                null,
+                false,
+                false,
+                1,
+            ),
             () ==> true,
             async $_milliseconds ==> $clock->advance(3),
         );
@@ -303,7 +323,21 @@ async function worker_operating_limits_contract(): Awaitable<void> {
     $status = await $worker->daemon(
         'database',
         $queues,
-        new WorkerOptions(0, false, 2, 0, 2, false, 0, 0, 0.25, true),
+        new WorkerOptions(
+            'default',
+            vec[],
+            0,
+            null,
+            0,
+            null,
+            true,
+            false,
+            2,
+            0,
+            0.25,
+            0,
+            2,
+        ),
         () ==> true,
         async $milliseconds ==> {
             $generation->value = 'restart';
@@ -332,7 +366,7 @@ async function worker_operating_limits_contract(): Awaitable<void> {
                 return true;
             },
         ],
-        new WorkerOptions(0, false, 1, 0, 1, false, 0, 1, 0, true),
+        new WorkerOptions('default', vec[], 1, null, 0, null, true, false, 1),
         () ==> true,
         unexpected_worker_pause<>,
     );
@@ -408,7 +442,18 @@ async function worker_lane_event_contract(): Awaitable<void> {
             'priority' => async () ==> true,
             'fallback' => async () ==> false,
         ],
-        new WorkerOptions(0.5, false, 1, 5),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            1,
+            5,
+        ),
         () ==> true,
         async $milliseconds ==> {
             $sleeps->value[] = $milliseconds;
@@ -488,7 +533,18 @@ async function worker_loop_gate_contract(): Awaitable<void> {
                 return true;
             },
         ],
-        new WorkerOptions(0.25, false, 1, 5),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.25,
+            null,
+            false,
+            false,
+            1,
+            5,
+        ),
         () ==> true,
         async $milliseconds ==> {
             invariant($milliseconds === 250, 'Vetoed polls use the idle delay');
@@ -520,7 +576,21 @@ async function worker_one_shot_event_contract(): Awaitable<void> {
         },
         $events,
     );
-    $options = new WorkerOptions(0.25, false, 0, 0, 3);
+    $options = new WorkerOptions(
+        'default',
+        vec[],
+        128,
+        null,
+        0.25,
+        null,
+        false,
+        false,
+        0,
+        0,
+        0,
+        0,
+        3,
+    );
     $queues = dict[
         'paused' => async () ==> {
             invariant_violation('Paused work must not be reserved');
@@ -596,7 +666,21 @@ async function worker_completion_event_contract(): Awaitable<void> {
                 return false;
             },
         ],
-        new WorkerOptions(0.5, false, 0, 5, 2),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            0,
+            5,
+            0,
+            0,
+            2,
+        ),
         () ==> $claims->value < 4,
         unexpected_worker_pause<>,
     );
@@ -631,14 +715,25 @@ async function worker_stop_event_contract(): Awaitable<void> {
     await $worker->daemon(
         'database',
         $empty,
-        new WorkerOptions(0.5, true),
+        new WorkerOptions('default', vec[], 128, null, 0.5, null, false, true),
         () ==> true,
         unexpected_worker_pause<>,
     );
     await $worker->daemon(
         'database',
         $empty,
-        new WorkerOptions(0.5, false, 0, 1),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            0,
+            1,
+        ),
         () ==> true,
         unexpected_worker_pause<>,
         (float)\microtime(true) - 2,
@@ -647,7 +742,7 @@ async function worker_stop_event_contract(): Awaitable<void> {
     $status = await $worker->daemon(
         'database',
         $empty,
-        new WorkerOptions(),
+        new WorkerOptions('default', vec[], 128, null, 3, null),
         () ==> $running->value,
         async $_milliseconds ==> {
             $running->value = false;
@@ -715,7 +810,20 @@ async function worker_idle_limit_event_contract(): Awaitable<void> {
     $empty = await $worker->daemon(
         'database',
         $queues,
-        new WorkerOptions(0.5, false, 0, 0, 1, false, 1),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            0,
+            0,
+            0,
+            1,
+        ),
         $running,
         async $milliseconds ==> {
             $sleeps->value[] = $milliseconds;
@@ -727,7 +835,20 @@ async function worker_idle_limit_event_contract(): Awaitable<void> {
     $paused = await $worker->daemon(
         'database',
         $queues,
-        new WorkerOptions(0.5, false, 0, 1, 1, false, 1),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            0,
+            1,
+            0,
+            1,
+        ),
         $running,
         async $milliseconds ==> {
             $sleeps->value[] = $milliseconds;
@@ -739,7 +860,20 @@ async function worker_idle_limit_event_contract(): Awaitable<void> {
     $restarted = await $worker->daemon(
         'database',
         $queues,
-        new WorkerOptions(0.5, false, 0, 1, 1, false, 1),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0.5,
+            null,
+            false,
+            false,
+            0,
+            1,
+            0,
+            1,
+        ),
         $running,
         async $milliseconds ==> {
             $sleeps->value[] = $milliseconds;
@@ -791,7 +925,21 @@ async function worker_idle_limit_resets_on_delivery(): Awaitable<void> {
                 return $polls->value === 1;
             },
         ],
-        new WorkerOptions(0, false, 0, 5, 2, false, 1),
+        new WorkerOptions(
+            'default',
+            vec[],
+            128,
+            null,
+            0,
+            null,
+            false,
+            false,
+            0,
+            5,
+            0,
+            1,
+            2,
+        ),
         () ==> $pauses->value < 3,
         async $_milliseconds ==> {
             $pauses->value++;
