@@ -382,6 +382,11 @@ class Context:
         self.hack_class_generics = [g for g, _ in hack_method.get("class_generics", [])]
         self.renaming = {}
         self.parameter = True
+        # Narrowing mode (narrows): accept a Hack type that is a subset of the PHP one.
+        self.narrow = False
+        # subclass(hack_name, php_name): whether the Hack class extends or implements
+        # the PHP class or interface of that name (narrowing mode only).
+        self.subclass = None
 
 
 def namespace(origin):
@@ -408,13 +413,16 @@ def unbounded_template(node, context):
 
 
 def match(php, hack, context):
-    """Whether the Hack tree is a sound translation of the PHP tree."""
+    """Whether the Hack tree is a sound translation of the PHP tree (in narrowing
+    mode: a subset of it)."""
+    if context.narrow and php == ("name", "mixed", ()):
+        return True
     if (context.parameter and hack == ("name", "mixed", ())
             and any(unbounded_template(member, context) for member in members(php))):
         return True
     if php[0] != "union" and hack[0] != "union":
         return match_leaf(php, hack, context)
-    for expected in members(php):
+    for expected in members(php) if not context.narrow else ():
         if expected == ("name", "null", ()) and ("name", "mixed", ()) in members(hack):
             continue
         if not any(attempt(expected, actual, context) for actual in members(hack)):
@@ -472,6 +480,8 @@ def match_args(php_args, hack_args, context):
 def match_leaf(php, hack, context):
     if php[0] == "any":
         return True
+    if context.narrow and narrow_leaf(php, hack, context):
+        return True
     if php[0] != hack[0]:
         return match_array(php, hack, context)
     if php[0] in {"opaque", "callable"}:
@@ -509,7 +519,48 @@ def match_leaf(php, hack, context):
         return same_class(context.php_origin, h, context)
     if p in {"array", "list", "iterable"} or h in HACK_ARRAYS | HACK_TRAVERSABLES:
         return match_array(php, hack, context)
-    return same_class(p, h, context) and match_args(php[2], hack[2], context)
+    return same_class(p, h, context) and strictly(match_args, php[2], hack[2], context)
+
+
+def strictly(check, php, hack, context):
+    """Class type arguments are compared exactly even in narrowing mode: a Hack
+    generic class need not be covariant in its parameters."""
+    saved, context.narrow = context.narrow, False
+    try:
+        return check(php, hack, context)
+    finally:
+        context.narrow = saved
+
+
+def narrow_leaf(php, hack, context):
+    """Narrowing-mode leaves (NARROWING in the rules table): Hack's bottom type, a
+    class for PHP `object`, a class-name string for `string`, a Hack subclass or
+    implementation of the PHP class, and a Hack tuple or array for `iterable`."""
+    if hack == ("name", "nothing", ()):
+        return True
+    if php[0] != "name":
+        return False
+    p = php[1]
+    if hack[0] == "tuple" and p in {"iterable", "array", "list"} or (p.lower() == "traversable" and hack[0] == "tuple"):
+        args = php[2]
+        if not args:
+            return True
+        keyed = len(args) == 2 and p != "list"
+        return ((not keyed or match(args[0], ("name", "int", ()), context))
+                and all(match(args[-1], item, context) for item in hack[1]))
+    if hack[0] != "name":
+        return False
+    h = hack[1]
+    if p in {"iterable", "Traversable", "traversable"} and h in HACK_ARRAYS:
+        args = php[2]
+        as_array = ("name", "array", args)
+        return match_array(as_array, hack, context)
+    if p == "string" and h == "classname":
+        return True
+    if (context.subclass is not None and (p == "object" or p not in BUILTINS) and h not in BUILTINS
+            and h not in context.hack_generics and h not in context.hack_class_generics):
+        return context.subclass(h, p, context) and (not php[2] or strictly(match_args, php[2], hack[2], context))
+    return False
 
 
 def match_array(php, hack, context):
@@ -629,14 +680,135 @@ def relative_name(name, prefix):
     return name
 
 
-def types_match(php_type, hack_type, context):
-    """Whether a Hack parameter or return type (context.parameter) translates the PHP one."""
+def trees(php_type, hack_type, context):
+    """The canonical PHP and Hack trees of one parameter or return type."""
     hack = qualify_relative(parse_type(hack_type), context.hack_origin)
     if (not context.parameter and hack[0] == "name" and len(hack[2]) == 1
             and hack[1].lstrip("\\") in {"Awaitable", "HH\\Awaitable"}):
         hack = hack[2][0]
     php = qualify_relative(parse_type(php_type), context.php_origin)
-    return attempt(canon(php, True), canon(hack, False, hack_expander(context)), context)
+    return canon(php, True), canon(hack, False, hack_expander(context))
+
+
+def types_match(php_type, hack_type, context):
+    """Whether a Hack parameter or return type (context.parameter) translates the PHP one."""
+    return attempt(*trees(php_type, hack_type, context), context)
+
+
+# ---------------------------------------------------------------------------
+# Explained findings
+#
+# A finding stays in the raw total, but it is explained when one of these rules
+# states why the difference is the port's design rather than a gap. Each rule is
+# precise; anything it does not cover stays unresolved (or needs a reason recorded
+# in parity/signature-reasons.tsv).
+#
+# NARROWING (types; the Hack type is a strict subset of the PHP type)
+#
+#  rule                              PHP                       Hack
+#  --------------------------------  ------------------------  -----------------------------------------
+#  {side}_narrowed_from_mixed        mixed                     any type: the typed design replaces mixed
+#  {side}_narrowed                   A|B|C                     a union of members, each a translation or
+#                                                              narrowing of one PHP member: a dropped
+#                                                              union member (string-callable, class-string
+#                                                              or array alternatives, null), an array or
+#                                                              Traversable element narrowed (Hack arrays
+#                                                              and Traversable are covariant), `nothing`,
+#                                                              a tuple or Hack array for `iterable`, a
+#                                                              classname<T> for `string`, a Hack class
+#                                                              for `object`, a Hack class that extends or
+#                                                              implements the PHP class (class type
+#                                                              arguments still compared exactly)
+#  return_error_member_thrown        T|null, T|false (return)  T, when the Hack method body throws: the
+#                                                              error result becomes an exception. A return
+#                                                              dropping null or false without a throw in
+#                                                              the body stays unresolved
+#  return_conditional_branch         ($x is T ? A : B)         a translation or narrowing of one branch
+#
+#  {side} is `parameter` (the typed design accepts fewer values; callers must
+#  convert) or `return` (callers receive a subset; always safe for them).
+#
+# NON-TYPE RULES
+#
+#  by_reference_returned             a PHP by-reference parameter is a value parameter in Hack and the
+#                                    Hack method returns a value: the design has no by-reference
+#                                    parameters, so the result is returned instead
+#  trailing_optional_parameters      Hack has more parameters, the PHP ones keep their names and order,
+#                                    and every extra Hack parameter is optional and comes last
+#  forwarded_call_as_static          PHP forwards the method through __call and __callStatic (a model
+#                                    forwarding to its Eloquent builder), so it is callable both ways;
+#                                    Hack generates a static per model
+# ---------------------------------------------------------------------------
+
+
+def narrows(php_type, hack_type, context):
+    """Whether the Hack type is a subset of the PHP type (NARROWING). The context's
+    type parameter renamings are left as they were."""
+    saved = dict(context.renaming), dict(context.class_renaming), context.narrow
+    context.narrow = True
+    try:
+        return match(*trees(php_type, hack_type, context), context)
+    finally:
+        context.renaming = saved[0]
+        context.class_renaming.clear()
+        context.class_renaming.update(saved[1])
+        context.narrow = saved[2]
+
+
+def conditional_branches(text):
+    """The branches of a PHPStan conditional type `($x is T ? A : B)`, nested
+    conditionals flattened; None for any other type."""
+    text = display_type(text).strip()
+    if not (text.startswith("(") and text.endswith(")")):
+        return None
+    inner = text[1:-1]
+    if not re.match(r"\$\w+ is ", inner):
+        return None
+    depth, question = 0, None
+    for index, char in enumerate(inner):
+        if char in "([{<":
+            depth += 1
+        elif char in ")]}>":
+            depth -= 1
+        elif depth == 0 and inner[index:index + 3] == " ? " and question is None:
+            question = index
+        elif depth == 0 and inner[index:index + 3] == " : " and question is not None:
+            branches = []
+            for branch in (inner[question + 3:index], inner[index + 3:]):
+                branches.extend(conditional_branches(branch) or [branch.strip()])
+            return branches
+    return None
+
+
+def dropped_error_members(php_type, hack_tree):
+    """The PHP error members (`null`, `false`) a Hack type no longer has."""
+    php = parse_type(php_type)
+    written = {m[1].lower() for m in members(php) if m[0] == "name"}
+    hack = {m[1] for m in members(hack_tree) if m[0] == "name"}
+    if "mixed" in hack:
+        return set()
+    return ({"null"} & written - hack) | ({"false"} & written if "bool" not in hack else set())
+
+
+def type_rule(php_type, hack_type, context, throws=False):
+    """The NARROWING rule explaining a type finding, or None."""
+    if not hack_type:
+        return None
+    side = "parameter" if context.parameter else "return"
+    branches = conditional_branches(php_type)
+    if branches is not None:
+        if not context.parameter and any(
+                narrows(branch, hack_type, context) for branch in branches):
+            return "return_conditional_branch"
+        return None
+    php, hack = trees(php_type, hack_type, context)
+    if php == ("name", "mixed", ()):
+        return side + "_narrowed_from_mixed"
+    if not narrows(php_type, hack_type, context):
+        return None
+    if not context.parameter and dropped_error_members(php_type, hack):
+        return "return_error_member_thrown" if throws else None
+    return side + "_narrowed"
 
 
 
@@ -668,12 +840,45 @@ def finding(kind, name, method, expected, actual):
             "method": method, "expected": expected, "actual": actual}
 
 
+def by_reference_returned(expected, actual):
+    """BY_REFERENCE_RETURNED: every by-reference difference is a PHP reference
+    parameter taken by value in Hack, and the Hack method returns a value."""
+    pairs = list(zip([p["by_reference"] for p in expected["parameters"]],
+                     [p["by_reference"] for p in actual["parameters"]]))
+    returned = (actual.get("return_type") or "").strip() not in {"", "void", "Awaitable<void>", "HH\\Awaitable<void>"}
+    return returned and all(not h for p, h in pairs if p != h) and any(p and not h for p, h in pairs)
+
+
+def trailing_optional_parameters(expected, actual):
+    """TRAILING_OPTIONAL_PARAMETERS: Hack keeps the PHP parameters' names and order
+    and adds only optional parameters after them."""
+    ep, ap = expected["parameters"], actual["parameters"]
+    return (len(ap) > len(ep) and [p["name"] for p in ep] == [p["name"] for p in ap[:len(ep)]]
+            and all(p["optional"] and not p["variadic"] for p in ap[len(ep):]))
+
+
+def forwarded_call_as_static(expected, actual, php):
+    """FORWARDED_CALL_AS_STATIC: a PHP method forwarded through __call when the
+    class also forwards __callStatic, declared static in Hack."""
+    return (bool(expected.get("forwarded_from")) and actual["static"] and not expected["static"]
+            and "__call" in php and "__callStatic" in php)
+
+
 def compare(name, php, hack, canonical_hack=lambda value: value, static_target=None, hack_final=False,
-            hack_aliases=None):
+            hack_aliases=None, explanations=None, throws=lambda name, method: False, subclass=None):
     """static_target: the FORWARDED_STATIC target of this class or an ancestor, if any.
     hack_final: whether the Hack declaration of the class is final.
-    hack_aliases: transparent Hack type aliases by full name, from parity_source.type_aliases."""
+    hack_aliases: transparent Hack type aliases by full name, from parity_source.type_aliases.
+    explanations: a dict that receives the rule explaining a finding, by finding id.
+    throws(name, hack_method): whether the Hack method body throws (return_error_member_thrown).
+    subclass(hack_name, php_name, context): whether the Hack class extends or implements
+    the PHP class (narrowing rules)."""
     findings, class_renaming = [], {}
+    explanations = {} if explanations is None else explanations
+
+    def explain(rule):
+        if rule:
+            explanations[findings[-1]["id"]] = rule
     for method, expected in sorted(php.items()):
         if expected["visibility"] == "private":
             continue
@@ -686,16 +891,22 @@ def compare(name, php, hack, canonical_hack=lambda value: value, static_target=N
         for field in ["visibility", "static", "required", "variadic"]:
             if expected[field] != actual[field]:
                 findings.append(finding(field, name, method, expected[field], actual[field]))
+                if field == "static":
+                    explain(forwarded_call_as_static(expected, actual, php) and "forwarded_call_as_static")
         ep, ap = expected["parameters"], actual["parameters"]
         if len(ep) != len(ap):
             findings.append(finding("parameter_count", name, method, len(ep), len(ap)))
+            explain(trailing_optional_parameters(expected, actual) and "trailing_optional_parameters")
         for field in ["name", "default", "by_reference"]:
             length = min(len(ep), len(ap))
             e = [normalize_default(p[field]) if field == "default" else p[field] for p in ep[:length]]
             a = [normalize_default(canonical_hack(p[field])) if field == "default" else p[field] for p in ap[:length]]
             if e != a:
                 findings.append(finding("parameter_" + field, name, method, e, a))
+                if field == "by_reference":
+                    explain(by_reference_returned(expected, actual) and "by_reference_returned")
         context = Context(name, expected, actual, static_target, hack_final, class_renaming, hack_aliases)
+        context.subclass = subclass
         for index, (e, a) in enumerate(zip(ep, ap)):
             # An omitted PHP type is not evidence that a narrower Hack type is valid.
             # Preserve it in the signatures; explicit and documented types are checked.
@@ -704,11 +915,13 @@ def compare(name, php, hack, canonical_hack=lambda value: value, static_target=N
             at = canonical_hack(a.get("type"))
             if et and not types_match(et, at, context):
                 findings.append(finding(f"parameter_type_{index}", name, method, display_type(et), display_type(at)))
+                explain(type_rule(et, at, context))
         context.parameter = False
         et = expected.get("doc_return") or expected.get("return_type")
         at = canonical_hack(actual.get("return_type"))
         if et and not types_match(et, at, context):
             findings.append(finding("return_type", name, method, display_type(et), display_type(at)))
+            explain(type_rule(et, at, context, throws(method, actual)))
     for method, actual in sorted(hack.items()):
         if method not in php and actual["visibility"] != "private":
             findings.append(finding("unexpected_method", name, method, None,

@@ -430,6 +430,63 @@ class GateTest(unittest.TestCase):
         self.assertEqual(run.returncode, 1)
         self.assertIn("Recorded omission is no longer missing: Illuminate\\A::present", run.stdout)
 
+    def use_php(self, php):
+        snapshot = json.loads(self.snapshot.read_text())
+        snapshot["symbols"] = parse(php, "src/Illuminate/A.php")
+        self.snapshot.write_text(json.dumps(snapshot))
+        self.manifest["upstream_snapshot_sha256"] = hashlib.sha256(self.snapshot.read_bytes()).hexdigest()
+        (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
+
+    def test_signature_findings_are_explained_by_rule_or_reason_or_unresolved(self):
+        self.use_php("""namespace Illuminate; class A {
+            public function present(mixed $flag = true): string {}
+            public function count(): int {}
+            public function missing(): void {} }""")
+        self.source.write_text("""namespace Illuminate; final class A {
+            public function present(bool $flag = true): int { return 1; }
+            public function count(): string { return ''; } }""")
+        reasons = self.root / "parity/signature-reasons.tsv"
+        reasons.write_text("return_type:Illuminate\\A::present\tthe typed design returns a count\n")
+        self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 0, run.stdout)
+        self.assertIn("4 unresolved structural findings", run.stdout)
+        self.assertIn("Signature findings: 1 explained by rule, 1 explained by a recorded reason, 1 unresolved", run.stdout)
+        self.assertIn("Behavioral parity is not certified", run.stdout)
+        summary = json.loads(self.run_audit("--report").stdout)["summary"]
+        self.assertEqual(summary["signature_findings_explained_by_rule"], {"parameter_narrowed_from_mixed": 1})
+        self.assertEqual(summary["signature_findings_explained_by_reason"], {"return_type": 1})
+        self.assertEqual(summary["signature_findings_unresolved"], {"return_type": 1})
+        self.assertEqual(summary["signature_findings_by_kind"]["return_type"], {"reason": 1, "unresolved": 1})
+        reasons.write_text(reasons.read_text() + "static:Illuminate\\A::present\tno longer differs\n")
+        run = self.run_audit("--check")
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("Recorded signature reason matches no finding: static:Illuminate\\A::present", run.stdout)
+
+    def test_reasons_recorded_on_the_declaring_origin_cover_inheritors(self):
+        self.use_php("""namespace Illuminate; trait T { public function count(): int {} }
+            class A { use T; public function present(bool $flag = true): string {} public function missing(): void {} }""")
+        self.source.write_text("""namespace Illuminate; final class A {
+            public function present(bool $flag = true): string { return ''; }
+            public function count(): string { return ''; } }""")
+        (self.root / "parity/signature-reasons.tsv").write_text("return_type:Illuminate\\T::count\treason\n")
+        summary = json.loads(self.run_audit("--report").stdout)["summary"]
+        self.assertEqual(summary["signature_findings_explained_by_reason"], {"return_type": 1})
+        self.assertEqual(summary["stale_signature_reasons"], [])
+
+    def test_a_dropped_null_return_is_explained_only_when_the_hack_method_throws(self):
+        self.use_php("namespace Illuminate; class A { public function present(bool $flag = true): ?string {} "
+                     "public function missing(): void {} }")
+        self.source.write_text("namespace Illuminate; final class A { public function present(bool $flag = true): string "
+                               "{ if ($flag) { return 'ok'; } throw new \\Exception('none'); } }")
+        summary = json.loads(self.run_audit("--report").stdout)["summary"]
+        self.assertEqual(summary["signature_findings_explained_by_rule"], {"return_error_member_thrown": 1})
+        self.source.write_text("namespace Illuminate; final class A { public function present(bool $flag = true): string "
+                               "{ return ''; } public function other(): void { throw new \\Exception('x'); } }")
+        summary = json.loads(self.run_audit("--report").stdout)["summary"]
+        self.assertEqual(summary["signature_findings_explained_by_rule"], {})
+        self.assertEqual(summary["signature_findings_unresolved"], {"return_type": 1, "unexpected_method": 1})
+
     def test_class_filter_preserves_source_provenance(self):
         upstream = json.loads(self.run_audit("--check", "--report", "--class", r"Illuminate\A").stdout)
         mapped, = upstream["mapped"]
