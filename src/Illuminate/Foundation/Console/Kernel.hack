@@ -181,7 +181,7 @@ final class Kernel implements KernelContract {
         return $this->getArtisan()->all();
     }
 
-    public function getArtisan(): Artisan {
+    protected function getArtisan(): Artisan {
         $this->bootstrap();
         return $this->artisan as nonnull;
     }

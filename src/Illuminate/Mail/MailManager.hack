@@ -384,7 +384,7 @@ final class MailManager implements \Illuminate\Contracts\Mail\Factory {
 
     // The named mailer's config; Laravel's legacy single-driver config
     // is not supported.
-    public function getConfig(string $name): ?MailerConfig {
+    protected function getConfig(string $name): ?MailerConfig {
         return ($this->config['mailers'] ?? dict[])[$name] ?? null;
     }
 

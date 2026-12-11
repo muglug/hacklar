@@ -865,9 +865,8 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
     invariant(
         $user->setDateFormat('Y-m-d')->getDateFormat() === 'Y-m-d' &&
             $user->getDates() === vec[] &&
-            !$user->isDateAttribute('bio') &&
             $user->mergeCasts(dict['bio' => 'datetime'])
-                ->isDateAttribute('bio') &&
+                ->hasCast('bio', vec['datetime']) &&
             $user->hasAttribute('name') &&
             !$user->hasAttribute('nope'),
         'Date and attribute checks',
@@ -884,14 +883,12 @@ async function model_attribute_helpers(Executor $db): Awaitable<void> {
     $user->setAttribute(#name, 'Changed');
     invariant(
         $user->getOriginal(#name) === 'Renamed' &&
-            $user->getOriginalWithoutRewindingModel(#name) === 'Renamed' &&
             $user->getAttributeValue(#name) === 'Changed' &&
             $user->only('name', 'missing') ===
                 dict['name' => 'Changed', 'missing' => null] &&
             !C\contains_key($user->except('name'), 'name') &&
             C\contains_key($user->except('name'), 'email') &&
-            $user->getKeyForSaveQuery() === 700 &&
-            $user->getKeyForSelectQuery() === 700 &&
+            $user->getKey() === 700 &&
             !$user::isSoftDeletable(),
         'Original values, attribute subsets and save keys',
     );

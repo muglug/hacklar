@@ -633,7 +633,7 @@ final class Route {
         return $this->callableDispatcher;
     }
 
-    public function getControllerMethod(): string {
+    protected function getControllerMethod(): string {
         return $this->getActionMethod();
     }
 

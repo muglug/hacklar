@@ -37,9 +37,10 @@ trait TransformsToResourceCollection {
                 'Resource collection guesser expects the collection to contain objects.',
             );
         $className = \get_class($model);
-        $collection = $this->resolveResourceCollectionFromAttribute($model);
+        $collection =
+            $this->resolveResourceCollectionFromAttribute(\get_class($model));
         if ($collection is nonnull) return new $collection($this);
-        $resource = $this->resolveResourceFromAttribute($model);
+        $resource = $this->resolveResourceFromAttribute(\get_class($model));
         if ($resource is nonnull) return $resource::collection($this);
         throw new \LogicException(Str\format(
             'Failed to find resource class for model [%s].',
@@ -51,18 +52,18 @@ trait TransformsToResourceCollection {
     // takes the class name; Hack reflects on the item itself, as a class
     // name string cannot be turned into a class pointer.
     protected function resolveResourceFromAttribute(
-        nonnull $item,
+        classname<mixed> $class,
     ): ?class<JsonResource> {
-        return (new \ReflectionObject($item))
+        return (new \ReflectionClass(\HH\classname_to_class($class)))
             ->getAttributeClass(UseResource::class)
             ?->class;
     }
 
     // Get the resource collection class from the item's class attribute.
     protected function resolveResourceCollectionFromAttribute(
-        nonnull $item,
+        classname<mixed> $class,
     ): ?class<ResourceCollection> {
-        return (new \ReflectionObject($item))
+        return (new \ReflectionClass(\HH\classname_to_class($class)))
             ->getAttributeClass(UseResourceCollection::class)
             ?->class;
     }

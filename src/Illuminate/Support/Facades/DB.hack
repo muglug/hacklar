@@ -228,13 +228,6 @@ final class DB extends Facade {
             static::getFacadeRoot()->connection()->writer()->getConfig($option);
     }
 
-    public static function getConnectionDetails(
-    ): \Illuminate\Database\ConnectionDetails {
-        return static::getFacadeRoot()->connection()
-            ->writer()
-            ->getConnectionDetails();
-    }
-
     public static function getConnections(
     ): dict<string, \Hacklar\ReadWriteConnection> {
         return static::getFacadeRoot()->getConnections();
@@ -379,14 +372,6 @@ final class DB extends Facade {
         return static::getFacadeRoot()->connection()->writer()->insert($query);
     }
 
-    public static function isUniqueConstraintError(
-        \Throwable $exception,
-    ): bool {
-        return static::getFacadeRoot()->connection()
-            ->writer()
-            ->isUniqueConstraintError($exception);
-    }
-
     public static function listen(
         (function(\Illuminate\Database\Events\QueryExecuted): void) $callback,
     ): void {
@@ -411,12 +396,6 @@ final class DB extends Facade {
 
     public static function owns(\Hacklar\Transaction $tx): bool {
         return static::getFacadeRoot()->connection()->writer()->owns($tx);
-    }
-
-    public static function parseConnectionName(
-        string $name,
-    ): (string, ?string) {
-        return static::getFacadeRoot()->parseConnectionName($name);
     }
 
     public static function prepareBindings(
@@ -816,14 +795,6 @@ final class DB extends Facade {
         return static::getFacadeRoot()->connection()
             ->writer()
             ->withConnection($callback);
-    }
-
-    public static function withFreshQueryLog(
-        (function(): Awaitable<void>) $callback,
-    ): Awaitable<vec<\Illuminate\Database\QueryLogEntry>> {
-        return static::getFacadeRoot()->connection()
-            ->writer()
-            ->withFreshQueryLog($callback);
     }
 
     public static function withSavepointIfNeeded<T>(

@@ -128,12 +128,6 @@ final class Mail extends Facade {
         return static::getFacadeRoot()->getApplication();
     }
 
-    public static function getConfig(
-        string $name,
-    ): ?\Illuminate\Mail\MailerConfig {
-        return static::getFacadeRoot()->getConfig($name);
-    }
-
     public static function getDefaultDriver(): string {
         return static::getFacadeRoot()->getDefaultDriver();
     }

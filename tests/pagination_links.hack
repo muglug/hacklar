@@ -444,9 +444,8 @@ async function pagination_xhp_views(): Awaitable<void> {
 function pagination_collection_helpers(): void {
     $page =
         new LengthAwarePaginator(vec[1, 2], 5, 2, 1, shape('path' => '/items'));
-    $page->addQuery('sort', 'name')
-        // Laravel ignores the current page-name key.
-        ->addQuery('page', 9)
+    // Laravel ignores the current page-name key.
+    $page->appends(dict['sort' => 'name', 'page' => 9])
         ->fragment('list')
         ->setPageName('p')
         ->setPath('/things')
@@ -501,8 +500,7 @@ async function pagination_item_access(): Awaitable<void> {
         null,
         shape('path' => '/c', 'parameters' => vec['id']),
     );
-    $cursor->addQuery('sort', 'name')
-        ->addQuery('position', 'ignored')
+    $cursor->appends(dict['sort' => 'name', 'position' => 'ignored'])
         ->setCursorName('position')
         ->fragment('top')
         ->setPath('/cursor')

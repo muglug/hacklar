@@ -29,32 +29,41 @@ use type Illuminate\Support\Testing\Fakes\EventFake;
  *   testRefreshPdoConnectionsRefreshesDirectPdo: there is no PostgreSQL
  *   direct connection; the added reconnect case covers refreshing.
  */
+// Laravel's DatabaseManagerTestManager: exposes parseConnectionName.
+final class DatabaseManagerTestManager extends DatabaseManager {
+    public function parseConnectionNamePublic(string $name): (string, ?string) {
+        return $this->parseConnectionName($name);
+    }
+}
+
 final class DatabaseManagerTest extends TestCase {
     private static function manager(
         dict<string, mixed> $database = dict[],
         ?EventFake<ConnectionDispatchedEvent> $events = null,
-    ): (DatabaseManager, Container) {
+    ): (DatabaseManagerTestManager, Container) {
         $container = new Container();
         $container->instance<Repository>(
             new Repository(dict['database' => $database]),
         );
-        return
-            tuple(new DatabaseManager($container, null, $events), $container);
+        return tuple(
+            new DatabaseManagerTestManager($container, null, $events),
+            $container,
+        );
     }
 
     public function testParseConnectionNameRecognizesDirectType(): void {
         list($manager, $_) = self::manager();
         self::assertSame(
             tuple('pgsql', 'direct'),
-            $manager->parseConnectionName('pgsql::direct'),
+            $manager->parseConnectionNamePublic('pgsql::direct'),
         );
         self::assertSame(
             tuple('pgsql', 'read'),
-            $manager->parseConnectionName('pgsql::read'),
+            $manager->parseConnectionNamePublic('pgsql::read'),
         );
         self::assertSame(
             tuple('pgsql', null),
-            $manager->parseConnectionName('pgsql'),
+            $manager->parseConnectionNamePublic('pgsql'),
         );
     }
 

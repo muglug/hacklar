@@ -481,12 +481,7 @@ def instance_api(cls, table, fields, columns, casts, pk, automatic, generated_ke
     emit("", "  private async function findStoredRow(Hacklar\\Sql $keys): Awaitable<?\\HackCompat\\RawRow> {",
          "    $select = $this->newModelQuery()->whereRaw($keys)->limit(1)->toSql();",
          "    $rows = (await $this->connection->execute($select))['rows'];",
-         "    return $rows[0] ?? null;", "  }", "",
-         "  public async function fresh(): Awaitable<?this> {",
-         "    if (!$this->exists) return null;",
-         "    $row = await $this->findStoredRow($this->setKeysForSaveQuery());",
-         "    if ($row is null) return null;",
-         "    return await $this->newFromBuilder($row);", "  }", "")
+         "    return $rows[0] ?? null;", "  }", "")
     return lines
 
 

@@ -1,5 +1,6 @@
 namespace Hacklar\Test\Laravel\Foundation\Console;
 
+use namespace HH\Lib\C;
 use type Hacklar\Test\Laravel\TestCase;
 use type Illuminate\Console\Application as Artisan;
 use type Illuminate\Foundation\Console\Kernel;
@@ -32,11 +33,13 @@ final class KernelTest extends TestCase {
         $kernel->command('kernel-test-closure-command', async ($_, $_) ==> {});
 
         self::assertTrue(
-            $kernel->getArtisan()->has('kernel-test-closure-command'),
+            C\contains_key($kernel->all(), 'kernel-test-closure-command'),
         );
         self::assertFalse(
-            self::makeKernel()->getArtisan()
-                ->has('kernel-test-closure-command'),
+            C\contains_key(
+                self::makeKernel()->all(),
+                'kernel-test-closure-command',
+            ),
         );
     }
 
@@ -69,8 +72,10 @@ final class KernelTest extends TestCase {
             new KernelTestCommand('kernel-test-registered'),
         );
 
-        self::assertTrue($kernel->getArtisan()->has('kernel-test-added'));
-        self::assertTrue($kernel->getArtisan()->has('kernel-test-registered'));
+        self::assertTrue(C\contains_key($kernel->all(), 'kernel-test-added'));
+        self::assertTrue(
+            C\contains_key($kernel->all(), 'kernel-test-registered'),
+        );
     }
 
     private static function makeKernel(): Kernel {

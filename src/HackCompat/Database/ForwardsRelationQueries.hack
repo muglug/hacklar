@@ -623,10 +623,10 @@ trait ForwardsRelationQueries<
         return $this->getQuery()->getWhereCondition();
     }
 
-    public function groupBy<T>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+    public function groupBy(
+        \HH\EnumClass\Label<TFields, \Hacklar\NamedColumn> ...$groups
     ): this {
-        $this->getQuery()->groupBy<T>($key);
+        $this->getQuery()->groupBy(...$groups);
         return $this;
     }
 

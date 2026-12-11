@@ -318,7 +318,8 @@ abstract class Relation<
         return $this->query;
     }
 
-    public function getRelationQuery(): TQuery {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected function getRelationQuery(): TQuery {
         return $this->query;
     }
 

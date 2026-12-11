@@ -21,7 +21,8 @@ use type Hacklar\FailedJobData;
  * where Laravel's are protected, since Laravel's tests reach them by
  * reflection.
  */
-final class RedisQueue extends \Illuminate\Queue\Queue {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Not final, as in Laravel; tests extend it to reach its protected helpers. */
+class RedisQueue extends \Illuminate\Queue\Queue {
     const string OUTBOX = 'lara_queue_outbox';
     private string $outboxPartition;
 
@@ -115,6 +116,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     // job of a bulk shares the queue's hash slot, so bulk() already pushes
     // them with one script call on a cluster too.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function bulkOnClusterConnection(
         vec<QueuePushable> $jobs,
         string $data = '',
@@ -128,6 +130,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     // reserves an expired reservation again, so there is nothing to move.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
     /* HAKANA_IGNORE[UnnecessaryAsyncAnnotation] Laravel API; nothing to wait for. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API; nothing to wait for. */
     protected async function migrate(/* HAKANA_IGNORE[UnusedParameter] Laravel API. */ string $queue): Awaitable<void> {}
 
     // Migrate the delayed jobs that are ready to the regular queue: none
@@ -145,6 +148,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
 
     // Push a raw job onto the queue after (n) seconds.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function laterRaw(
         TimeDelay $delay,
         string $payload,
@@ -159,6 +163,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
 
     // Retrieve the next job from the queue: reserve it under a new token.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function retrieveNextJob(
         string $queue,
     ): Awaitable<?\Hacklar\QueueJob> {
@@ -185,6 +190,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
 
     // Get a random ID string.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function getRandomId(): string {
         return self::newDeliveryId();
     }
@@ -197,7 +203,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     }
 
     // Get the queue's job hash key, with the connection's prefix.
-    public function getQueueRedisKey(?string $queue = null): string {
+    protected function getQueueRedisKey(?string $queue = null): string {
         return $this->redis->key($this->getQueue($queue), 'data');
     }
 
@@ -207,7 +213,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     }
 
     // Determine if the connection is a cluster connection.
-    public function isClusterConnection(): bool {
+    protected function isClusterConnection(): bool {
         return $this->redis->isCluster();
     }
 
@@ -349,7 +355,7 @@ final class RedisQueue extends \Illuminate\Queue\Queue {
     }
 
     // Get the names of all of the connection's queues.
-    public async function allQueueNames(): Awaitable<vec<string>> {
+    protected async function allQueueNames(): Awaitable<vec<string>> {
         $prefix = $this->redis->prefixed('');
         $names = keyset[];
         foreach (await $this->scanQueueKeys() as $key) {

@@ -24,10 +24,8 @@ final class Fluent
         return new Fluent($attributes);
     }
 
-    public function get(?arraykey $key = null, mixed $default = null): mixed {
-        return $key is null
-            ? $this->attributes
-            : DataPath::get($this->attributes, $key, $default);
+    public function get(arraykey $key, mixed $default = null): mixed {
+        return DataPath::get($this->attributes, $key, $default);
     }
 
     public function set(arraykey $key, mixed $value): this {
@@ -74,7 +72,7 @@ final class Fluent
         ?arraykey $key = null,
         mixed $default = null,
     ): mixed {
-        return $this->get($key, $default);
+        return $key is null ? $this->attributes : $this->get($key, $default);
     }
 
     public function getAttributes()[]: dict<arraykey, mixed> {

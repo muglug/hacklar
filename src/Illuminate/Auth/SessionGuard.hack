@@ -236,7 +236,8 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
     }
 
     // Get the number of minutes the remember me cookie should be valid for.
-    public function getRememberDuration(): int {
+    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    protected function getRememberDuration(): int {
         return $this->rememberDuration ??
             (int)(\Hacklar\RememberLogin::LIFETIME / 60);
     }

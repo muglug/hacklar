@@ -144,7 +144,7 @@ class Connection
         return $this->config[$option] ?? null;
     }
 
-    public function getConnectionDetails(): ConnectionDetails {
+    protected function getConnectionDetails(): ConnectionDetails {
         $config = $this->latestReadWriteTypeUsed === 'read' &&
             !C\is_empty($this->readPdoConfig)
             ? $this->readPdoConfig
@@ -750,7 +750,7 @@ class Connection
         return $this;
     }
 
-    public function isUniqueConstraintError(\Throwable $exception): bool {
+    protected function isUniqueConstraintError(\Throwable $exception): bool {
         return \Hacklar\SoftDeleteCreation::isDuplicateKey($exception);
     }
 
@@ -843,7 +843,8 @@ class Connection
 
     // Runs $callback with an empty, enabled query log and returns the
     // queries it ran; the previous log and logging state are restored.
-    public async function withFreshQueryLog(
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    protected async function withFreshQueryLog(
         (function(): Awaitable<void>) $callback,
     ): Awaitable<vec<QueryLogEntry>> {
         $logging = $this->loggingQueries;

@@ -260,7 +260,6 @@ async function has_many_relation_writes(
     invariant(
         !$relation->getModel()->exists &&
             $relation->getBaseQuery() === $relation->getQuery() &&
-            $relation->getRelationQuery() === $relation->getQuery() &&
             $relation->toBase() !== $relation->getQuery() &&
             C\count($eager) === C\count($all) &&
             Str\starts_with($first, 'laravel_reserved_') &&

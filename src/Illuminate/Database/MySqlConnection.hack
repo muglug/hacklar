@@ -16,7 +16,7 @@ class MySqlConnection extends Connection {
     }
 
     <<__Override>>
-    public function isUniqueConstraintError(\Throwable $exception): bool {
+    protected function isUniqueConstraintError(\Throwable $exception): bool {
         return parent::isUniqueConstraintError($exception) ||
             Regex\matches(
                 $exception->getMessage(),

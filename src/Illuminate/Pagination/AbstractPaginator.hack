@@ -344,7 +344,8 @@ abstract class AbstractPaginator<TItem>
         return $this->appendArray($key);
     }
 
-    public function addQuery(arraykey $key, mixed $value): this {
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
+    protected function addQuery(arraykey $key, mixed $value): this {
         if ($key !== $this->pageName) $this->query[$key] = $value;
         return $this;
     }

@@ -502,15 +502,21 @@ class Collection<TModel as EloquentModel>
         return Vec\map($this->items, $model ==> $model->getKey());
     }
 
-    // Each model reloaded from the database; missing models are dropped.
-    public async function fresh(
-    ): Awaitable<\Illuminate\Database\Eloquent\Collection<TModel>> {
+    // Each model reloaded from the database with the given relations eager
+    // loaded; missing models are dropped.
+    public async function fresh<TRelations>(
+        \HH\EnumClass\Label<TRelations, \Hacklar\EagerLoad<TModel>> ...$with
+    ): Awaitable<\Illuminate\Database\Eloquent\Collection<TModel>>
+    where
+        TModel as \HackCompat\Database\HasRelations<TRelations> {
         $fresh = vec[];
         foreach ($this->items as $model) {
             $reloaded = await $model->fresh();
             if ($reloaded is nonnull) $fresh[] = $reloaded;
         }
-        return $this->newEloquent($fresh);
+        $collection = $this->newEloquent($fresh);
+        if (!C\is_empty($with)) await $collection->load(...$with);
+        return $collection;
     }
 
     <<__Override>>

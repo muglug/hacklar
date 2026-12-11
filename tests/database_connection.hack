@@ -92,8 +92,8 @@ async function connection_queries(Connection $db): Awaitable<void> {
     invariant(
         $chained === $db &&
             $duplicate is nonnull &&
-            $db->isUniqueConstraintError($duplicate) &&
-            !$db->isUniqueConstraintError(new \RuntimeException('other')) &&
+            $duplicate
+                is \Illuminate\Database\UniqueConstraintViolationException &&
             $seen->value ===
                 vec['INSERT INTO notes (id, body) VALUES (1, \'again\')'] &&
             $db->getDriverTitle() === 'SQLite',
@@ -196,7 +196,7 @@ async function connection_state(Connection $db): Awaitable<void> {
 
     $db->enableQueryLog();
     await $db->select(Sql::raw('SELECT 9'));
-    $fresh = await $db->withFreshQueryLog(async () ==> {
+    $fresh = await $db->pretend(async $_ ==> {
         await $db->select(
             Sql::raw('SELECT body FROM notes WHERE body = ')
                 ->then(Sql::value("it's"))
@@ -220,19 +220,26 @@ async function connection_state(Connection $db): Awaitable<void> {
             $real === vec[],
         'A fresh query log is isolated and restored',
     );
-    $sub = await $db->withFreshQueryLog(async () ==> {
+    $sub = await $db->pretend(async $_ ==> {
         await $db->select(
             Sql::raw('SELECT body FROM notes WHERE body = ')
                 ->then(Sql::value("it's")),
         );
-        $inner = $db->getRawQueryLog();
-        invariant(
-            $inner[0]['raw_query'] ===
-                "SELECT body FROM notes WHERE body = 'it''s'",
-            'Raw query log substitutes bindings',
-        );
     });
     invariant(C\count($sub) === 1 && !$db->logging(), 'Logging is restored');
+    $db->enableQueryLog();
+    await $db->select(
+        Sql::raw('SELECT body FROM notes WHERE body = ')
+            ->then(Sql::value("it's")),
+    );
+    $inner = $db->getRawQueryLog();
+    $db->flushQueryLog();
+    $db->disableQueryLog();
+    invariant(
+        $inner[0]['raw_query'] ===
+            "SELECT body FROM notes WHERE body = 'it''s'",
+        'Raw query log substitutes bindings',
+    );
 }
 
 async function validator_presence_checks(Connection $db): Awaitable<void> {

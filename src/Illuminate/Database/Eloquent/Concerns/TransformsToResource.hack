@@ -21,7 +21,7 @@ trait TransformsToResource {
     }
 
     protected function guessResource(): JsonResource {
-        $resourceClass = $this->resolveResourceFromAttribute();
+        $resourceClass = $this->resolveResourceFromAttribute(static::class);
         if ($resourceClass is nonnull) return $resourceClass::make($this);
         throw new \LogicException(Str\format(
             'Failed to find resource class for model [%s].',
@@ -50,8 +50,10 @@ trait TransformsToResource {
         return vec[$potentialResource.'Resource', $potentialResource];
     }
 
-    protected function resolveResourceFromAttribute(): ?class<JsonResource> {
-        return (new \ReflectionClass(static::class))
+    protected function resolveResourceFromAttribute(
+        classname<mixed> $class,
+    ): ?class<JsonResource> {
+        return (new \ReflectionClass(\HH\classname_to_class($class)))
             ->getAttributeClass(UseResource::class)
             ?->class;
     }

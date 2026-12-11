@@ -92,13 +92,27 @@ use type Hacklar\Testing\{FakeHttpClient, SentRequest};
  *   testBulkFiresQueuedEventsForSuccessfulChunksWhenAnotherChunkFails,
  *   testBulkRethrowsTheOriginalExceptionWhenASingleBatchRequestFails.
  */
+// Exposes SqsQueue's protected suffix and overflow helpers.
+final class SqsQueueTestQueue extends SqsQueue {
+    public function suffixQueuePublic(
+        string $queue,
+        string $suffix = '',
+    ): string {
+        return $this->suffixQueue($queue, $suffix);
+    }
+
+    public function willOverflowPublic(string $payload): bool {
+        return $this->willOverflow($payload);
+    }
+}
+
 final class QueueSqsQueueTest extends TestCase {
     const string URL = 'https://sqs.example/123456789/emails';
 
     private static async function queue(
         FakeHttpClient $http,
         string $url = self::URL,
-    ): Awaitable<SqsQueue> {
+    ): Awaitable<SqsQueueTestQueue> {
         $db = await \Illuminate\Database\Connectors\SQLiteConnector::open(
             ':memory:',
         );
@@ -106,7 +120,7 @@ final class QueueSqsQueueTest extends TestCase {
             $db,
             \App\migrations(),
         );
-        return new SqsQueue(
+        return new SqsQueueTestQueue(
             $db,
             $http,
             'https://sqs.example',
@@ -255,11 +269,11 @@ final class QueueSqsQueueTest extends TestCase {
         $queue = await self::queue(self::ok());
         self::assertSame(
             'test-staging',
-            $queue->suffixQueue('test-staging', '-staging'),
+            $queue->suffixQueuePublic('test-staging', '-staging'),
         );
         self::assertSame(
             'test-staging',
-            $queue->suffixQueue('test', '-staging'),
+            $queue->suffixQueuePublic('test', '-staging'),
         );
     }
 
@@ -268,11 +282,11 @@ final class QueueSqsQueueTest extends TestCase {
         $queue = await self::queue(self::ok());
         self::assertSame(
             'test-staging.fifo',
-            $queue->suffixQueue('test-staging.fifo', '-staging'),
+            $queue->suffixQueuePublic('test-staging.fifo', '-staging'),
         );
         self::assertSame(
             'test-staging.fifo',
-            $queue->suffixQueue('test.fifo', '-staging'),
+            $queue->suffixQueuePublic('test.fifo', '-staging'),
         );
     }
 
@@ -438,8 +452,8 @@ final class QueueSqsQueueTest extends TestCase {
     ): Awaitable<void> {
         $http = self::ok();
         $queue = await self::queue($http);
-        self::assertFalse($queue->willOverflow('small'));
-        self::assertTrue($queue->willOverflow(Str\repeat('x', 1048577)));
+        self::assertFalse($queue->willOverflowPublic('small'));
+        self::assertTrue($queue->willOverflowPublic(Str\repeat('x', 1048577)));
 
         await $queue->pushRaw(
             \json_encode(dict['job' => 'job', 'data' => 'data']) as string,
