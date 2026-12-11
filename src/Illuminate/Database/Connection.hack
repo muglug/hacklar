@@ -731,7 +731,7 @@ class Connection
     // The unique index or columns a violation names, when the driver's
     // message says.
     protected function parseUniqueConstraintViolation(
-        \Throwable $exception,
+        \Exception $exception,
     ): shape('columns' => vec<string>, 'index' => ?string) {
         return shape('columns' => vec[], 'index' => null);
     }
@@ -750,7 +750,7 @@ class Connection
         return $this;
     }
 
-    public function isUniqueConstraintError(\Throwable $exception): bool {
+    public function isUniqueConstraintError(\Exception $exception): bool {
         return \Hacklar\SoftDeleteCreation::isDuplicateKey($exception);
     }
 

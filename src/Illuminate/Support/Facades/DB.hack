@@ -380,7 +380,7 @@ final class DB extends Facade {
     }
 
     public static function isUniqueConstraintError(
-        \Throwable $exception,
+        \Exception $exception,
     ): bool {
         return static::getFacadeRoot()->connection()
             ->writer()

@@ -741,6 +741,9 @@ def types_match(php_type, hack_type, context):
 #                                                              dropping null or false without a throw in
 #                                                              the body stays unresolved
 #  return_conditional_branch         ($x is T ? A : B)         a translation or narrowing of one branch
+#  parameter_null_default            T, with a null default    ?T, or a narrowing of T|null: PHP accepts the
+#                                                              default null whatever the PHPDoc says, so
+#                                                              Hack writes the null in the type
 #
 #  {side} is `parameter` (the typed design accepts fewer values; callers must
 #  convert) or `return` (callers receive a subset; always safe for them).
@@ -807,10 +810,18 @@ def dropped_error_members(php_type, hack_tree):
     return ({"null"} & written - hack) | ({"false"} & written if "bool" not in hack else set())
 
 
-def type_rule(php_type, hack_type, context, throws=False):
-    """The NARROWING rule explaining a type finding, or None."""
+def type_rule(php_type, hack_type, context, throws=False, null_default=False):
+    """The NARROWING rule explaining a type finding, or None. null_default: the PHP
+    parameter defaults to null (PARAMETER_NULL_DEFAULT)."""
     if not hack_type:
         return None
+    if null_default and context.parameter and conditional_branches(php_type) is None:
+        rule = type_rule(php_type, hack_type, context)
+        nullable = php_type.strip() + "|null"
+        if rule is None and (types_match(nullable, hack_type, context) or
+                             type_rule(nullable, hack_type, context) is not None):
+            return "parameter_null_default"
+        return rule
     side = "parameter" if context.parameter else "return"
     branches = conditional_branches(php_type)
     if branches is not None:
@@ -932,7 +943,7 @@ def compare(name, php, hack, canonical_hack=lambda value: value, static_target=N
             at = canonical_hack(a.get("type"))
             if et and not types_match(et, at, context):
                 findings.append(finding(f"parameter_type_{index}", name, method, display_type(et), display_type(at)))
-                explain(type_rule(et, at, context))
+                explain(type_rule(et, at, context, null_default=(e.get("default") or "").lower() == "null"))
         context.parameter = False
         et = expected.get("doc_return") or expected.get("return_type")
         at = canonical_hack(actual.get("return_type"))
