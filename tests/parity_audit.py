@@ -469,7 +469,9 @@ class GateTest(unittest.TestCase):
         reasons.write_text("return_type:Illuminate\\A::present\tthe typed design returns a count\n")
         self.assertEqual(self.run_audit("--write-baseline").returncode, 0)
         run = self.run_audit("--check")
-        self.assertEqual(run.returncode, 0, run.stdout)
+        # An unresolved signature finding fails the check and is listed.
+        self.assertEqual(run.returncode, 1, run.stdout)
+        self.assertIn("Unresolved signature finding: return_type:Illuminate\\A::count", run.stdout)
         self.assertIn("4 unresolved structural findings", run.stdout)
         self.assertIn("Signature findings: 1 explained by rule, 1 explained by a recorded reason, 1 unresolved", run.stdout)
         self.assertIn("Behavioral parity is not certified", run.stdout)
