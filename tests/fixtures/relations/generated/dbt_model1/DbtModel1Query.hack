@@ -132,8 +132,9 @@ final class DbtModel1Query
         return await $callback();
     }
 
-    public function findMany(vec<int> $ids): Awaitable<vec<DbtModel1>> {
-        return $this->whereIn(#id, $ids)->get();
+    public async function findMany(vec<int> $ids): Awaitable<vec<DbtModel1>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(

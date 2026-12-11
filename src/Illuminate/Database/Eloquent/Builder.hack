@@ -1668,27 +1668,37 @@ abstract class Builder<TFields, TModel, TRelations>
         return static::PRIMARY_KEY[0];
     }
 
-    public function whereKey(\HackCompat\Scalar $id): this {
-        return $this->whereRaw(
-            Sql::compare($this->primaryKeyName(), \Hacklar\Comparison::EQ, $id),
-        );
+    // Laravel's whereKey(): one key compares with =, a list with IN.
+    public function whereKey(\HackCompat\ModelKeys $id): this {
+        return $this->whereRaw($this->keyConstraint($id, false));
     }
 
-    public function orWhereKey(\HackCompat\Scalar $id): this {
-        return $this->orWhereRaw(
-            Sql::compare($this->primaryKeyName(), \Hacklar\Comparison::EQ, $id),
-        );
+    public function orWhereKey(\HackCompat\ModelKeys $id): this {
+        return $this->orWhereRaw($this->keyConstraint($id, false));
     }
 
-    public function whereKeyNot(\HackCompat\Scalar $id): this {
-        return $this->whereRaw(
-            Sql::compare($this->primaryKeyName(), \Hacklar\Comparison::NE, $id),
-        );
+    public function whereKeyNot(\HackCompat\ModelKeys $id): this {
+        return $this->whereRaw($this->keyConstraint($id, true));
     }
 
-    public function orWhereKeyNot(\HackCompat\Scalar $id): this {
-        return $this->orWhereRaw(
-            Sql::compare($this->primaryKeyName(), \Hacklar\Comparison::NE, $id),
+    public function orWhereKeyNot(\HackCompat\ModelKeys $id): this {
+        return $this->orWhereRaw($this->keyConstraint($id, true));
+    }
+
+    private function keyConstraint(\HackCompat\ModelKeys $id, bool $not): Sql {
+        $key = $this->primaryKeyName();
+        if ($id is vec<_>) {
+            // As Laravel's whereIn/whereNotIn, no keys match nothing, and
+            // excluding no keys matches everything.
+            if (C\is_empty($id))
+                return $not ? Sql::raw('1 = 1') : Sql::raw('0 = 1');
+            $in = Sql::inList($key, $id);
+            return $not ? Sql::raw('NOT ')->then($in->parens()) : $in;
+        }
+        return Sql::compare(
+            $key,
+            $not ? \Hacklar\Comparison::NE : \Hacklar\Comparison::EQ,
+            $id,
         );
     }
 

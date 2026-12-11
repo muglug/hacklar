@@ -1,0 +1,13 @@
+{
+  "class_name": "DbtEbPost",
+  "unguarded": true,
+  "belongs_to": {
+    "user": {"table": "dbt_eb_users", "local": "user_id", "foreign": "id"}
+  },
+  "has_many": {
+    "notes": {"table": "dbt_eb_comments", "local": "id", "foreign": "post_id"}
+  },
+  "morph_many": {
+    "comments": {"table": "dbt_eb_comments", "relation": "commentable", "alias": "post"}
+  }
+}

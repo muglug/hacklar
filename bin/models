@@ -828,8 +828,10 @@ def render(path):
              "    if ($model is nonnull) return $model;",
              "    return await $callback();", "  }")
         if len(pk) == 1:
-            emit("", f"  public function findMany(vec<{columns[pk[0]]}> $ids): Awaitable<vec<{cls}>> {{",
-                 f"    return $this->whereIn(#{pk[0]}, $ids)->get();", "  }")
+            # As Laravel's findMany(), no keys run no query.
+            emit("", f"  public async function findMany(vec<{columns[pk[0]]}> $ids): Awaitable<vec<{cls}>> {{",
+                 "    if (\\HH\\Lib\\C\\is_empty($ids)) return vec[];",
+                 f"    return await $this->whereIn(#{pk[0]}, $ids)->get();", "  }")
     if not insert:
         # Laravel's newModelInstance is $this->model->newInstance(), so a
         # query built from a subclass makes that subclass.

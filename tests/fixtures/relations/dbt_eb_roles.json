@@ -1,0 +1,11 @@
+{
+  "class_name": "DbtEbRole",
+  "timestamps": false,
+  "unguarded": true,
+  "belongs_to_many": {
+    "users": {
+      "table": "dbt_eb_users", "local": "id", "foreign": "id",
+      "pivot": "dbt_eb_role_user", "pivot_local": "role_id", "pivot_foreign": "user_id"
+    }
+  }
+}

@@ -132,8 +132,11 @@ final class DbtThProfileQuery
         return await $callback();
     }
 
-    public function findMany(vec<int> $ids): Awaitable<vec<DbtThProfile>> {
-        return $this->whereIn(#id, $ids)->get();
+    public async function findMany(
+        vec<int> $ids,
+    ): Awaitable<vec<DbtThProfile>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(

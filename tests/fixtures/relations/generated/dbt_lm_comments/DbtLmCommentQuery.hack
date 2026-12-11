@@ -133,8 +133,11 @@ final class DbtLmCommentQuery
         return await $callback();
     }
 
-    public function findMany(vec<int> $ids): Awaitable<vec<DbtLmComment>> {
-        return $this->whereIn(#id, $ids)->get();
+    public async function findMany(
+        vec<int> $ids,
+    ): Awaitable<vec<DbtLmComment>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(

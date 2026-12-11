@@ -158,8 +158,9 @@ final class DbtEncCastQuery
         return await $callback();
     }
 
-    public function findMany(vec<int> $ids): Awaitable<vec<DbtEncCast>> {
-        return $this->whereIn(#id, $ids)->get();
+    public async function findMany(vec<int> $ids): Awaitable<vec<DbtEncCast>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(

@@ -1648,14 +1648,14 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereKey(
-        \HackCompat\Scalar $id,
+        \HackCompat\ModelKeys $id,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->orWhereKey($id);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereKeyNot(
-        \HackCompat\Scalar $id,
+        \HackCompat\ModelKeys $id,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->orWhereKeyNot($id);
     }
@@ -2972,14 +2972,14 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereKey(
-        \HackCompat\Scalar $id,
+        \HackCompat\ModelKeys $id,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->whereKey($id);
     }
 
     <<__NeedsConcrete>>
     public static function whereKeyNot(
-        \HackCompat\Scalar $id,
+        \HackCompat\ModelKeys $id,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->whereKeyNot($id);
     }

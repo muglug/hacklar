@@ -132,8 +132,9 @@ final class RelPositionQuery
         return await $callback();
     }
 
-    public function findMany(vec<int> $ids): Awaitable<vec<RelPosition>> {
-        return $this->whereIn(#id, $ids)->get();
+    public async function findMany(vec<int> $ids): Awaitable<vec<RelPosition>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(

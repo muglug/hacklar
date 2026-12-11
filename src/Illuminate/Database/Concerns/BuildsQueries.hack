@@ -1,6 +1,6 @@
 namespace Illuminate\Database\Concerns;
 
-use namespace HH\Lib\C;
+use namespace HH\Lib\{C, Math};
 use type HH\EnumClass\Label;
 use type Hacklar\Sql;
 use type Illuminate\Database\MultipleRecordsFoundException;
@@ -45,23 +45,33 @@ trait BuildsQueries<TFields, TModel> {
 
     // The models in pages of $count, ordered by the primary key unless the
     // query has an order. A callback returning false stops early, and the
-    // result is then false.
+    // result is then false. As in Laravel, the query's own offset and limit
+    // bound the pages, and a count of zero runs no query.
     public async function chunk(
         int $count,
         (function(vec<TModel>, int): Awaitable<?bool>) $callback,
     ): Awaitable<bool> {
-        invariant($count > 0, 'Chunk size must be positive');
         $base = $this->clone();
         if (C\is_empty($base->orders) && C\is_empty($base->rawOrders)) {
             foreach (static::PRIMARY_KEY as $key)
                 /* HAKANA_IGNORE[MixedAnyArrayAssignment] Hakana loses the builder type of $this->clone() in a generic trait. */
                 $base->orders[$key] = \Hacklar\Direction::ASC;
         }
+        $skip = $base->getOffset() ?? 0;
+        $remaining = $base->getLimit();
         $page = 1;
         do {
-            $models = await (clone $base)->forPage($page, $count)->get();
+            $limit =
+                $remaining is null ? $count : Math\minva($count, $remaining);
+            if ($limit <= 0) break;
+            $models = await (clone $base)
+                ->offset(($page - 1) * $count + $skip)
+                ->limit($limit)
+                ->get();
             $n = C\count($models);
             if ($n === 0) break;
+            if ($remaining is nonnull)
+                $remaining = Math\maxva($remaining - $n, 0);
             if (await $callback($models, $page) === false) return false;
             $page++;
         } while ($n === $count);
@@ -97,7 +107,10 @@ trait BuildsQueries<TFields, TModel> {
     public async function lazy(
         int $chunkSize = 1000,
     ): AsyncGenerator<int, TModel, void> {
-        invariant($chunkSize > 0, 'Chunk size must be positive');
+        if ($chunkSize < 1)
+            throw new \InvalidArgumentException(
+                'The chunk size should be at least 1',
+            );
         $base = $this->clone();
         if (C\is_empty($base->orders) && C\is_empty($base->rawOrders)) {
             foreach (static::PRIMARY_KEY as $key)
@@ -132,8 +145,10 @@ trait BuildsQueries<TFields, TModel> {
         int $count,
         ?arraykey $lastId,
         bool $descending,
+        bool $resetOffset = false,
     ): Awaitable<vec<TModel>> {
         $page = $this->clone();
+        if ($resetOffset) $page = $page->offset(0);
         $page->orders = dict[
             $name => $descending
                 ? \Hacklar\Direction::DESC
@@ -190,15 +205,26 @@ trait BuildsQueries<TFields, TModel> {
         ?string $alias = null,
         bool $descending = false,
     ): Awaitable<bool> {
-        invariant($count > 0, 'Chunk size must be positive');
         $name = $this->idColumnName($column);
         $lastId = null;
+        $skip = $this->getOffset() ?? 0;
+        $remaining = $this->getLimit();
         $page = 1;
         do {
-            $models =
-                await $this->pageAfterId($name, $count, $lastId, $descending);
+            $limit =
+                $remaining is null ? $count : Math\minva($count, $remaining);
+            if ($limit <= 0) break;
+            $models = await $this->pageAfterId(
+                $name,
+                $limit,
+                $lastId,
+                $descending,
+                $skip > 0 && $page > 1,
+            );
             $n = C\count($models);
             if ($n === 0) break;
+            if ($remaining is nonnull)
+                $remaining = Math\maxva($remaining - $n, 0);
             if (await $callback($models, $page) === false) return false;
             $lastId = $this->getLastIdFromChunk($models, $alias ?? $name);
             $page++;
@@ -233,7 +259,10 @@ trait BuildsQueries<TFields, TModel> {
         ?string $alias = null,
         bool $descending = false,
     ): AsyncGenerator<int, TModel, void> {
-        invariant($chunkSize > 0, 'Chunk size must be positive');
+        if ($chunkSize < 1)
+            throw new \InvalidArgumentException(
+                'The chunk size should be at least 1',
+            );
         $name = $this->idColumnName($column);
         $lastId = null;
         $index = 0;

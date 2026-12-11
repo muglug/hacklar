@@ -138,10 +138,11 @@ final class DbtClmPostSubRelationQuery
         return await $callback();
     }
 
-    public function findMany(
+    public async function findMany(
         vec<int> $ids,
     ): Awaitable<vec<DbtClmPostSubRelation>> {
-        return $this->whereIn(#id, $ids)->get();
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(

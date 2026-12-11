@@ -132,8 +132,9 @@ final class DbtOoUserQuery
         return await $callback();
     }
 
-    public function findMany(vec<int> $ids): Awaitable<vec<DbtOoUser>> {
-        return $this->whereIn(#id, $ids)->get();
+    public async function findMany(vec<int> $ids): Awaitable<vec<DbtOoUser>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(

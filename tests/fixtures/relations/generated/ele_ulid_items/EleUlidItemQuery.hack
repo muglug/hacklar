@@ -132,8 +132,11 @@ final class EleUlidItemQuery
         return await $callback();
     }
 
-    public function findMany(vec<string> $ids): Awaitable<vec<EleUlidItem>> {
-        return $this->whereIn(#id, $ids)->get();
+    public async function findMany(
+        vec<string> $ids,
+    ): Awaitable<vec<EleUlidItem>> {
+        if (\HH\Lib\C\is_empty($ids)) return vec[];
+        return await $this->whereIn(#id, $ids)->get();
     }
 
     public function newModelInstance(
