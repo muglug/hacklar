@@ -734,6 +734,10 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/Middleware/RedirectIfAuthenticatedTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/ForgotPasswordTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/ForgotPasswordWithoutDefaultRoutesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/Middleware/RequirePasswordTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Notifications/SendingMailNotificationsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Mail/AttachingFromStorageTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Mail/SendingQueuedMailTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/AblyBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/Ably2BroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureChannelEncrypterTest.hack
