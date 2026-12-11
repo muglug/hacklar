@@ -405,6 +405,8 @@ def main():
         for failure in failures:
             print(failure)
         if args.check:
+            for item in sorted(x["id"] for x in signatures["unresolved"])[:50]:
+                print("Unresolved signature finding: " + item)
             for item in summary["missing_methods_without_reason"][:20]:
                 print("Missing method without a recorded reason: " + item)
             for item in summary["stale_method_omissions"][:20]:
