@@ -8,14 +8,17 @@ use type Illuminate\Http\Request;
  * - Guards are typed by their user class and keep the user on the request,
  *   so the guard itself is passed rather than its name, and actingAs()
  *   sets the user on each request the test sends.
- * - The assertions are async and check the last request the test sent, or
- *   a fresh request when none was sent.
+ * - The assertions are async and check the last request the test sent, or,
+ *   when none was sent since the last actingAs()/actingAsGuest(), a fresh
+ *   request carrying the acting user (Laravel sets it on the guard).
  * - assertCredentials() asks the guard to validate the credentials.
  */
 trait InteractsWithAuthentication {
     require extends \HackCompat\Testing\TestCase;
 
     protected ?(function(Request): Awaitable<void>) $actingAsCallback = null;
+    // The latest request when the acting user last changed.
+    private ?Request $requestBeforeAuthenticationChange = null;
 
     // Provided by MakesHttpRequests.
     abstract public function latestRequest(): ?Request;
@@ -33,6 +36,7 @@ trait InteractsWithAuthentication {
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function actingAsGuest(): this {
         $this->actingAsCallback = null;
+        $this->requestBeforeAuthenticationChange = $this->latestRequest();
         return $this;
     }
 
@@ -44,6 +48,7 @@ trait InteractsWithAuthentication {
         $this->actingAsCallback = async (Request $request) ==> {
             await $guard->setUser($request, $user);
         };
+        $this->requestBeforeAuthenticationChange = $this->latestRequest();
         return $this;
     }
 
@@ -72,10 +77,10 @@ trait InteractsWithAuthentication {
     }
 
     // Return true if the user is authenticated, false otherwise.
-    protected function isAuthenticated<TUser as nonnull>(
+    protected async function isAuthenticated<TUser as nonnull>(
         Guard<TUser> $guard,
     ): Awaitable<bool> {
-        return $guard->check($this->authenticationRequest());
+        return await $guard->check(await $this->authenticationRequest());
     }
 
     // Assert that the user is authenticated as the given user.
@@ -84,7 +89,7 @@ trait InteractsWithAuthentication {
         TUser $user,
         Guard<TUser> $guard,
     ): Awaitable<this> {
-        $expected = await $guard->user($this->authenticationRequest());
+        $expected = await $guard->user(await $this->authenticationRequest());
         static::assertNotNull(
             $expected,
             'The current user is not authenticated.',
@@ -145,7 +150,15 @@ trait InteractsWithAuthentication {
         if ($callback is nonnull) await $callback($request);
     }
 
-    private function authenticationRequest(): Request {
-        return $this->latestRequest() ?? Request::create('/');
+    private async function authenticationRequest(): Awaitable<Request> {
+        $latest = $this->latestRequest();
+        $before = $this->requestBeforeAuthenticationChange;
+        // Identity, not value: was this request sent after the change?
+        /* HAKANA_IGNORE[StrictObjectEquality] */
+        $sentSince = $latest !== $before;
+        if ($latest is nonnull && $sentSince) return $latest;
+        $request = Request::create('/');
+        await $this->applyAuthenticationToRequest($request);
+        return $request;
     }
 }
