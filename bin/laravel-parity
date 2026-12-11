@@ -173,6 +173,25 @@ def hack_throws(root):
     return throws
 
 
+def hack_declaring_ancestors(name, method, symbols):
+    """The Hack parents, interfaces and traits above `name` that declare
+    `method`: an override of a Hack-only method shares the reason recorded
+    where the method is first declared."""
+    found, seen, pending = [], {name}, list(symbols.get(name, {}).get("parents", []) +
+                                            symbols.get(name, {}).get("interfaces", []) +
+                                            symbols.get(name, {}).get("traits", []))
+    while pending:
+        current = pending.pop(0)
+        if current in seen or current not in symbols:
+            continue
+        seen.add(current)
+        node = symbols[current]
+        if method in node["methods"]:
+            found.append(current)
+        pending.extend(node["parents"] + node["interfaces"] + node["traits"])
+    return found
+
+
 def inspect(root, manifest, snapshot):
     failures, report, findings, explanations, origins = [], [], [], {}, {}
     symbols, aliases = {}, {}
@@ -232,6 +251,8 @@ def inspect(root, manifest, snapshot):
         for item in delta:
             origins[item["id"]] = [m["origin"] for m in [php.get(item["method"]), hack.get(item["method"])]
                                    if m and m.get("origin")]
+            if item["kind"] == "unexpected_method":
+                origins[item["id"]] += hack_declaring_ancestors(hack_name, item["method"], symbols)
             if item["kind"] == "unexpected_method" and item["id"] not in explanations:
                 explain_inherited_upstream(item, hack[item["method"]], hack_name)
         enum = None

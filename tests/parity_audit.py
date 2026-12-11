@@ -494,6 +494,20 @@ class GateTest(unittest.TestCase):
         self.assertEqual(summary["signature_findings_explained_by_reason"], {"return_type": 1})
         self.assertEqual(summary["stale_signature_reasons"], [])
 
+    def test_a_reason_for_a_hack_only_method_covers_overrides_below_it(self):
+        self.use_php("namespace Illuminate; class A { public function present(bool $flag = true): string {} "
+                     "public function missing(): void {} }")
+        (self.root / "src/Illuminate/Base.hack").write_text(
+            "namespace Illuminate; abstract class Base { abstract public function register(): void; }")
+        self.source.write_text("namespace Illuminate; final class A extends Base { "
+                               "public function present(bool $flag = true): string { return ''; } "
+                               "public function register(): void {} public function other(): void {} }")
+        (self.root / "parity/signature-reasons.tsv").write_text("unexpected_method:Illuminate\\Base::register\treason\n")
+        summary = json.loads(self.run_audit("--report").stdout)["summary"]
+        self.assertEqual(summary["signature_findings_explained_by_reason"], {"unexpected_method": 1})
+        self.assertEqual(summary["signature_findings_unresolved"], {"unexpected_method": 1})
+        self.assertEqual(summary["stale_signature_reasons"], [])
+
     def test_a_method_inherited_from_a_mapped_upstream_declaration_is_explained(self):
         php = ("namespace Illuminate; trait T { public function shared(): void {} protected function guarded(): void {} }"
                " class A { public function present(bool $flag = true): string {} public function missing(): void {} }")
