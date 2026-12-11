@@ -141,7 +141,7 @@ trait SoftDeletes<TFields, TInsert, TUpdate, TModel, TRelations>
         await $this->dispatchModelEvent('trashed', false);
     }
 
-    protected function softDeleteColumns(): dict<string, \HackCompat\Scalar> {
+    private function softDeleteColumns(): dict<string, \HackCompat\Scalar> {
         $time = $this->freshTimestampString();
         $columns = dict[$this->getDeletedAtColumn() => $time];
         $updated = $this->getUpdatedAtColumn();

@@ -12,8 +12,8 @@ final class WorkflowEventObservations {
 async function workflow_events_test(): Awaitable<void> {
     $observations = new WorkflowEventObservations();
     $context = new \Illuminate\Log\Context\Repository();
-    $context->set('tenant', 'north');
-    $context->set('internal', 'hidden tenant detail', true);
+    $context->add('tenant', 'north');
+    $context->addHidden('internal', 'hidden tenant detail');
     $run = new \Laravel\Workflow\WorkflowRunInfo(
         'run-9',
         'users.onboard',

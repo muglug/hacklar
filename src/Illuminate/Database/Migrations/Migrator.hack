@@ -89,7 +89,7 @@ final class Migrator {
     }
 
     // The IDs that have run, or none before the ledger exists.
-    public async function getRan(): Awaitable<vec<string>> {
+    private async function getRan(): Awaitable<vec<string>> {
         if (!await $this->repository->repositoryExists()) return vec[];
         return await $this->repository->getRan();
     }
@@ -391,7 +391,7 @@ final class Migrator {
 
     // Runs $work while this migrator holds the migration lock, after the
     // ledger exists; a pretended run takes no lock and changes nothing.
-    protected async function locked<T>(
+    private async function locked<T>(
         MigratorOptions $options,
         (function(): Awaitable<T>) $work,
     ): Awaitable<T> {
@@ -600,13 +600,13 @@ final class Migrator {
     }
 
     // Laravel's Info component.
-    protected async function info(string $message): Awaitable<void> {
+    private async function info(string $message): Awaitable<void> {
         $output = $this->output;
         if ($output is nonnull)
             await \HackCompat\Console\Components::info($output, $message);
     }
 
-    protected async function twoColumnDetail(
+    private async function twoColumnDetail(
         string $first,
         ?string $second = null,
     ): Awaitable<void> {
@@ -620,7 +620,7 @@ final class Migrator {
     }
 
     // Laravel's Task component: the task's name, its run time and result.
-    protected async function task(
+    private async function task(
         string $description,
         (function(): Awaitable<MigrationResult>) $task,
     ): Awaitable<void> {

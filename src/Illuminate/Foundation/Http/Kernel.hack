@@ -67,12 +67,12 @@ final class Kernel implements HttpKernel {
                 ->dispatcher
                 ->dispatch(new Terminating());
             await $this->terminateMiddleware($request, $response);
-            await $request->deferred->run();
+            await $request->deferred->invoke();
             await $this->app->terminate();
         });
         await $this->app->runWithRequest(
             $request,
-            () ==> $request->afterResponseCallbacks->run(),
+            () ==> $request->afterResponseCallbacks->invoke(),
             false,
         );
         $started = $request->startedAt;

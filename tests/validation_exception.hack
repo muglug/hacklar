@@ -72,7 +72,7 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
     protected function prepareForValidation(Request $request): void {
         $supplied = $request->input('supplied');
         $request->merge(dict['normalized' => $supplied]);
-        $request->context->set('form-stage', 'prepared');
+        $request->context->add('form-stage', 'prepared');
     }
 
     <<__Override>>
@@ -85,7 +85,7 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
             \HH\RescheduleWaitHandle::QUEUE_DEFAULT,
             0,
         );
-        $request->context->set('form-stage', 'authorized');
+        $request->context->add('form-stage', 'authorized');
         return $request->input('denied') !== true;
     }
 
@@ -95,7 +95,7 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
             $request->context->get('form-stage') === 'authorized',
             'Authorization finishes before validation data is read',
         );
-        $request->context->set('form-stage', 'selected');
+        $request->context->add('form-stage', 'selected');
         return $request->only('normalized', 'guarded', 'later');
     }
 
@@ -108,14 +108,14 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
             $request->context->get('form-stage') === 'selected',
             'The request data is available before configuring its validator',
         );
-        $request->context->set('form-stage', 'configured');
+        $request->context->add('form-stage', 'configured');
         $this->hooks->value++;
         $validator->after($_checked ==> {
             invariant(
                 $request->context->get('form-stage') === 'configured',
                 'The registered callback runs once before the FormRequest callback',
             );
-            $request->context->set('form-stage', 'hook-after');
+            $request->context->add('form-stage', 'hook-after');
         })
             ->field('guarded', vec[Validator::required()]);
     }
@@ -130,7 +130,7 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
                 $request->context->get('form-stage') === 'hook-after',
                 'The FormRequest callback follows withValidator callbacks',
             );
-            $request->context->set('form-stage', 'after');
+            $request->context->add('form-stage', 'after');
             if (($checked->getData()['normalized'] ?? null) === 'deny@ex.test')
                 $checked->add('normalized', 'This address is unavailable.');
         }];
@@ -157,7 +157,7 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
             $request->context->get('form-stage') === 'after',
             'After callbacks finish before a successful form completes',
         );
-        $request->context->set('form-stage', 'passed');
+        $request->context->add('form-stage', 'passed');
     }
 }
 

@@ -78,7 +78,7 @@ async function fake_workflow_http_and_transactions(
     );
 
     $context = new \Illuminate\Log\Context\Repository();
-    $context->set('request', 'original');
+    $context->add('request', 'original');
     $binary = "email\0\xff";
     $ids = await $db->transaction(
         async $tx ==> {
@@ -108,7 +108,7 @@ async function fake_workflow_http_and_transactions(
                 vec['note.receipt'],
                 $tx,
             );
-            $context->set('request', 'changed');
+            $context->add('request', 'changed');
             $batch = await $queue->enqueueMany($tx, vec[
                 shape(
                     'name' => 'fake.notice',

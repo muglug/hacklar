@@ -300,7 +300,7 @@ final class AuthManager<<<__Enforceable>> reify TUser as nonnull>
     public function shouldUse(Request $request, ?string $name): void {
         $selected = $name ?? $this->getDefaultDriver($request);
         $this->configuredGuard($selected);
-        $request->context->set($this->selectionKey, $selected, true);
+        $request->context->addHidden($this->selectionKey, $selected);
     }
 
     public function setDefaultDriver(string $name): void {

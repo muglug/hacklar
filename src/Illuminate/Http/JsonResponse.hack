@@ -198,7 +198,7 @@ class JsonResponse extends Response {
 
     // Symfony's update: the content and content type for the data and any
     // JSONP callback.
-    protected function update(): this {
+    private function update(): this {
         $callback = $this->callback;
         $type = null;
         foreach ($this->headers as $name => $value) {

@@ -559,7 +559,7 @@ class Event {
         )->setTimezone(new \DateTimeZone(\date_default_timezone_get()));
     }
 
-    protected function microseconds(): int {
+    private function microseconds(): int {
         return $this->clock?->microseconds() ??
             \Hacklar\Clock::systemMicroseconds();
     }

@@ -494,6 +494,20 @@ class GateTest(unittest.TestCase):
         self.assertEqual(summary["signature_findings_explained_by_reason"], {"return_type": 1})
         self.assertEqual(summary["stale_signature_reasons"], [])
 
+    def test_a_reason_for_a_hack_only_method_covers_overrides_below_it(self):
+        self.use_php("namespace Illuminate; class A { public function present(bool $flag = true): string {} "
+                     "public function missing(): void {} }")
+        (self.root / "src/Illuminate/Base.hack").write_text(
+            "namespace Illuminate; abstract class Base { abstract public function register(): void; }")
+        self.source.write_text("namespace Illuminate; final class A extends Base { "
+                               "public function present(bool $flag = true): string { return ''; } "
+                               "public function register(): void {} public function other(): void {} }")
+        (self.root / "parity/signature-reasons.tsv").write_text("unexpected_method:Illuminate\\Base::register\treason\n")
+        summary = json.loads(self.run_audit("--report").stdout)["summary"]
+        self.assertEqual(summary["signature_findings_explained_by_reason"], {"unexpected_method": 1})
+        self.assertEqual(summary["signature_findings_unresolved"], {"unexpected_method": 1})
+        self.assertEqual(summary["stale_signature_reasons"], [])
+
     def test_a_method_inherited_from_a_mapped_upstream_declaration_is_explained(self):
         php = ("namespace Illuminate; trait T { public function shared(): void {} protected function guarded(): void {} }"
                " class A { public function present(bool $flag = true): string {} public function missing(): void {} }")
@@ -513,6 +527,27 @@ class GateTest(unittest.TestCase):
         # A reaches T::shared through a trait its PHP class does not use; T's
         # own comparison checks it. A changed visibility or a Hack-only method stays visible.
         self.assertEqual(summary["signature_findings_explained_by_rule"], {"inherited_upstream_method": 1})
+        self.assertEqual(summary["signature_findings_unresolved"], {"unexpected_method": 3, "visibility": 1})
+
+    def test_an_upstream_method_declared_higher_in_hack_is_explained(self):
+        php = ("namespace Illuminate; trait T { } class A { use T; public function present(bool $flag = true): string {} "
+               "public function missing(): void {} public function shared(): void {} protected function guarded(): void {} }")
+        snapshot = json.loads(self.snapshot.read_text())
+        snapshot["symbols"] = parse(php, "src/Illuminate/A.php")
+        snapshot["symbols"]["Illuminate\\T"]["path"] = "src/Illuminate/T.php"
+        self.snapshot.write_text(json.dumps(snapshot))
+        self.manifest["upstream_snapshot_sha256"] = hashlib.sha256(self.snapshot.read_bytes()).hexdigest()
+        self.manifest["classes"]["Illuminate\\T"] = {"hack": "src/Illuminate/T.hack", "php": "src/Illuminate/T.php"}
+        (self.root / "laravel-parity.json").write_text(json.dumps(self.manifest))
+        (self.root / "src/Illuminate/T.hack").write_text(
+            "namespace Illuminate; trait T { public function shared(): void {} public function guarded(): void {}"
+            " public function extra(): void {} }")
+        self.source.write_text("namespace Illuminate; final class A { use T; "
+                               "public function present(bool $flag = true): string { return ''; } }")
+        summary = json.loads(self.run_audit("--report").stdout)["summary"]
+        # T declares A's upstream shared(); a changed visibility (guarded) or
+        # a method no upstream class has (extra) stays visible.
+        self.assertEqual(summary["signature_findings_explained_by_rule"], {"upstream_method_declared_above": 1})
         self.assertEqual(summary["signature_findings_unresolved"], {"unexpected_method": 3, "visibility": 1})
 
     def test_a_dropped_null_return_is_explained_only_when_the_hack_method_throws(self):

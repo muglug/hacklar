@@ -70,7 +70,7 @@ class ConcurrencyLimiter {
         await \HH\Asio\usleep($milliseconds * 1000);
     }
 
-    protected function currentTime(): int {
+    private function currentTime(): int {
         return $this->clock?->timestamp() ?? \time();
     }
 }

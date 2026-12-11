@@ -238,12 +238,6 @@ final class Http extends Facade {
             static::getFacadeRoot()->createPendingRequest()->dump(...$values);
     }
 
-    public static function ensureSuccessful(
-    ): \Illuminate\Http\Client\PendingRequest {
-        return
-            static::getFacadeRoot()->createPendingRequest()->ensureSuccessful();
-    }
-
     public static function failedConnection(
         ?string $message = null,
     ): \Illuminate\Http\Client\HttpStubHandler {

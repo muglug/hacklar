@@ -616,7 +616,7 @@ final class PendingRequest {
             $items[] = \rawurlencode($key).'='.\rawurlencode($value);
         return Str\join($items, '&');
     }
-    public function ensureSuccessful(): this {
+    private function ensureSuccessful(): this {
         $this->successOnly = true;
         return $this;
     }

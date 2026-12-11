@@ -740,7 +740,7 @@ final class Request implements \HackCompat\Support\InteractsWithData {
 
     // Symfony's request bag: the decoded body of a JSON request, else the
     // form parameters.
-    protected function requestBag(): dict<arraykey, mixed> {
+    private function requestBag(): dict<arraykey, mixed> {
         return $this->isJson() ? $this->json() : $this->form;
     }
 

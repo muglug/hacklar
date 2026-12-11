@@ -396,7 +396,7 @@ class DocsCommand extends \Illuminate\Console\Command {
     }
 
     // Hack-only: the process arguments, as $_SERVER['argv'] holds them.
-    protected function processArguments(): vec<string> {
+    private function processArguments(): vec<string> {
         $argv = $this->argv;
         if ($argv is nonnull) return $argv;
         $global = \HH\global_get('argv');

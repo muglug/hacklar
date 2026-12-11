@@ -365,14 +365,6 @@ final class LazyCollection<Tk as arraykey, Tv>
     }
 
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function searchUsing((function(Tv, Tk): bool) $callback): ?Tk {
-        foreach ($this->getIterator() as $key => $item) {
-            if ($callback($item, $key)) return $key;
-        }
-        return null;
-    }
-
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function before(mixed $value, bool $strict = false): ?Tv {
         $previous = null;
         foreach ($this->getIterator() as $item) {

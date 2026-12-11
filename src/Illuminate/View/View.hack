@@ -124,7 +124,7 @@ final class View implements ViewContract {
 
     // Render the view and return the callback's result, as Laravel's
     // render() does for callbacks that return arrays.
-    protected async function renderUsing<T>(
+    private async function renderUsing<T>(
         (function(View, string): T) $callback,
     ): Awaitable<T> {
         try {

@@ -70,7 +70,7 @@ async function http_lifecycle_order_contract(): Awaitable<void> {
         $body = \ob_get_clean();
     }
 
-    await $request->deferred->run();
+    await $request->deferred->invoke();
     invariant(
         $body === 'handled error' &&
             $steps->value ===

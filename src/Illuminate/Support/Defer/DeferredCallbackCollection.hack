@@ -19,10 +19,6 @@ final class DeferredCallbackCollection implements \Countable {
         if (!C\contains_key($this->work, $name)) $this->work[$name] = $work;
     }
 
-    public function run(): Awaitable<void> {
-        return $this->invokeWhen();
-    }
-
     public function first(): ?DeferredWork {
         return C\first($this->work);
     }

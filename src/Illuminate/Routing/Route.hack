@@ -864,11 +864,6 @@ final class Route {
         return $this;
     }
 
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function getContainer(): ?\Illuminate\Container\Container {
-        return $this->container;
-    }
-
     // Laravel's compileParameterNames: the parameter names in the domain
     // and URI.
     /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */

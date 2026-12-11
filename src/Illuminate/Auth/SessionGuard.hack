@@ -163,7 +163,7 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
             // Mark first, so listeners can ask this guard for the current user.
             $eventKey = $this->key($version).':observed';
             if ($request->context->getHidden($eventKey) !== true) {
-                $request->context->set($eventKey, true, true);
+                $request->context->addHidden($eventKey, true);
                 if ($request->sessionWasRecalled()) {
                     await $this->emit(new Login($this->name, $user, true));
                 } else {
@@ -445,10 +445,9 @@ final class SessionGuard<<<__Enforceable>> reify TUser as nonnull>
             async $timebox ==> {
                 $user = await $provider->retrieveByCredentials($credentials);
                 if ($request is nonnull)
-                    $request->context->set(
+                    $request->context->addHidden(
                         $this->lastAttemptedKey(),
                         $user is null ? null : $this->identifier($user),
-                        true,
                     );
                 if ($user is nonnull) {
                     $valid =

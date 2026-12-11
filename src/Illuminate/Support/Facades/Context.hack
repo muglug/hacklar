@@ -111,10 +111,6 @@ final class Context extends Facade {
         return static::getFacadeRoot()->exceptHidden($keys);
     }
 
-    public static function fields(): dict<string, \Hacklar\ContextValue> {
-        return static::getFacadeRoot()->fields();
-    }
-
     public static function flush(): \Illuminate\Log\Context\Repository {
         return static::getFacadeRoot()->flush();
     }
@@ -281,14 +277,6 @@ final class Context extends Facade {
         dict<string, \Hacklar\ContextValue> $hidden = dict[],
     ): T {
         return static::getFacadeRoot()->scope($callback, $data, $hidden);
-    }
-
-    public static function set(
-        string $key,
-        \Hacklar\ContextValue $value,
-        bool $hidden = false,
-    ): void {
-        static::getFacadeRoot()->set($key, $value, $hidden);
     }
 
     public static function stackContains(
