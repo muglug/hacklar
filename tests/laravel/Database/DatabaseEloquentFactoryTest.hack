@@ -173,7 +173,7 @@ final class DatabaseEloquentFactoryTest extends TestCase {
     public async function test_has_many_relationship(): Awaitable<void> {
         $db = await eloquent_database();
         $users = await RelUserFactory::times(10)
-            ->has(RelPostFactory::times(3), Models\RelUser::relation(#posts))
+            ->has(RelPostFactory::times(3), #posts)
             ->create();
         self::assertCount(10, $users);
         self::assertSame(30, await Models\RelPost::query($db)->count());
@@ -188,7 +188,7 @@ final class DatabaseEloquentFactoryTest extends TestCase {
         $posts = await RelPostFactory::times(3)
             ->for(
                 RelUserFactory::new(dict['email' => 'taylor@laravel.com']),
-                Models\RelPost::relation(#user),
+                #user,
             )
             ->create();
         self::assertCount(3, $posts);
@@ -206,7 +206,7 @@ final class DatabaseEloquentFactoryTest extends TestCase {
         $db = await eloquent_database();
         $user = await RelUserFactory::new()->createOne();
         $posts = await RelPostFactory::times(3)
-            ->for(RelUserFactory::new(), Models\RelPost::relation(#user), $user)
+            ->for(RelUserFactory::new(), #user, $user)
             ->create();
         self::assertCount(3, $posts);
         self::assertSame(1, await Models\RelUser::query($db)->count());
@@ -219,7 +219,7 @@ final class DatabaseEloquentFactoryTest extends TestCase {
         $posts = await RelPostFactory::times(3)
             ->hasAttached(
                 RelTagFactory::times(2),
-                Models\RelPost::relation(#tags),
+                #tags,
                 dict['flag' => 'admin'],
             )
             ->create();
@@ -250,7 +250,7 @@ final class DatabaseEloquentFactoryTest extends TestCase {
         await RelPostFactory::times(2)
             ->hasAttachedUsing(
                 RelTagFactory::new(),
-                Models\RelPost::relation(#tags),
+                #tags,
                 $_ ==> dict['flag' => 'admin'],
                 vec($tags),
             )
@@ -317,7 +317,7 @@ final class DatabaseEloquentFactoryTest extends TestCase {
                     dict['title' => 'One'],
                     dict['title' => 'Two'],
                 ),
-                Models\RelUser::relation(#posts),
+                #posts,
             )
             ->create();
         self::assertSame(

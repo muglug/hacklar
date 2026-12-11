@@ -96,7 +96,7 @@ final class EloquentWithCountTest extends TestCase {
         $loaded = new EloquentCollection(
             await Models\DbtOne::query($db)->orderBy(#id)->get(),
         );
-        await $loaded->loadExists(Models\DbtOne::relation(#twos));
+        await $loaded->loadExists(#twos);
         self::assertSame(
             vec[true, false],
             Vec\map($loaded->all(), $model ==> $model->getAggregate($exists)),

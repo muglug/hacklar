@@ -1,0 +1,10 @@
+namespace Hacklar\Test;
+
+use namespace App\Models;
+
+function factory_foreign_relation(
+    \Illuminate\Database\Eloquent\Factories\Factory<Models\Users> $users,
+    \Illuminate\Database\Eloquent\Factories\Factory<Models\Posts> $posts,
+): \Illuminate\Database\Eloquent\Factories\Factory<Models\Users> {
+    return $users->has($posts, Models\PostsRelations#author);
+}

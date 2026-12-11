@@ -60,16 +60,8 @@ final class DatabaseEloquentPolymorphicIntegrationTest extends TestCase {
             ->orderBy(#id)
             ->get();
         $likes = new Collection($models);
-        await $likes->loadMorph(
-            Models\DbtPiLike::relation(#likeable),
-            self::comment<>,
-            Models\DbtPiComment::relation(#commentable),
-        );
-        await $likes->loadMorph(
-            Models\DbtPiLike::relation(#likeable),
-            self::post<>,
-            Models\DbtPiPost::relation(#comments),
-        );
+        await $likes->loadMorph(#likeable, self::comment<>, #commentable);
+        await $likes->loadMorph(#likeable, self::post<>, #comments);
 
         $comment = self::comment($models[0]->getRelation(#likeable));
         self::assertTrue($comment?->relationLoaded(#owner) ?? false);
@@ -94,16 +86,8 @@ final class DatabaseEloquentPolymorphicIntegrationTest extends TestCase {
             ->orderBy(#id)
             ->get();
         $likes = new Collection($models);
-        await $likes->loadMorphCount(
-            Models\DbtPiLike::relation(#likeable),
-            self::comment<>,
-            Models\DbtPiComment::relation(#likes),
-        );
-        await $likes->loadMorphCount(
-            Models\DbtPiLike::relation(#likeable),
-            self::post<>,
-            Models\DbtPiPost::relation(#comments),
-        );
+        await $likes->loadMorphCount(#likeable, self::comment<>, #likes);
+        await $likes->loadMorphCount(#likeable, self::post<>, #comments);
 
         $first = self::comment($models[0]->getRelation(#likeable));
         self::assertTrue($first?->relationLoaded(#owner) ?? false);

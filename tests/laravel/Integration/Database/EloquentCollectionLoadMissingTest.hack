@@ -33,7 +33,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtClmPost::relation(#comments)->with(
                 Models\DbtClmComment::relation(#parent)->with(
                     Models\DbtClmComment::relation(#revisions)->constrain(
@@ -64,7 +64,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtClmPost::relation(#comments)->with(
                 Models\DbtClmComment::relation(#parent)->constrain(
                     $query ==> $query->select(#id),
@@ -88,7 +88,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtClmPost::relation(#comments)->with(
                 Models\DbtClmComment::relation(#parent)->with(
                     Models\DbtClmComment::relation(#parent),
@@ -124,7 +124,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtClmPost::relation(#comments)->with(
                 Models\DbtClmComment::relation(#parent),
             ),
@@ -146,7 +146,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtClmPost::relation(#comments)->with(
                 Models\DbtClmComment::relation(#parent),
             ),
@@ -172,7 +172,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtClmPost::relation(#comments)->with(
                 Models\DbtClmComment::relation(#parent)->constrain(
                     $query ==> $query->select(#id),
@@ -195,7 +195,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtClmPost::relation(#comments)->with(
                 Models\DbtClmComment::relation(#parent),
             ),
@@ -215,7 +215,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
 
         $db->enableQueryLog();
 
-        await $posts->loadMissing(
+        await $posts->loadMissingEager(
             Models\DbtClmPost::relation(#comments)->with(
                 Models\DbtClmComment::relation(#parent)->constrain(
                     $query ==> $query->select(#id),
@@ -237,7 +237,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db = await self::seed();
         $users =
             new EloquentCollection(await Models\DbtClmUser::query($db)->get());
-        await $users->loadMissing(self::postChain());
+        await $users->loadMissingEager(self::postChain());
 
         self::assertPostChain(vec($users->all())[0]);
     }
@@ -267,7 +267,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $activities = new EloquentCollection(
             await Models\DbtClmActivity::query($db)->get(),
         );
-        await $activities->loadMissing(
+        await $activities->loadMissingEager(
             Models\DbtClmActivity::relation(#subject)->morphWith(
                 $subject ==> $subject is Models\DbtClmActivitySubjectPost
                     ? $subject->model
@@ -311,7 +311,7 @@ final class EloquentCollectionLoadMissingTest extends TestCase {
         $db = await self::seed();
         $users =
             new EloquentCollection(await Models\DbtClmUser::query($db)->get());
-        await $users->loadMissing(self::postChain());
+        await $users->loadMissingEager(self::postChain());
 
         self::assertPostChain(vec($users->all())[0]);
     }

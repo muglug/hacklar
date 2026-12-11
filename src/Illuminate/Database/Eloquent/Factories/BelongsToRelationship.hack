@@ -20,23 +20,24 @@ final class BelongsToRelationship<
 
     public function __construct(
         protected Factory<TParent> $factory,
-        protected AggregateRelationLabel<
+        // The label resolved on the model it is used for.
+        protected (function(TModel): AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TParent,
             TParentRelations,
             TResult,
-        > $relationship,
+        >) $relationship,
         protected ?TParent $model = null,
     ) {}
 
     public async function attributesFor(
-        /* HAKANA_IGNORE[UnusedParameter] Laravel signature. */
         TModel $model,
     ): Awaitable<dict<string, mixed>> {
+        $relationship = ($this->relationship)($model);
         return dict[
-            $this->relationship->getParentKeyName() =>
-                await $this->resolver($this->relationship->getRelatedKeyName()),
+            $relationship->getParentKeyName() =>
+                await $this->resolver($relationship->getRelatedKeyName()),
         ];
     }
 

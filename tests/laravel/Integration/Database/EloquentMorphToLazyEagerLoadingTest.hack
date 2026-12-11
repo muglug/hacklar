@@ -25,7 +25,7 @@ final class EloquentMorphToLazyEagerLoadingTest extends TestCase {
         $comments = new Collection($models);
 
         $db->enableQueryLog();
-        await $comments->load(
+        await $comments->loadEager(
             Models\DbtMoComment::relation(#commentable)->constrain(shape(
                 'post' => (Models\DbtMoPostQuery $query) ==>
                     $query->with(#user),

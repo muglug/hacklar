@@ -24,22 +24,14 @@ final class CursorPaginatorLoadMorphTest extends TestCase {
 
         self::assertSame(
             $p,
-            await $p->loadMorph(
-                Models\Notes::relation(#subject),
-                Fixtures::post<>,
-                Models\Posts::relation(#author),
-            ),
+            await $p->loadMorph(#subject, Fixtures::post<>, #author),
         );
         $post = Fixtures::post($p->items()[0]->getRelation(#subject));
         self::assertTrue($post?->relationLoaded(#author) ?? false);
 
         self::assertSame(
             $p,
-            await $p->loadMorphCount(
-                Models\Notes::relation(#subject),
-                Fixtures::post<>,
-                Models\Posts::relation(#notes),
-            ),
+            await $p->loadMorphCount(#subject, Fixtures::post<>, #notes),
         );
         self::assertSame(
             1,

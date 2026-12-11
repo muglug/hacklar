@@ -24,10 +24,12 @@ final class EloquentMorphCountLazyEagerLoadingTest extends TestCase {
             ->save();
 
         $comment = await Models\DbtMoComment::query($db)->firstOrFail();
-        await $comment->loadMorphCount(
+        // The target model is explicit: Hakana does not infer it from a
+        // method reference before reading the label of its relations.
+        await $comment->loadMorphCount<_, _, _, _, Models\DbtMoPost, _>(
             #commentable,
             morph_post<>,
-            Models\DbtMoPost::relation(#likes),
+            #likes,
         );
 
         self::assertTrue($comment->relationLoaded(#commentable));

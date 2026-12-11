@@ -356,17 +356,22 @@ abstract class Factory<TModel as EloquentModel> {
         TRelated as EloquentModel,
         TRelatedRelations,
         TResult,
+        TRelations,
     >(
         Factory<TRelated> $factory,
-        AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TRelated,
             TRelatedRelations,
             TResult,
-        > $relationship,
-    ): this {
-        $relation = new Relationship($factory, $relationship);
+        >> $relationship,
+    ): this where TModel as \HackCompat\Database\HasRelations<TRelations> {
+        $relation = new Relationship(
+            $factory,
+            (TModel $owner) ==>
+                \HackCompat\Database\relation_of($owner, $relationship),
+        );
         $copy = clone $this;
         $copy->has[] = $model ==> $relation
             ->recycle($copy->recycle, $copy->executor)
@@ -381,17 +386,18 @@ abstract class Factory<TModel as EloquentModel> {
         TRelated as EloquentModel,
         TRelatedRelations,
         TResult,
+        TRelations,
     >(
         Factory<TRelated> $factory,
-        AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TRelated,
             TRelatedRelations,
             TResult,
-        > $relationship,
+        >> $relationship,
         dict<string, mixed> $pivot = dict[],
-    ): this {
+    ): this where TModel as \HackCompat\Database\HasRelations<TRelations> {
         return $this->hasAttachedUsing($factory, $relationship, $_ ==> $pivot);
     }
 
@@ -400,22 +406,24 @@ abstract class Factory<TModel as EloquentModel> {
         TRelated as EloquentModel,
         TRelatedRelations,
         TResult,
+        TRelations,
     >(
         Factory<TRelated> $factory,
-        AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TRelated,
             TRelatedRelations,
             TResult,
-        > $relationship,
+        >> $relationship,
         (function(TModel): dict<string, mixed>) $pivot,
         vec<TRelated> $models = vec[],
-    ): this {
+    ): this where TModel as \HackCompat\Database\HasRelations<TRelations> {
         $relation = new BelongsToManyRelationship(
             $factory,
             $pivot,
-            $relationship,
+            (TModel $owner) ==>
+                \HackCompat\Database\relation_of($owner, $relationship),
             $models,
         );
         $copy = clone $this;
@@ -432,18 +440,24 @@ abstract class Factory<TModel as EloquentModel> {
         TParent as EloquentModel,
         TParentRelations,
         TResult,
+        TRelations,
     >(
         Factory<TParent> $factory,
-        AggregateRelationLabel<
+        \HH\EnumClass\Label<TRelations, AggregateRelationLabel<
             TModel,
             TRelatedFields,
             TParent,
             TParentRelations,
             TResult,
-        > $relationship,
+        >> $relationship,
         ?TParent $model = null,
-    ): this {
-        $relation = new BelongsToRelationship($factory, $relationship, $model);
+    ): this where TModel as \HackCompat\Database\HasRelations<TRelations> {
+        $relation = new BelongsToRelationship(
+            $factory,
+            (TModel $owner) ==>
+                \HackCompat\Database\relation_of($owner, $relationship),
+            $model,
+        );
         $copy = clone $this;
         $copy->for[] = $prototype ==> $relation
             ->recycle($copy->recycle, $copy->executor)
