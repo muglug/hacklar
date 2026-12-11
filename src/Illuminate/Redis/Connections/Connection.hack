@@ -20,9 +20,11 @@ case type RedisCommandEvent = \Illuminate\Redis\Events\CommandExecuted
  * timeout open a new one. Writes are never retried after an ambiguous
  * network error.
  *
- * Laravel's command($method, $parameters) and its __call forwarding of
- * method names are one typed entry point here: command() and request()
- * take the whole command as a vec, method first. Laravel's
+ * Laravel's command($method, $parameters) is one typed entry point here:
+ * command() and request() take the whole command as a vec, method first.
+ * Its __call forwarding to phpredis is the RedisCommands trait, typed
+ * methods with phpredis' names that bin/redis-commands generates; they
+ * prefix key arguments as phpredis' OPT_PREFIX does. Laravel's
  * createSubscription($channels, $callback, $method) returns the
  * subscription instead of looping on a callback; subscribe() and
  * psubscribe() loop as Laravel's do. client() returns the connection
