@@ -23,6 +23,11 @@ final class Application {
     private ?\HackCompat\Console\SignalRegistry $signalRegistry = null;
     private dict<string, string> $descriptions = dict[];
     private keyset<string> $hiddenCommands = keyset[];
+    // The name each added command class registered, so a command can be
+    // called by its class name as Laravel's call() allows.
+    private dict<string, string> $commandClasses = dict[];
+    // The class of the command addCommand() is registering.
+    private ?string $registering = null;
     private bool $started = false;
     private Dispatcher<Events\ArtisanStarting> $startingEvents;
     private ?\HH\Lib\IO\MemoryHandle $lastOutput = null;
@@ -63,6 +68,7 @@ final class Application {
         ?\Illuminate\Console\OutputStyle $outputBuffer = null,
     ): Awaitable<int> {
         list($command, $input) = $this->parseCommand($command, $parameters);
+        $command = $this->commandName($command);
         if (!$this->has($command))
             throw new \Hacklar\CommandFailed(
                 'The command "'.$command.'" does not exist.',
@@ -100,13 +106,28 @@ final class Application {
 
     // Add a command: it registers its handler with this application.
     public function addCommand(Command $command): ?Command {
-        $command->register($this);
+        $previous = $this->registering;
+        $this->registering = \get_class($command);
+        try {
+            $command->register($this);
+        } finally {
+            $this->registering = $previous;
+        }
         return $command;
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function add(Command $command): ?Command {
         return $this->addCommand($command);
+    }
+
+    // Hack-only: the name a command is registered under, given its name or
+    // the class of a command added with addCommand(), as Laravel's call()
+    // takes a command class.
+    public function commandName(string $command): string {
+        if (C\contains_key($this->handlers, $command)) return $command;
+        return
+            $this->commandClasses[Str\strip_prefix($command, '\\')] ?? $command;
     }
 
     // Add a command built by the container.
@@ -282,6 +303,9 @@ final class Application {
             'Invalid or duplicate command',
         );
         $this->handlers[$name] = $run;
+        $class = $this->registering;
+        if ($class is nonnull && !C\contains_key($this->commandClasses, $class))
+            $this->commandClasses[$class] = $name;
         $this->usages[$name] = $usage;
         $this->limits[$name] = tuple($required, $maximum);
     }
@@ -362,6 +386,8 @@ final class Application {
             $tokens[] = $token;
         }
         $arguments = $tokens;
+        if (C\count($arguments) > 0)
+            $arguments[0] = $this->commandName($arguments[0]);
         if (!$this->started) {
             $this->started = true;
             await $this->startingEvents

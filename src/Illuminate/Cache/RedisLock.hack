@@ -60,6 +60,11 @@ final class RedisLock extends Lock {
             ->command(vec['DEL', $this->redis->prefixed($this->name)]);
     }
 
+    // Get the name of the Redis connection being used to manage the lock.
+    public function getConnectionName(): ?string {
+        return $this->redis->getName();
+    }
+
     protected async function getCurrentOwner(): Awaitable<?string> {
         $owner = await $this->redis
             ->command(vec['GET', $this->redis->prefixed($this->name)]);

@@ -49,7 +49,7 @@ trait ConfiguresPrompts {
     }
 
     // Prompt the user until the given validation callback passes.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     protected async function promptUntilValid<TResult>(
         (function(): Awaitable<TResult>) $prompt,
         PromptRequired $required,

@@ -460,7 +460,10 @@ abstract class Command {
     <<__Override>>
     protected function resolveCommand(string $command): Application {
         $application = $this->application;
-        if ($application is null || !$application->has($command))
+        if (
+            $application is null ||
+            !$application->has($application->commandName($command))
+        )
             throw new \Hacklar\CommandFailed(
                 'The command "'.$command.'" does not exist.',
                 1,

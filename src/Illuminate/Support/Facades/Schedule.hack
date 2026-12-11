@@ -315,8 +315,9 @@ final class Schedule extends Facade {
         \Illuminate\Contracts\Bus\Command<mixed> $job,
         ?string $queue = null,
         ?string $connection = null,
+        ?\HackCompat\Bus\UniqueJob $unique = null,
     ): \Illuminate\Console\Scheduling\CallbackEvent {
-        return static::getFacadeRoot()->job($job, $queue, $connection);
+        return static::getFacadeRoot()->job($job, $queue, $connection, $unique);
     }
 
     public static function lastDayOfMonth(
