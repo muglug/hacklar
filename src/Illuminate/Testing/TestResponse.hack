@@ -564,7 +564,10 @@ class TestResponse {
         return null;
     }
 
-    // The cookies the response sets, from its Set-Cookie lines.
+    // The cookies the response sets, from its Set-Cookie lines. Laravel
+    // reads the response's Cookie objects; parsing a line back would take
+    // the expiry from Max-Age against the wall clock, which can land a
+    // second late, so the absolute Expires attribute is used instead.
     public function cookies(): vec<Cookie> {
         $lines = vec[];
         foreach ($this->baseResponse->headers as $key => $value) {
@@ -572,7 +575,16 @@ class TestResponse {
         }
         return Vec\map(
             Vec\concat($lines, $this->baseResponse->additionalCookies),
-            $line ==> Cookie::fromString($line),
+            $line ==> Cookie::fromString(
+                Str\join(
+                    Vec\filter(
+                        Str\split($line, ';'),
+                        $part ==>
+                            !Str\starts_with_ci(Str\trim($part), 'max-age='),
+                    ),
+                    ';',
+                ),
+            ),
         );
     }
 

@@ -728,6 +728,16 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationNotPwnedVerifierTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Broadcasting/SendingBroadcastsViaAnonymousEventTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/PromptsValidationTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/GeneratorCommandTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Console/PromptsAssertionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/GatePolicyResolutionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/Middleware/RedirectIfAuthenticatedTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/ForgotPasswordTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/ForgotPasswordWithoutDefaultRoutesTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Auth/Middleware/RequirePasswordTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Notifications/SendingMailNotificationsTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Mail/AttachingFromStorageTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Mail/SendingQueuedMailTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/AblyBroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/Ably2BroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/MercureChannelEncrypterTest.hack

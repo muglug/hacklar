@@ -64,10 +64,11 @@ final class ViewMakeCommand extends \Illuminate\Console\GeneratorCommand {
         return $this->files->exists($this->getPath($rawName));
     }
 
-    // Get the desired view name from the input.
+    // Get the desired view name from the input. As in Laravel, a .php
+    // suffix is not chopped: it is a path segment (foo.php is foo/php).
     <<__Override>>
     protected function getNameInput(): string {
-        $name = Str\strip_suffix(parent::getNameInput(), '.hack');
+        $name = Str\strip_suffix(Str\trim($this->argument(0) ?? ''), '.hack');
 
         return Str\replace_every($name, dict['\\' => '/', '.' => '/']);
     }

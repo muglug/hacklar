@@ -33,6 +33,7 @@ final class RequirePassword {
 
     public function using(
         ?string $redirectToRoute = null,
+        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         ?int $passwordTimeoutSeconds = null,
     ): Middleware {
         return (Request $request, Handler $next) ==> $this->handle(
