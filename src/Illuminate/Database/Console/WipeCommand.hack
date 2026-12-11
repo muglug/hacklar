@@ -12,6 +12,8 @@ use type HackCompat\Console\Components;
  * ported.
  */
 final class WipeCommand extends \Illuminate\Console\Command {
+    use \Illuminate\Console\Prohibitable;
+
     public function __construct(protected DatabaseManager $connections) {}
 
     public function register(Artisan $artisan): void {
@@ -34,6 +36,8 @@ final class WipeCommand extends \Illuminate\Console\Command {
     }
 
     public async function handle(): Awaitable<void> {
+        if (await $this->isProhibited())
+            throw new \Hacklar\CommandFailed('', 1);
         $database = $this->option('database');
         $output = $this->getOutput();
         if ($this->hasOption('drop-views')) {

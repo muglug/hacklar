@@ -5,6 +5,8 @@ use type Illuminate\Console\Application as Artisan;
 // Laravel's migrate:rollback over the manifest's migrations (see
 // BaseCommand).
 final class RollbackCommand extends BaseCommand {
+    use \Illuminate\Console\Prohibitable;
+
     public function register(Artisan $artisan): void {
         $this->setApplication($artisan);
         $artisan->options(
@@ -31,6 +33,8 @@ final class RollbackCommand extends BaseCommand {
         int $step = 0,
         int $batch = 0,
     ): Awaitable<void> {
+        if (await $this->isProhibited())
+            throw new \Hacklar\CommandFailed('', 1);
         await $this->migrator
             ->setOutput($this->getOutput())
             ->rollback(

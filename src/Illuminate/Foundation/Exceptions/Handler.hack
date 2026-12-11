@@ -1,6 +1,6 @@
 namespace Illuminate\Foundation\Exceptions;
 
-use namespace HH\Lib\{C, Dict, Keyset, Vec};
+use namespace HH\Lib\{C, Dict, Keyset, Str, Vec};
 use type Facebook\XHP\HTML\{h1, main, p};
 use type Illuminate\Auth\Access\AuthorizationException;
 use type Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -799,7 +799,9 @@ final class Handler {
     }
 
     // Renders the error page view, falling back to a plain page when the
-    // view fails, as Laravel does.
+    // view fails, as Laravel does. An application's "errors::<status>" or
+    // "errors::<class>xx" view (see getHttpExceptionView()) renders with
+    // the errors and the exception; without one, the built-in page does.
     protected async function renderHttpException(
         \Illuminate\Http\Request $request,
         \Throwable $e,
@@ -809,6 +811,27 @@ final class Handler {
             $this->convertExceptionToArray($e, $status)['message'] ?? ''
         );
         try {
+            $view = $this->getHttpExceptionView($e);
+            if ($view is nonnull) {
+                $views = self::viewFactory();
+                invariant(
+                    $views is nonnull,
+                    'getHttpExceptionView() found a view',
+                );
+                $rendered = await $views->make($view, dict[
+                    'errors' => new \Illuminate\Support\ViewErrorBag(),
+                    'exception' => $e,
+                ])
+                    ->render();
+                return $this->withErrorHeaders(
+                    $e,
+                    new \Illuminate\Http\Response(
+                        $rendered,
+                        $status,
+                        dict['Content-Type' => 'text/html; charset=UTF-8'],
+                    ),
+                );
+            }
             // The title carries the status text, as Laravel's error pages
             // do.
             $title = \Hacklar\HttpStatusText::forStatus($status) ??
@@ -824,6 +847,26 @@ final class Handler {
             $response = $this->convertExceptionToResponse($e);
         }
         return $this->withErrorHeaders($e, $response);
+    }
+
+    // Laravel's getHttpExceptionView(): the "errors::<status>" view, then
+    // the "errors::<class>xx" view, when the application registered one.
+    // Laravel finds them in the errors view namespace's paths; views here
+    // are registered by name, so there are no error view paths to register.
+    protected function getHttpExceptionView(\Throwable $e): ?string {
+        $views = self::viewFactory();
+        if ($views is null) return null;
+        $view = 'errors::'.$this->statusFor($e);
+        if ($views->exists($view)) return $view;
+        $view = Str\slice($view, 0, Str\length($view) - 2).'xx';
+        return $views->exists($view) ? $view : null;
+    }
+
+    private static function viewFactory(): ?\Illuminate\View\Factory {
+        $container = \Illuminate\Container\Container::getInstance();
+        return $container->bound<\Illuminate\View\Factory>()
+            ? $container->make<\Illuminate\View\Factory>()
+            : null;
     }
 
     protected function convertExceptionToResponse(

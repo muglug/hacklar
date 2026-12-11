@@ -346,6 +346,12 @@ final class App extends Facade {
         return static::getFacadeRoot()->factory<T>();
     }
 
+    public static function fireAfterResolvingAttributeCallbacks(
+        nonnull $object,
+    ): void {
+        static::getFacadeRoot()->fireAfterResolvingAttributeCallbacks($object);
+    }
+
     public static function flush(): void {
         static::getFacadeRoot()->flush();
     }
@@ -651,6 +657,10 @@ final class App extends Facade {
 
     public static function registerConfiguredProviders(): void {
         static::getFacadeRoot()->registerConfiguredProviders();
+    }
+
+    public static function registerCoreContainerAliases(): void {
+        static::getFacadeRoot()->registerCoreContainerAliases();
     }
 
     public static function registerDeferredProvider(

@@ -106,6 +106,13 @@ final class Route extends Facade {
         return static::getFacadeRoot()->callableDispatcher();
     }
 
+    public static function can<T>(
+        string $ability,
+        \Illuminate\Auth\Middleware\Authorize<T> $authorize,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->can($ability, $authorize);
+    }
+
     public static function configureMiddlewarePriority(
         vec<\Illuminate\Routing\RouteMiddleware> $priority,
         vec<\Illuminate\Routing\MiddlewarePriorityEdit> $appends,
@@ -338,6 +345,12 @@ final class Route extends Facade {
         vec<\Illuminate\Routing\RouteMiddleware> $middleware,
     ): \Illuminate\Routing\Router {
         return static::getFacadeRoot()->middlewareGroup($name, $middleware);
+    }
+
+    public static function missing(
+        \Illuminate\Routing\MissingRouteModelHandler $missing,
+    ): \Illuminate\Routing\RouteRegistrar {
+        return static::getFacadeRoot()->missing($missing);
     }
 
     public static function model(

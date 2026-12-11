@@ -25,24 +25,68 @@ class PreventRequestForgery {
         \Illuminate\Http\Request $request,
         \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
+        // Unlike Laravel, an excluded path (a webhook) stays stateless: it
+        // gets no XSRF-TOKEN cookie and may have no session.
         if ($this->inExceptArray($request)) return await $next($request);
-
-        if (!self::safe($request) && !$this->hasValidOrigin($request)) {
-            $token =
-                $request->csrfToken ?? \Hacklar\FormToken::current($request);
-            if ($token is null || !self::matches($request, $token))
-                throw new \Illuminate\Session\TokenMismatchException(
-                    'CSRF token mismatch.',
-                );
+        if (
+            $this->isReading($request) ||
+            $this->hasValidOrigin($request) ||
+            $this->tokensMatch($request)
+        ) {
+            $response = await $next($request);
+            if ($this->shouldAddXsrfTokenCookie())
+                $this->addCookieToResponse($request, $response);
+            $response->headers['Cache-Control'] = 'private, no-store';
+            return $response;
         }
-        $response = await $next($request);
-        if ($this->shouldAddXsrfTokenCookie())
-            self::cookie(
-                $response,
-                $request->csrfToken ?? \Hacklar\FormToken::issue($request),
-            );
-        $response->headers['Cache-Control'] = 'private, no-store';
+        throw new \Illuminate\Session\TokenMismatchException(
+            'CSRF token mismatch.',
+        );
+    }
+
+    // Determine if the HTTP request uses a 'read' verb.
+    protected function isReading(\Illuminate\Http\Request $request): bool {
+        return self::safe($request);
+    }
+
+    // Determine if the session and input CSRF tokens match. The session's
+    // token is the request's form token.
+    protected function tokensMatch(\Illuminate\Http\Request $request): bool {
+        $known = $request->csrfToken ?? \Hacklar\FormToken::current($request);
+        $token = $this->getTokenFromRequest($request);
+        return $known is nonnull &&
+            $token is nonnull &&
+            \hash_equals($known, $token) === true;
+    }
+
+    // Get the CSRF token from the request: the _token input, then the
+    // X-CSRF-TOKEN header, then the X-XSRF-TOKEN header. Laravel's
+    // XSRF-TOKEN cookie is encrypted; here it holds the token URL-encoded.
+    protected function getTokenFromRequest(
+        \Illuminate\Http\Request $request,
+    ): ?string {
+        return self::givenToken($request);
+    }
+
+    // Add the CSRF token to the response cookies, unless the response
+    // already sets one.
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel returns the response. */
+    protected function addCookieToResponse(
+        \Illuminate\Http\Request $request,
+        \Illuminate\Http\Response $response,
+    ): \Illuminate\Http\Response {
+        if (!self::hasCookie($response))
+            $response->cookie($this->newCookie($request));
         return $response;
+    }
+
+    // Create a new "XSRF-TOKEN" cookie that contains the CSRF token.
+    protected function newCookie(
+        \Illuminate\Http\Request $request,
+    ): \HackCompat\Http\Cookie {
+        return self::tokenCookie(
+            $request->csrfToken ?? \Hacklar\FormToken::issue($request),
+        );
     }
 
     // Whether the Sec-Fetch-Site header vouches for the request; in
@@ -105,34 +149,49 @@ class PreventRequestForgery {
         \Illuminate\Http\Request $request,
         string $known,
     ): bool {
+        $given = self::givenToken($request);
+        return $given is nonnull && \hash_equals($known, $given) === true;
+    }
+
+    private static function givenToken(
+        \Illuminate\Http\Request $request,
+    ): ?string {
         $form = $request->input('_token');
         $given = $form is string && $form !== '' && $form !== '0'
             ? $form
             : ($request->headers['x-csrf-token'] ?? '');
         if ($given === '' || $given === '0')
             $given = \rawurldecode($request->headers['x-xsrf-token'] ?? '');
-        return \hash_equals($known, $given) === true;
+        return $given === '' || $given === '0' ? null : $given;
     }
 
     public static function cookie(
         \Illuminate\Http\Response $response,
         string $token,
     ): void {
+        if (!self::hasCookie($response))
+            $response->cookie(self::tokenCookie($token));
+    }
+
+    private static function hasCookie(
+        \Illuminate\Http\Response $response,
+    ): bool {
         $named = (string $line) ==> Str\starts_with($line, self::COOKIE.'=');
-        if (
-            $named($response->headers['Set-Cookie'] ?? '') ||
-            C\any($response->additionalCookies, $named)
-        ) return;
-        $response->cookie(
-            new \HackCompat\Http\Cookie(
-                self::COOKIE,
-                $token,
-                0,
-                '/',
-                null,
-                null,
-                false,
-            ),
+        return $named($response->headers['Set-Cookie'] ?? '') ||
+            C\any($response->additionalCookies, $named);
+    }
+
+    private static function tokenCookie(
+        string $token,
+    ): \HackCompat\Http\Cookie {
+        return new \HackCompat\Http\Cookie(
+            self::COOKIE,
+            $token,
+            0,
+            '/',
+            null,
+            null,
+            false,
         );
     }
 }

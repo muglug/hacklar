@@ -18,6 +18,8 @@ type EventListenerRegistration<T> = shape(
     NullDispatcher::class,
 )>>
 class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
+    use \Illuminate\Support\Queue\Concerns\ResolvesQueueRoutes;
+
     private vec<EventListenerRegistration<T>> $listeners = vec[];
     private vec<EventCallback<T>> $listenerCallbacks = vec[];
     private keyset<string> $queuedListenerNames = keyset[];
@@ -73,9 +75,7 @@ class Dispatcher<T> implements \Illuminate\Contracts\Events\Dispatcher<T> {
     // Laravel's makeListener() resolves a class or closure into a
     // callable; listeners here are closures, which get the dispatch's
     // transaction argument.
-    protected function makeListener(
-        EventCallback<T> $listener,
-    ): EventListener<T> {
+    public function makeListener(EventCallback<T> $listener): EventListener<T> {
         return ($event, $_tx) ==> $listener($event);
     }
 

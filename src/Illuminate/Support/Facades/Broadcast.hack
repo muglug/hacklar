@@ -37,6 +37,22 @@ final class Broadcast extends Facade {
         );
     }
 
+    // Laravel's getChannels(), which Broadcaster declares beside the
+    // contract: the default connection's registered channels. Every
+    // broadcaster the manager builds extends Broadcaster; one registered
+    // with extend() that only implements the contract fails here.
+    public static function getChannels(): \Illuminate\Support\Collection<
+        string,
+        \Illuminate\Broadcasting\Broadcasters\ChannelAuthorizer,
+    > {
+        $broadcaster = static::getFacadeRoot()->connection();
+        invariant(
+            $broadcaster is \Illuminate\Broadcasting\Broadcasters\Broadcaster,
+            'The default broadcaster does not extend Broadcaster',
+        );
+        return $broadcaster->getChannels();
+    }
+
     public static function ably(
         \Illuminate\Broadcasting\BroadcastConnectionConfig $config,
     ): \HackCompat\Broadcasting\Ably {

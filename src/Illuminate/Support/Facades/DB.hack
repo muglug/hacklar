@@ -35,6 +35,27 @@ final class DB extends Facade {
         static::whenResolved<\Illuminate\Database\DatabaseManager>($callback);
     }
 
+    // Laravel's prohibitDestructiveCommands(): stops migrate:fresh,
+    // migrate:refresh, migrate:reset, migrate:rollback and db:wipe from
+    // running, as in production.
+    public static function prohibitDestructiveCommands(
+        bool $prohibit = true,
+    ): void {
+        \Illuminate\Database\Console\Migrations\FreshCommand::prohibit(
+            $prohibit,
+        );
+        \Illuminate\Database\Console\Migrations\RefreshCommand::prohibit(
+            $prohibit,
+        );
+        \Illuminate\Database\Console\Migrations\ResetCommand::prohibit(
+            $prohibit,
+        );
+        \Illuminate\Database\Console\Migrations\RollbackCommand::prohibit(
+            $prohibit,
+        );
+        \Illuminate\Database\Console\WipeCommand::prohibit($prohibit);
+    }
+
     public static function add(
         string $name,
         \Illuminate\Database\Connection $writer,

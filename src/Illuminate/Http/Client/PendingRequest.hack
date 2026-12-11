@@ -1035,7 +1035,7 @@ final class PendingRequest {
     // stack orders them.
     // Laravel's buildHandlerStack(): the typed middleware around the
     // transport, in Guzzle's handler-stack order.
-    protected function buildHandlerStack(): vec<ClientMiddleware> {
+    public function buildHandlerStack(): vec<ClientMiddleware> {
         $stack = vec[];
         $attributes = $this->attributes;
         if (!C\is_empty($attributes))
@@ -1061,7 +1061,7 @@ final class PendingRequest {
 
     // Laravel's buildStubHandler(): fake responses, the fake handler and
     // the stray request check.
-    protected function buildStubHandler(): ClientMiddleware {
+    public function buildStubHandler(): ClientMiddleware {
         $stubs = $this->stubCallbacks;
         $handler = $this->handler;
         return async (Request $request, ClientRequestHandler $next) ==> {

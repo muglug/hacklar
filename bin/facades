@@ -145,7 +145,47 @@ MAIL_FAKE = """
     }
 """
 
+BROADCAST_EXTRA = """
+    // Laravel's getChannels(), which Broadcaster declares beside the
+    // contract: the default connection's registered channels. Every
+    // broadcaster the manager builds extends Broadcaster; one registered
+    // with extend() that only implements the contract fails here.
+    public static function getChannels(
+    ): \\Illuminate\\Support\\Collection<string, \\Illuminate\\Broadcasting\\Broadcasters\\ChannelAuthorizer> {
+        $broadcaster = static::getFacadeRoot()->connection();
+        invariant(
+            $broadcaster is \\Illuminate\\Broadcasting\\Broadcasters\\Broadcaster,
+            'The default broadcaster does not extend Broadcaster',
+        );
+        return $broadcaster->getChannels();
+    }
+"""
+
+DB_EXTRA = """
+    // Laravel's prohibitDestructiveCommands(): stops migrate:fresh,
+    // migrate:refresh, migrate:reset, migrate:rollback and db:wipe from
+    // running, as in production.
+    public static function prohibitDestructiveCommands(
+        bool $prohibit = true,
+    ): void {
+        \\Illuminate\\Database\\Console\\Migrations\\FreshCommand::prohibit($prohibit);
+        \\Illuminate\\Database\\Console\\Migrations\\RefreshCommand::prohibit($prohibit);
+        \\Illuminate\\Database\\Console\\Migrations\\ResetCommand::prohibit($prohibit);
+        \\Illuminate\\Database\\Console\\Migrations\\RollbackCommand::prohibit($prohibit);
+        \\Illuminate\\Database\\Console\\WipeCommand::prohibit($prohibit);
+    }
+"""
+
 QUEUE_FAKE = """
+    // Laravel's popUsing($workerName, $callback): registers the callback a
+    // named worker pops jobs with (Worker::popUsing).
+    public static function popUsing(
+        string $workerName,
+        ?\\Illuminate\\Queue\\WorkerPopCallback $callback,
+    ): void {
+        \\Illuminate\\Queue\\Worker::popUsing($workerName, $callback);
+    }
+
     // Laravel's fake($jobsToFake): records the named jobs pushed onto the
     // application's job queue instead of running them. An empty list
     // fakes every job. A fake already active stops intercepting first.
@@ -472,7 +512,7 @@ FACADES = {
              "narrow": [("\\Illuminate\\Auth\\AuthManager<nonnull>", "static::manager()"),
                         ("\\Illuminate\\Auth\\SessionGuard<nonnull>", "static::manager()->sessionGuard()")],
              "comment": "AuthManager is reified on the user type, which a static facade cannot name, so the facade forwards to the auth factory contract with the user typed nonnull, and the guard methods through guard(). The AuthManager and SessionGuard methods Laravel's facade documents go to the bound factory, which must be an AuthManager, and its default session guard. The container erases the user type, so bind HackCompat\\Support\\Facades\\AuthBinding, which holds it, next to the manager."},
-    "Broadcast": {"service": "\\Illuminate\\Broadcasting\\BroadcastManager", "via": "connection",
+    "Broadcast": {"service": "\\Illuminate\\Broadcasting\\BroadcastManager", "via": "connection", "extra": BROADCAST_EXTRA,
                   "comment": "Laravel's broadcasting factory accessor; the manager the application binds."},
     "Bus": {"service": "\\Illuminate\\Bus\\Dispatcher", "fake": "BusFake", "extra": BUS_FAKE,
             "comment": "Laravel resolves the dispatcher contract; the concrete dispatcher carries the methods its facade documents. BusFake implements the contract, not the final dispatcher, so it is kept beside it."},
@@ -488,7 +528,7 @@ FACADES = {
                "comment": "Laravel's 'cookie' accessor: the queueing cookie jar."},
     "Crypt": {"service": "\\Illuminate\\Encryption\\Encrypter",
               "comment": "Laravel's 'encrypter' accessor."},
-    "DB": {"service": "\\Illuminate\\Database\\DatabaseManager", "via": "connection", "then": "writer",
+    "DB": {"service": "\\Illuminate\\Database\\DatabaseManager", "via": "connection", "then": "writer", "extra": DB_EXTRA,
            "comment": "Laravel's 'db' accessor; the connection methods go through connection(). Laravel's connection holds both PDOs; Hack's ReadWriteConnection wraps a writer and a reader connection, so its own methods route reads, and the remaining Connection methods go to connection()->writer()."},
     "Event": {"service": "\\Illuminate\\Events\\Dispatcher<mixed>", "generic": True,
               "fake": "EventFake<mixed>", "extra": EVENT_FAKE,
@@ -508,8 +548,8 @@ FACADES = {
               "comment": "Laravel's 'image' accessor."},
     "Lang": {"service": "\\Illuminate\\Translation\\Translator",
              "comment": "Laravel's 'translator' accessor."},
-    "Log": {"service": "\\Illuminate\\Log\\LogManager",
-            "comment": "Laravel's 'log' accessor; the manager declares the logger methods itself."},
+    "Log": {"service": "\\Illuminate\\Log\\LogManager", "via": "driver",
+            "comment": "Laravel's 'log' accessor; the manager declares the logging methods itself, and the other logger methods go through driver(), as Laravel's LogManager::__call forwards them."},
     "Mail": {"service": "\\Illuminate\\Mail\\MailManager", "via": "mailer",
              "via_contracts": ["\\Illuminate\\Contracts\\Mail\\Mailer", "\\Illuminate\\Contracts\\Mail\\MailQueue"], "fake": "MailFake", "extra": MAIL_FAKE,
              "comment": "Laravel's 'mail.manager' accessor; the mailer methods go through mailer(), with the mailer contracts' signatures where they have them. MailFake implements the mailer contracts, not the final manager, so it is kept beside it."},
@@ -553,6 +593,8 @@ FACADES = {
 SKIP: dict = {
     # The fake's own wiring into the handler, not part of Laravel's API.
     "Exceptions": ("setFake", "reportWithoutFake"),
+    # Hack-only Logger methods that Laravel's Log facade does not document.
+    "Log": ("channels", "configured", "forContext", "getProcessors", "pushProcessor"),
 }
 
 BUILTIN = {

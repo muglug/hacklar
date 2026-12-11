@@ -218,8 +218,28 @@ final class Event extends Facade {
         );
     }
 
+    public static function makeListener(
+        \Illuminate\Events\EventCallback<mixed> $listener,
+    ): \Illuminate\Events\EventListener<mixed> {
+        return static::getFacadeRoot()->makeListener($listener);
+    }
+
     public static function push(mixed $event): void {
         static::getFacadeRoot()->push($event);
+    }
+
+    public static function resolveConnectionFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return static::getFacadeRoot()->resolveConnectionFromQueueRoute(
+            $queueable,
+        );
+    }
+
+    public static function resolveQueueFromQueueRoute(
+        \Hacklar\QueuedCommand $queueable,
+    ): ?string {
+        return static::getFacadeRoot()->resolveQueueFromQueueRoute($queueable);
     }
 
     public static function setTransactionManagerResolver(

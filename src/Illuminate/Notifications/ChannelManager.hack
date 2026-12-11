@@ -25,6 +25,7 @@ final class ChannelManager
         \Illuminate\Contracts\Notifications\Dispatcher,
         \Illuminate\Contracts\Notifications\Factory {
     use \Illuminate\Support\Traits\Conditionable;
+    use \Illuminate\Support\Queue\Concerns\ResolvesQueueRoutes;
 
     // The resolved notification sender instance.
     protected ?NotificationSender $notificationSender = null;

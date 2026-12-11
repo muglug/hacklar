@@ -179,6 +179,19 @@ final class Router
         return (new RouteRegistrar($this))->whereIn($parameters, $values);
     }
 
+    // Laravel's can(), which starts a new RouteRegistrar through __call.
+    public function can<T>(
+        string $ability,
+        \Illuminate\Auth\Middleware\Authorize<T> $authorize,
+    ): RouteRegistrar {
+        return (new RouteRegistrar($this))->can($ability, $authorize);
+    }
+
+    // Laravel's missing(), which starts a new RouteRegistrar through __call.
+    public function missing(MissingRouteModelHandler $missing): RouteRegistrar {
+        return (new RouteRegistrar($this))->missing($missing);
+    }
+
     public function prefix(string $uri): RouteRegistrar {
         return (new RouteRegistrar($this))->prefix($uri);
     }
@@ -804,6 +817,9 @@ final class Router
         $scopeBindings = $this->group['scope_bindings'] ?? null;
         if ($scopeBindings === true) $route->scopeBindings();
         else if ($scopeBindings === false) $route->withoutScopedBindings();
+        $missing = $this->group['missing'] ?? null;
+        if ($missing is nonnull && $route->getMissing() is null)
+            $route->missing($missing);
     }
 
     // Add the necessary where clauses to the route based on its initial

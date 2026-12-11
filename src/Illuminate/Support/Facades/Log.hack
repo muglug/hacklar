@@ -2,7 +2,9 @@
 namespace Illuminate\Support\Facades;
 
 // Laravel's Log facade: typed forwarders to \Illuminate\Log\LogManager.
-// Laravel's 'log' accessor; the manager declares the logger methods itself.
+// Laravel's 'log' accessor; the manager declares the logging methods itself,
+// and the other logger methods go through driver(), as Laravel's
+// LogManager::__call forwards them.
 final class Log extends Facade {
     <<__Override>>
     protected static function getFacadeAccessor(): string {
@@ -103,11 +105,26 @@ final class Log extends Facade {
         return static::getFacadeRoot()->getDefaultDriver();
     }
 
+    public static function getEventDispatcher(
+    ): ?\Illuminate\Events\Dispatcher<\Illuminate\Log\Events\MessageLogged> {
+        return static::getFacadeRoot()->driver()->getEventDispatcher();
+    }
+
+    public static function getLogger(): vec<\Hacklar\LogChannel> {
+        return static::getFacadeRoot()->driver()->getLogger();
+    }
+
     public static function info(
         \Illuminate\Log\LogMessage $message,
         dict<string, mixed> $context = dict[],
     ): void {
         static::getFacadeRoot()->info($message, $context);
+    }
+
+    public static function listen(
+        (function(\Illuminate\Log\Events\MessageLogged): void) $callback,
+    ): void {
+        static::getFacadeRoot()->driver()->listen($callback);
     }
 
     public static function log(
@@ -135,6 +152,13 @@ final class Log extends Facade {
         static::getFacadeRoot()->setDefaultDriver($name);
     }
 
+    public static function setEventDispatcher(
+        \Illuminate\Events\Dispatcher<\Illuminate\Log\Events\MessageLogged>
+            $dispatcher,
+    ): void {
+        static::getFacadeRoot()->driver()->setEventDispatcher($dispatcher);
+    }
+
     public static function shareContext(
         dict<string, mixed> $context,
     ): \Illuminate\Log\LogManager {
@@ -152,6 +176,15 @@ final class Log extends Facade {
         return static::getFacadeRoot()->stack($channels, $channel);
     }
 
+    public static function unless(
+        mixed $value = null,
+        ?(function(\Illuminate\Log\Logger, mixed): mixed) $callback = null,
+        ?(function(\Illuminate\Log\Logger, mixed): mixed) $default = null,
+    ): \Illuminate\Log\Logger {
+        return static::getFacadeRoot()->driver()
+            ->unless($value, $callback, $default);
+    }
+
     public static function warning(
         \Illuminate\Log\LogMessage $message,
         dict<string, mixed> $context = dict[],
@@ -159,9 +192,32 @@ final class Log extends Facade {
         static::getFacadeRoot()->warning($message, $context);
     }
 
+    public static function when(
+        mixed $value = null,
+        ?(function(\Illuminate\Log\Logger, mixed): mixed) $callback = null,
+        ?(function(\Illuminate\Log\Logger, mixed): mixed) $default = null,
+    ): \Illuminate\Log\Logger {
+        return static::getFacadeRoot()->driver()
+            ->when($value, $callback, $default);
+    }
+
+    public static function withContext(
+        dict<string, mixed> $context = dict[],
+    ): \Illuminate\Log\Logger {
+        return static::getFacadeRoot()->driver()->withContext($context);
+    }
+
     public static function withoutContext(
         ?vec<string> $keys = null,
     ): \Illuminate\Log\LogManager {
         return static::getFacadeRoot()->withoutContext($keys);
+    }
+
+    public static function write(
+        \Hacklar\LogLevel $level,
+        \Illuminate\Log\LogMessage $message,
+        dict<string, mixed> $context = dict[],
+    ): void {
+        static::getFacadeRoot()->driver()->write($level, $message, $context);
     }
 }

@@ -6,7 +6,12 @@ use type Illuminate\Database\{
     MultipleRecordsFoundException,
     RecordsNotFoundException,
 };
+use type HackCompat\View\Engines\CallbackEngine;
+use type HackCompat\View\ViewRegistry;
+use type Illuminate\Container\Container;
 use type Illuminate\Foundation\Exceptions\Handler;
+use type Illuminate\View\Engines\EngineResolver;
+use type Illuminate\View\Factory;
 use type Illuminate\Http\Request;
 use type Illuminate\Session\{ArraySessionHandler, Store};
 use type Illuminate\Support\Lottery;
@@ -46,11 +51,12 @@ final class FoundationExceptionsHandlerTestCustomException extends \Exception {}
  *   testReturnsJsonWithStackTraceWhenAjaxRequestAndDebugTrue.
  * - Symfony's SuspiciousOperationException is not ported:
  *   testSuspiciousOperationReturns400WithoutReporting.
- * - The error-view lookup cases (view resolution by status name through the
- *   Blade finder): testItReturnsSpecificErrorViewIfExists,
- *   testItReturnsFallbackErrorViewIfExists, testItReturnsNullIfNoErrorViewExists,
- *   testItDoesNotCrashIfErrorViewThrowsWhileRenderingAndDebugFalse,
- *   testItDoesNotCrashIfErrorViewThrowsWhileRenderingAndDebugTrue.
+ * - The error-view cases register "errors::<status>" callback views in a
+ *   view factory bound in the global container, in place of Laravel's
+ *   FakeErrorViewFactory; there are no error view paths to register. The
+ *   handler is final, so they render through handle() and check the page
+ *   rather than call getHttpExceptionView() from a subclass.
+ *   testRendersRegisteredErrorView is a Hack addition.
  * - The PHPUnit assertThrows/assertDoesntThrow cases, which test PHPUnit's
  *   own failure messages: testAssertExceptionIsThrown,
  *   testAssertNoExceptionIsThrown.
@@ -85,6 +91,113 @@ final class FoundationExceptionsHandlerTest extends TestCase {
                 );
             }),
         );
+    }
+
+    <<__Override>>
+    protected function tearDown(): void {
+        Container::setInstance(null);
+    }
+
+    // Binds a view factory with the given callback views in the global
+    // container, where getHttpExceptionView() looks.
+    private static function bindErrorViews(
+        dict<string, \HackCompat\View\ViewRenderer> $views,
+    ): void {
+        $registry = new ViewRegistry();
+        foreach ($views as $name => $renderer)
+            $registry->callback($name, $renderer);
+        $resolver = new EngineResolver();
+        $resolver->register('callback', () ==> new CallbackEngine($registry));
+        $container = new Container();
+        $container->instance<Factory>(new Factory($resolver, $registry));
+        Container::setInstance($container);
+    }
+
+    public function testItReturnsSpecificErrorViewIfExists(): void {
+        self::bindErrorViews(dict[
+            'errors::502' => async $_ ==> 'specific',
+            'errors::5xx' => async $_ ==> 'fallback',
+        ]);
+
+        self::assertSame('specific', $this->errorPage(502)->body);
+    }
+
+    public function testItReturnsFallbackErrorViewIfExists(): void {
+        self::bindErrorViews(dict['errors::5xx' => async $_ ==> 'fallback']);
+
+        self::assertSame('fallback', $this->errorPage(502)->body);
+    }
+
+    public function testItReturnsNullIfNoErrorViewExists(): void {
+        self::bindErrorViews(dict['errors::5xx' => async $_ ==> 'fallback']);
+
+        // Without an errors::404 or errors::4xx view, the built-in page.
+        self::assertTrue(
+            Str\contains($this->errorPage(404)->body, '<h1>404</h1>'),
+        );
+    }
+
+    public function testRendersRegisteredErrorView(): void {
+        self::bindErrorViews(dict[
+            'errors::404' => async $data ==> {
+                $e = $data['exception'] ?? null;
+                $errors = $data['errors'] ?? null;
+                return 'Custom '.
+                    ($e is \Throwable ? $e->getMessage() : '').
+                    ($errors is \Illuminate\Support\ViewErrorBag ? ' bag' : '');
+            },
+        ]);
+
+        $response = $this->errorPage(404, 'missing');
+
+        self::assertSame(404, $response->status);
+        self::assertSame('Custom missing bag', $response->body);
+        self::assertSame('no-store', $response->headers['Cache-Control'] ?? '');
+    }
+
+    public function testItDoesNotCrashIfErrorViewThrowsWhileRenderingAndDebugFalse(
+    ): void {
+        // When debug is false, the exception thrown while rendering the
+        // error view should not bubble as this may trigger an infinite loop.
+        self::bindErrorViews(dict[
+            'errors::404' => async $_ ==> {
+                throw new \Exception('Rendering this view throws an exception');
+            },
+        ]);
+
+        $response = $this->errorPage(404);
+
+        self::assertSame(404, $response->status);
+        self::assertSame('error', $this->log(0)['level'] ?? null);
+    }
+
+    public function testItDoesNotCrashIfErrorViewThrowsWhileRenderingAndDebugTrue(
+    ): void {
+        // When debug is true, it is OK to bubble the exception thrown while
+        // rendering the error view.
+        self::bindErrorViews(dict[
+            'errors::404' => async $_ ==> {
+                throw new \Exception('Rendering this view throws an exception');
+            },
+        ]);
+        $this->handler = $this->newHandler(true);
+
+        self::assertThrows(
+            \Exception::class,
+            () ==> $this->errorPage(404),
+            'Rendering this view throws an exception',
+        );
+    }
+
+    private function errorPage(
+        int $status,
+        string $message = '',
+    ): \Illuminate\Http\Response {
+        return $this->handler
+            ->handle(
+                self::request(),
+                new \Hacklar\HttpError($status, $message),
+            );
     }
 
     private static function request(string $accept = 'text/html'): Request {
