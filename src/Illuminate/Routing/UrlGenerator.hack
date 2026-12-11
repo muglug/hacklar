@@ -6,10 +6,7 @@ use type Illuminate\Contracts\Routing\UrlGenerator as UrlGeneratorContract;
 use type Illuminate\Http\Request;
 use type Illuminate\Routing\Exceptions\InvalidSignatureException;
 
-case type SignedUrlExpiration = int
-    | \DateTime
-    | \DateTimeImmutable
-    | \DateInterval;
+type SignedUrlExpiration = \Illuminate\Support\TimeDelay;
 case type SignatureQueryIgnore = keyset<string> | (function(string): bool);
 case type UrlSigningKeys = string | vec<string>;
 type UrlSigningKeyResolver = (function(): UrlSigningKeys);

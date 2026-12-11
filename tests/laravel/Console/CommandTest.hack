@@ -96,7 +96,7 @@ final class CommandTest extends TestCase {
             $commandInput->date(1)?->format('Y-m-d'),
         );
         self::assertSame(5, $commandInput->integer('limit'));
-        self::assertSame('admin', $commandInput->string(2));
+        self::assertSame('admin', $commandInput->string(2)->toString());
         self::assertSame('admin', $commandInput->arguments[2] ?? null);
         self::assertSame('user', $commandInput->option('role'));
     }

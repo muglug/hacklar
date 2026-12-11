@@ -620,7 +620,7 @@ async function console_command_helpers(): Awaitable<void> {
             $data->has('tag', 'force') &&
             $data->missing('other') &&
             $data->filled('limit') &&
-            $data->string('tag') === 'docs' &&
+            $data->string('tag')->toString() === 'docs' &&
             $data->boolean('force') === true &&
             $data->boolean('other') === false &&
             $data->integer('limit') === 7 &&

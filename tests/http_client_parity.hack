@@ -495,30 +495,31 @@ function fluent_string_data(): void {
         return 'fallback';
     };
     invariant(
-        $input->str('data.id', $default, true) === '5' &&
-            $input->string('data.number') === '1.5' &&
-            $input->string('data.label', $default, true) ===
+        $input->str('data.id', $default, true)->toString() === '5' &&
+            $input->string('data.number')->toString() === '1.5' &&
+            $input->string('data.label', $default, true)->toString() ===
                 'Question denied' &&
-            $input->string('data.code') === '005' &&
-            $input->string('true') === '1' &&
-            $input->string('false') === '' &&
-            $input->string('nil', $default) === '' &&
-            $input->string('empty', $default, true) === '' &&
+            $input->string('data.code')->toString() === '005' &&
+            $input->string('true')->toString() === '1' &&
+            $input->string('false')->toString() === '' &&
+            $input->string('nil', $default)->toString() === '' &&
+            $input->string('empty', $default, true)->toString() === '' &&
             $calls->value === 0,
         'String accessors retain text, stringify scalars and stringable objects, and distinguish null from a missing key',
     );
     invariant(
-        $input->str('list', $default, true) === 'fallback' &&
-            $input->string('false', 'default', true) === 'default' &&
-            $input->str('missing', $default) === 'fallback' &&
-            $input->string('nil', $default, true) === 'fallback' &&
+        $input->str('list', $default, true)->toString() === 'fallback' &&
+            $input->string('false', 'default', true)->toString() ===
+                'default' &&
+            $input->str('missing', $default)->toString() === 'fallback' &&
+            $input->string('nil', $default, true)->toString() === 'fallback' &&
             $calls->value === 3,
         'Strict text falls back for unsupported input and evaluates each lazy default once',
     );
     $rejected = false;
     try {
         invariant(
-            $input->string('list') === '',
+            $input->string('list')->toString() === '',
             'Expected unsupported text input to throw',
         );
     } catch (\InvalidArgumentException $_) {

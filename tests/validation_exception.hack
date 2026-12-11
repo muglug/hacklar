@@ -146,7 +146,9 @@ final class ControlledValidationForm extends FormRequest<ControlledFormData> {
         ]);
         $validator->field('later', vec[Validator::required()]);
         $validator->check();
-        return shape('name' => $validator->safe()->string('normalized'));
+        return shape(
+            'name' => $validator->safe()->string('normalized')->toString(),
+        );
     }
 
     <<__Override>>

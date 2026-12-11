@@ -1,5 +1,7 @@
 namespace Illuminate\Queue;
 
+use type Illuminate\Support\TimeDelay;
+
 use type Illuminate\Contracts\Queue\Job as JobContract;
 use type Illuminate\Queue\Jobs\FakeJob;
 
@@ -38,7 +40,7 @@ trait InteractsWithQueue {
     }
 
     // Release the job back into the queue after (n) seconds.
-    public function release(mixed $delay = 0): void {
+    public function release(TimeDelay $delay = 0): void {
         $seconds = $delay is int ? $delay : $this->secondsUntil($delay);
         $this->job?->release($seconds);
     }
@@ -149,7 +151,7 @@ trait InteractsWithQueue {
     // Assert that the job was released back onto the queue, after $delay
     // seconds or a DateTime/DateInterval when one is given.
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
-    public function assertReleased(mixed $delay = null): this {
+    public function assertReleased(?TimeDelay $delay = null): this {
         $job = $this->fakeJob();
         invariant(
             $job->isReleased(),

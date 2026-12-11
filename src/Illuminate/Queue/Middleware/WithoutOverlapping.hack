@@ -1,5 +1,7 @@
 namespace Illuminate\Queue\Middleware;
 
+use type Illuminate\Support\TimeDelay;
+
 use type Illuminate\Cache\Repository as Cache;
 use type Illuminate\Container\Container;
 
@@ -26,9 +28,11 @@ final class WithoutOverlapping
     public function __construct(
         public string $key = '',
         public ?int $releaseAfter = 0,
-        mixed $expiresAfter = 0,
+        \Illuminate\Support\TimeDelayEnd $expiresAfter = 0,
     ) {
-        $this->expiresAfter = $this->secondsUntil($expiresAfter);
+        $this->expiresAfter = $expiresAfter is int
+            ? $expiresAfter
+            : $this->secondsUntil($expiresAfter);
     }
 
     // Hack-only: the settings a queued through() list carries.
@@ -95,7 +99,7 @@ final class WithoutOverlapping
     }
 
     // Set the maximum number of seconds that can elapse before the lock is released.
-    public function expireAfter(mixed $expiresAfter): this {
+    public function expireAfter(TimeDelay $expiresAfter): this {
         $this->expiresAfter = $this->secondsUntil($expiresAfter);
         return $this;
     }

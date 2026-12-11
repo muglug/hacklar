@@ -205,7 +205,7 @@ final class ComponentAttributeBag
         arraykey $key,
         ?InputStringDefault $default = null,
         bool $strict = false,
-    ): string {
+    ): \Illuminate\Support\Stringable {
         return $this->interactsWithData()->str($key, $default, $strict);
     }
 
@@ -214,7 +214,7 @@ final class ComponentAttributeBag
         ?InputStringDefault $default = null,
         /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
         bool $strict = false,
-    ): string {
+    ): \Illuminate\Support\Stringable {
         return $this->interactsWithData()->string($key, $default, $strict);
     }
 

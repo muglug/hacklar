@@ -4,7 +4,7 @@ use namespace HH\Lib\{C, Math, Regex};
 use type Illuminate\Cache\RateLimiting\Limit;
 use type Illuminate\Http\Response;
 
-case type Decay = int | \DateInterval | \DateTime | \DateTimeImmutable;
+type Decay = \Illuminate\Support\TimeDelay;
 
 case type LimiterResult = null
     | Limit

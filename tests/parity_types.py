@@ -189,6 +189,26 @@ class NarrowingTest(unittest.TestCase):
         self.assertIsNone(rule("Illuminate\\Contracts\\Container\\Container", "Illuminate\\Http\\Request",
                                subclass=hierarchy))
 
+    def test_noreturn_for_a_method_that_always_throws(self):
+        self.assertEqual(rule("void", "noreturn", parameter=False), "return_narrowed")
+        self.assertEqual(rule("string|null", "noreturn", parameter=False), "return_narrowed")
+        self.assertIsNone(rule("noreturn", "void", parameter=False))
+
+    def test_enum_names_for_class_strings(self):
+        self.assertEqual(rule("class-string<Illuminate\\Status>", "enum<Illuminate\\Status>"), "parameter_narrowed")
+        self.assertEqual(rule("class-string", "HH\\enumname<Illuminate\\Status>"), "parameter_narrowed")
+        self.assertEqual(rule("string", "enum<Illuminate\\Status>"), "parameter_narrowed")
+        self.assertIsNone(rule("class-string<Illuminate\\Status>", "enum<Illuminate\\Other>"))
+        self.assertIsNone(rule("int", "enum<Illuminate\\Status>"))
+
+    def test_native_date_time_classes_implement_the_interface(self):
+        self.assertEqual(rule("DateTimeInterface|DateInterval|int",
+                              "int|\\DateInterval|\\DateTime|\\DateTimeImmutable"), "parameter_narrowed")
+        self.assertEqual(rule("DateTimeInterface", "DateTimeImmutable", parameter=False), "return_narrowed")
+        self.assertIsNone(rule("DateTimeImmutable", "DateTimeInterface"))
+        self.assertIsNone(rule("DateTime", "DateTimeImmutable"))
+        self.assertIsNone(rule("DateTimeInterface|int", "DateInterval"))
+
     def test_error_members_need_a_throw(self):
         self.assertEqual(rule("string|null", "string", parameter=False, throws=True), "return_error_member_thrown")
         self.assertEqual(rule("string|false", "string", parameter=False, throws=True), "return_error_member_thrown")

@@ -1,5 +1,7 @@
 namespace Illuminate\Queue;
 
+use type Illuminate\Support\TimeDelay;
+
 use namespace HH\Lib\{C, Regex, SecureRandom, Str, Vec};
 use type Illuminate\Events\Dispatcher;
 use type Illuminate\Support\Collection;
@@ -116,7 +118,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
     // Push a new job onto the queue after (n) seconds: a number of seconds,
     // a DateTimeInterface or a DateInterval.
     public function later(
-        mixed $delay,
+        TimeDelay $delay,
         QueuePushable $job,
         string $data = '',
         ?string $queue = null,
@@ -127,7 +129,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
             $this->createPayload($job, $resolved, $data, $delay),
             $queue,
             $delay,
-            ($payload, $queue, $delay) ==> $this->pushRaw(
+            ($payload, $queue, $_) ==> $this->pushRaw(
                 $payload,
                 $queue,
                 dict['delay' => $this->secondsUntil($delay)],
@@ -139,7 +141,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
     /* HAKANA_IGNORE[UnusedReturnValue] Laravel API. */
     public function laterOn(
         string $queue,
-        mixed $delay,
+        TimeDelay $delay,
         QueuePushable $job,
         string $data = '',
     ): Awaitable<string> {
@@ -206,7 +208,8 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
         dict<string, mixed> $options = dict[],
     ): Awaitable<string> {
         list($id, $job, $data) = self::rawDelivery($payload);
-        $delay = $options['delay'] ?? null;
+        $delay = $options['delay'] ?? 0;
+        invariant($delay is int, 'The delay option holds seconds.');
         await $this->forQueue($this->resolveQueue($queue))
             ->publishMessage(
                 shape(
@@ -277,7 +280,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
         QueuePushable $job,
         string $queue,
         string $data = '',
-        mixed $delay = null,
+        ?TimeDelay $delay = null,
     ): string {
         $value = $this->createPayloadArray($job, $queue, $data);
         $value['delay'] =
@@ -435,8 +438,8 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
         QueuePushable $job,
         string $payload,
         ?string $queue,
-        mixed $delay,
-        (function(string, ?string, mixed): Awaitable<string>) $callback,
+        ?TimeDelay $delay,
+        (function(string, ?string, ?TimeDelay): Awaitable<string>) $callback,
     ): Awaitable<string> {
         $name = $job is string ? $job : $job->entry['name'];
         $resolved = $this->resolveQueue($queue);
@@ -517,7 +520,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
         string $queue,
         string $job,
         string $payload,
-        mixed $delay,
+        ?TimeDelay $delay,
     ): Awaitable<void> {
         $events = $this->queueEvents;
         if ($events is null) return;
@@ -536,7 +539,7 @@ abstract class Queue implements \Illuminate\Contracts\Queue\ClearableQueue {
         string $jobId,
         string $job,
         string $payload,
-        mixed $delay,
+        ?TimeDelay $delay,
     ): Awaitable<void> {
         $events = $this->queueEvents;
         if ($events is null) return;

@@ -254,7 +254,7 @@ trait InteractsWithData {
         arraykey $key,
         ?InputStringDefault $default = null,
         bool $strict = false,
-    ): string {
+    ): \Illuminate\Support\Stringable {
         return $this->string($key, $default, $strict);
     }
 
@@ -262,6 +262,16 @@ trait InteractsWithData {
         arraykey $key,
         ?InputStringDefault $default = null,
         bool $strict = false,
+    ): \Illuminate\Support\Stringable {
+        return new \Illuminate\Support\Stringable(
+            $this->stringValue($key, $default, $strict),
+        );
+    }
+
+    private function stringValue(
+        arraykey $key,
+        ?InputStringDefault $default,
+        bool $strict,
     ): string {
         $fallback = () ==> $default is null || $default is string
             ? $default ?? ''

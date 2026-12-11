@@ -192,7 +192,7 @@ final class FoundationFormRequestTest extends TestCase {
         self::assertSame('users', $form->path());
         self::assertSame('example.com', $form->getHost());
         self::assertSame(' Taylor ', $form->input('name'));
-        self::assertSame(' Taylor ', $form->string('name'));
+        self::assertSame(' Taylor ', $form->string('name')->toString());
         self::assertTrue($form->boolean('admin'));
         self::assertTrue($form->has('name'));
         self::assertSame('2', $form->query('page'));

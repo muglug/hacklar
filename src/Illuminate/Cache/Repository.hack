@@ -36,7 +36,7 @@ case type RepositoryEvent = CacheEvent
     | CacheFailedOver;
 
 // A time to live: seconds, an interval from now, or an absolute time.
-case type Ttl = int | \DateInterval | \DateTime | \DateTimeImmutable;
+type Ttl = \Illuminate\Support\TimeDelay;
 
 // Laravel's many() takes a list of keys, or keys mapped to defaults.
 case type ManyKeys = vec<string> | dict<string, mixed>;
@@ -697,8 +697,7 @@ class Repository implements \Illuminate\Contracts\Cache\Repository {
                 0,
                 (int)$duration->getTimestamp() - $this->currentTime(),
             );
-        $seconds = $duration as int;
-        return $seconds > 0 ? $seconds : 0;
+        return $duration > 0 ? $duration : 0;
     }
 
     public function getName(): ?string {

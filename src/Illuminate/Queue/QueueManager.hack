@@ -18,10 +18,7 @@ use type Illuminate\Queue\Events\{
 };
 use type Hacklar\QueuePauseState;
 
-case type QueuePauseDuration = int
-    | \DateTime
-    | \DateTimeImmutable
-    | \DateInterval;
+type QueuePauseDuration = \Illuminate\Support\TimeDelay;
 case type JobDurationThreshold = int
     | float
     | \DateTime

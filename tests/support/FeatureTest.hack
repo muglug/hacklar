@@ -56,7 +56,7 @@ final class FeatureTest extends \Illuminate\Foundation\Testing\TestCase {
     // localhost as given.
     <<__Override>>
     protected function prepareUrlForRequest(
-        \Illuminate\Support\UriString $uri,
+        \Illuminate\Foundation\Testing\Concerns\RequestUri $uri,
     ): string {
         $uri = $uri is string ? $uri : $uri->__toString();
         if (

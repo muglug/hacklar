@@ -532,11 +532,19 @@ def strictly(check, php, hack, context):
         context.narrow = saved
 
 
+# Native classes and the native interfaces they implement (Hack source has no
+# declarations for them, so the Hack-subclass check cannot see these).
+NATIVE_IMPLEMENTS = {"DateTime": {"DateTimeInterface"}, "DateTimeImmutable": {"DateTimeInterface"}}
+
+
 def narrow_leaf(php, hack, context):
-    """Narrowing-mode leaves (NARROWING in the rules table): Hack's bottom type, a
-    class for PHP `object`, a class-name string for `string`, a Hack subclass or
-    implementation of the PHP class, and a Hack tuple or array for `iterable`."""
-    if hack == ("name", "nothing", ()):
+    """Narrowing-mode leaves (NARROWING in the rules table): Hack's bottom types
+    (`nothing`, and `noreturn` for a method that always throws), a
+    class for PHP `object`, a class-name string for `string`, an enum name for
+    `string` or `class-string` (type arguments compared exactly), a Hack subclass or
+    implementation of the PHP class (NATIVE_IMPLEMENTS for native classes), and a
+    Hack tuple or array for `iterable`."""
+    if hack in {("name", "nothing", ()), ("name", "noreturn", ())}:
         return True
     if php[0] != "name":
         return False
@@ -555,7 +563,11 @@ def narrow_leaf(php, hack, context):
         args = php[2]
         as_array = ("name", "array", args)
         return match_array(as_array, hack, context)
-    if p == "string" and h == "classname":
+    if p == "string" and h in {"classname", "enum", "enumname"}:
+        return True
+    if p == "classname" and h in {"enum", "enumname"}:
+        return not php[2] or strictly(match_args, php[2], hack[2], context)
+    if p.lstrip("\\") in NATIVE_IMPLEMENTS.get(h.lstrip("\\"), ()):
         return True
     if (context.subclass is not None and (p == "object" or p not in BUILTINS) and h not in BUILTINS
             and h not in context.hack_generics and h not in context.hack_class_generics):
@@ -713,12 +725,17 @@ def types_match(php_type, hack_type, context):
 #                                                              union member (string-callable, class-string
 #                                                              or array alternatives, null), an array or
 #                                                              Traversable element narrowed (Hack arrays
-#                                                              and Traversable are covariant), `nothing`,
+#                                                              and Traversable are covariant), `nothing`
+#                                                              or `noreturn` (a method that always throws),
 #                                                              a tuple or Hack array for `iterable`, a
-#                                                              classname<T> for `string`, a Hack class
+#                                                              classname<T> for `string`, an enum<T>
+#                                                              (enumname) for `string` or
+#                                                              class-string<T>, a Hack class
 #                                                              for `object`, a Hack class that extends or
 #                                                              implements the PHP class (class type
-#                                                              arguments still compared exactly)
+#                                                              arguments still compared exactly), and
+#                                                              DateTime or DateTimeImmutable for
+#                                                              DateTimeInterface
 #  return_error_member_thrown        T|null, T|false (return)  T, when the Hack method body throws: the
 #                                                              error result becomes an exception. A return
 #                                                              dropping null or false without a throw in
@@ -785,7 +802,7 @@ def dropped_error_members(php_type, hack_tree):
     php = parse_type(php_type)
     written = {m[1].lower() for m in members(php) if m[0] == "name"}
     hack = {m[1] for m in members(hack_tree) if m[0] == "name"}
-    if "mixed" in hack:
+    if "mixed" in hack or hack & {"nothing", "noreturn"}:
         return set()
     return ({"null"} & written - hack) | ({"false"} & written if "bool" not in hack else set())
 
