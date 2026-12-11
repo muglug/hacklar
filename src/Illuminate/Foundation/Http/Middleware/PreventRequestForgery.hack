@@ -25,9 +25,11 @@ class PreventRequestForgery {
         \Illuminate\Http\Request $request,
         \HackCompat\Handler $next,
     ): Awaitable<\Illuminate\Http\Response> {
+        // Unlike Laravel, an excluded path (a webhook) stays stateless: it
+        // gets no XSRF-TOKEN cookie and may have no session.
+        if ($this->inExceptArray($request)) return await $next($request);
         if (
             $this->isReading($request) ||
-            $this->inExceptArray($request) ||
             $this->hasValidOrigin($request) ||
             $this->tokensMatch($request)
         ) {
