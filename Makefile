@@ -919,6 +919,9 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Migration/StatusCommandTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Container/BuildableIntegrationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Filesystem/FilesystemServiceProviderTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Middleware/VitePreloadingTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Migration/MigratorTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Image/ImageTest.hack
 
 test-http: hhbc
 	python3 tests/http_server.py

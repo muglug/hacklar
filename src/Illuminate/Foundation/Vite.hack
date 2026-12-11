@@ -31,9 +31,11 @@ type ViteAssetPathResolver = (function(string, ?bool): string);
  * resolvers are closures (Laravel also takes an attribute array). The
  * development server is the configured origin, read when no hot file holds
  * one. Built assets are root-relative URLs unless createAssetPathsUsing()
- * names a resolver.
+ * names a resolver. The class and its preloaded assets are open to
+ * subclasses, as in Laravel.
  */
-final class Vite {
+/* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel's Vite is open to subclasses. */
+class Vite {
     const dict<string, string> CONTENT_TYPES = dict[
         'avif' => 'image/avif',
         'css' => 'text/css',
@@ -65,7 +67,7 @@ final class Vite {
     private ?string $nonce = null;
     private ?string $integrityKey = 'integrity';
     private vec<string> $entryPoints = vec[];
-    private dict<string, dict<string, string>> $preloadedAssets = dict[];
+    protected dict<string, dict<string, string>> $preloadedAssets = dict[];
     private ?ViteFonts $fonts = null;
     private vec<ViteTagAttributesResolver> $scriptTagAttributesResolvers =
         vec[];
@@ -501,7 +503,7 @@ final class Vite {
 
     // Get the path to a given file in the public directory: the asset
     // root's parent.
-    /* HAKANA_IGNORE[UnusedPrivateMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function publicPath(string $path): string {
         return \dirname($this->assetRoot).'/'.Str\trim_left($path, '/');
     }

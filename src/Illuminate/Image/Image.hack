@@ -303,7 +303,7 @@ final class Image
     }
 
     // Store the processed image on a filesystem disk.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API: the stored path. */
     public function store(
         string $path = '',
         ?string $disk = null,
@@ -313,7 +313,7 @@ final class Image
 
     // Store the processed image on a filesystem disk with public
     // visibility; disks have no per-file visibility here.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API: the stored path. */
     public function storePublicly(
         string $path = '',
         ?string $disk = null,
@@ -344,7 +344,7 @@ final class Image
 
     // Store the processed image on a filesystem disk with public visibility
     // and a given name; disks have no per-file visibility here.
-    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    /* HAKANA_IGNORE[UnusedReturnValue] Laravel API: the stored path. */
     public function storePubliclyAs(
         string $path,
         ?string $name = null,

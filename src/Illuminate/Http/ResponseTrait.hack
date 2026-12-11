@@ -77,6 +77,20 @@ trait ResponseTrait {
         return $this;
     }
 
+    // Hack-only: every value of a header, in order, as Laravel's
+    // $response->headers->all($key) reads them (Set-Cookie excluded).
+    public function headerValues(string $key): vec<string> {
+        $normalized = Str\lowercase($key);
+        foreach ($this->headers as $stored => $value) {
+            if (Str\lowercase($stored) === $normalized)
+                return Vec\concat(
+                    vec[$value],
+                    $this->additionalHeaders[$stored] ?? vec[],
+                );
+        }
+        return vec[];
+    }
+
     public function withoutHeader(ResponseHeaderValues $key): this {
         foreach ($key is string ? vec[$key] : $key as $name) {
             $normalized = Str\lowercase($name);
