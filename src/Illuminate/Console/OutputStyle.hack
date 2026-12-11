@@ -311,10 +311,17 @@ class OutputStyle implements Contracts\NewLineAware {
         string $question,
         ?string $default = null,
         ?(function(string): ?string) $validate = null,
+        bool $multiline = false,
     ): Awaitable<string> {
         $answer = $this->askQuestion($question);
         if ($answer is nonnull) return self::answerText($answer);
-        return await $this->prompt($question, $default, $validate, false);
+        return await $this->prompt(
+            $question,
+            $default,
+            $validate,
+            false,
+            $multiline,
+        );
     }
 
     // The answer to a question, or null to read it from the input.
@@ -356,6 +363,7 @@ class OutputStyle implements Contracts\NewLineAware {
         ?string $default,
         ?(function(string): ?string) $validate,
         bool $hidden,
+        bool $multiline = false,
     ): Awaitable<string> {
         while (true) {
             $answer = $default;
@@ -368,9 +376,12 @@ class OutputStyle implements Contracts\NewLineAware {
                     await $this->output->writeAllAsync(
                         $question.
                         ($default is null ? '' : ' ['.$default.']').
+                        ($multiline ? ' (press Ctrl+D to continue)' : '').
                         ' ',
                     );
-                    $line = await $this->readLine();
+                    $line = await (
+                        $multiline ? $this->readMultiline() : $this->readLine()
+                    );
                 }
                 if ($line is null)
                     throw new \Hacklar\CommandUsageError(
@@ -388,6 +399,19 @@ class OutputStyle implements Contracts\NewLineAware {
                 );
             await $this->error($error ?? 'Invalid answer');
         }
+    }
+
+    // Symfony's multiline question: lines up to end of input (Ctrl+D) or
+    // an empty first line, trimmed as a trimmable question is.
+    private async function readMultiline(): Awaitable<?string> {
+        $lines = vec[];
+        while (true) {
+            $line = await $this->readLine();
+            if ($line is null) break;
+            if ($line === '' && C\is_empty($lines)) return '';
+            $lines[] = $line;
+        }
+        return C\is_empty($lines) ? null : Str\trim(Str\join($lines, "\n"));
     }
 
     private async function readSecret(): Awaitable<?string> {

@@ -14,6 +14,10 @@ use type Illuminate\Database\Schema\Grammars\{GrammarConfig, SQLiteGrammar};
  * Connections are in-memory SQLite databases; the prefixed connections
  * become builders over a grammar configured with the prefix.
  *
+ * testSchemaConnectionUsesTheNamedConnection checks Schema::connection()
+ * on two managed connections, as the prefixed cases do with
+ * Schema::connection('sqlite-with-prefix').
+ *
  * Added: testRenameDropAndForeignKeyConstraints covers rename(),
  * dropIfExists(), dropAllViews(), getForeignKeys() and
  * withoutForeignKeyConstraints(), which the migrator relies on.
@@ -90,6 +94,40 @@ final class DatabaseSchemaBuilderTest extends TestCase {
         );
 
         self::assertContains('example_table1_name_index', $indexes);
+    }
+
+    public async function testSchemaConnectionUsesTheNamedConnection(
+    ): Awaitable<void> {
+        $default = await SQLiteConnector::open(':memory:');
+        $other = await SQLiteConnector::open(':memory:');
+        $manager = new \Illuminate\Database\DatabaseManager();
+        $manager->add('default', $default, null);
+        $manager->add('other', $other, null);
+        $app = new \Illuminate\Container\Container();
+        $app->instance<\Illuminate\Database\DatabaseManager>($manager);
+        $app->instance<\Illuminate\Database\Connection>($default);
+        \Illuminate\Support\Facades\Facade::setFacadeApplication($app);
+        try {
+            await \Illuminate\Support\Facades\Schema::connection('other')
+                ->create('table1', (Blueprint $table) ==> {
+                    $table->integer('id');
+                });
+
+            self::assertTrue(await $other->getSchemaBuilder()
+                ->hasTable('table1'));
+            self::assertFalse(
+                await $default->getSchemaBuilder()->hasTable('table1'),
+            );
+            self::assertFalse(
+                await \Illuminate\Support\Facades\Schema::hasTable('table1'),
+            );
+            self::assertFalse(
+                await \Illuminate\Support\Facades\Schema::connection(null)
+                    ->hasTable('table1'),
+            );
+        } finally {
+            \Illuminate\Support\Facades\Facade::setFacadeApplication(null);
+        }
     }
 
     public async function testRenameDropAndForeignKeyConstraints(

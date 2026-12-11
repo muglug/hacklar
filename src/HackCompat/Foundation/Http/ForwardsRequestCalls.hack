@@ -492,10 +492,6 @@ trait ForwardsRequestCalls {
         return $this->request()->isPrecognitive();
     }
 
-    public function isForm(): bool {
-        return $this->request()->isForm();
-    }
-
     public function old(?string $key = null, mixed $default = null): mixed {
         return $this->request()->old($key, $default);
     }

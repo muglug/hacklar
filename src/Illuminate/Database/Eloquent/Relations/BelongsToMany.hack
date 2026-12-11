@@ -1073,7 +1073,7 @@ class BelongsToMany<
             );
             $pivot->setRelatedModel($this->getRelated());
         }
-        $this->applyChaperonesToPivot($pivot, $this->parent);
+        $this->applyDeclaringChaperoneToPivot($pivot, $this->parent);
         return $pivot;
     }
 

@@ -9,8 +9,8 @@ use type Hacklar\RelationLabel;
  * keys; here it takes the pivot model's typed relation labels, whose
  * value types must accept the parent and related models, so there is
  * nothing to guess, and an omitted label sets nothing. Related models are
- * not hydrated with their pivots here (see BelongsToMany), so the related
- * model is only set where one is given.
+ * not hydrated with their pivots here (see BelongsToMany), so the pivots
+ * the relation builds get only the declaring model.
  */
 trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
     // The names of the pivot relations chaperone() set, read from a pivot.
@@ -64,16 +64,27 @@ trait SupportsPivotInverseRelations<TParent, TModel, TPivot> {
         return $this;
     }
 
+    // Laravel sets both models on the pivot it hydrates onto each related
+    // model. Related models are not hydrated with pivots here, so the
+    // relation's own pivots get only the declaring model
+    // (applyDeclaringChaperoneToPivot()); this sets both where a related
+    // model and its pivot are at hand.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     protected function applyChaperonesToPivot(
         TPivot $pivot,
         TParent $declaring,
-        /* HAKANA_IGNORE[UnusedOptionalParameter] Laravel API. */
-        ?TModel $related = null,
+        TModel $related,
+    ): void {
+        $this->applyDeclaringChaperoneToPivot($pivot, $declaring);
+        $assign = $this->relatedInverseAssignment;
+        if ($assign is nonnull) $assign($pivot, $related);
+    }
+
+    private function applyDeclaringChaperoneToPivot(
+        TPivot $pivot,
+        TParent $declaring,
     ): void {
         $assign = $this->declaringInverseAssignment;
         if ($assign is nonnull) $assign($pivot, $declaring);
-        $assign = $this->relatedInverseAssignment;
-        if ($assign is nonnull && $related is nonnull)
-            $assign($pivot, $related);
     }
 }

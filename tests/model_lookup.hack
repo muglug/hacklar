@@ -371,7 +371,7 @@ async function model_lookup_route_bindings(Executor $db): Awaitable<void> {
                         },
                     )
                         ->bindModels($bindings);
-                    $group->whereRouteParameter('inline.optional', 'post', $value ==> $value !== 'Second');
+                    ($group->getRoutes()->getByName('inline.optional') as nonnull)->where(dict['post' => $value ==> $value !== 'Second']);
                     $wildcard = $group->named(Method::GET, 'files', '/files/{tail...}', async (Request $request) ==> {
                         $route = $request->route() as nonnull;
                         return new Response($route->originalParameter('tail') ?? '', 200);

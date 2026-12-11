@@ -167,7 +167,7 @@ async function grouped_routes(): Awaitable<void> {
                     $registered[0]->getMetadata('permissions.read') === true,
                 'Delayed resource registration captures all group attributes',
             );
-            $router->whereRouteParameter('tenant.reports.show', 'tenant', $host ==> $host === 'team');
+            ($router->getRoutes()->getByName('tenant.reports.show') as nonnull)->where(dict['tenant' => $host ==> $host === 'team']);
             // Laravel's Route::where([...])->group(...): a registrar's
             // constraints apply to every route in the group.
             $router->where(dict['code' => $code ==> $code === '7'])

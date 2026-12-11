@@ -646,23 +646,6 @@ final class Router
         return (new RouteRegistrar($this))->where($where);
     }
 
-    // Constrains a parameter of an already registered named route, where
-    // Laravel would call where() on the Route itself.
-    public function whereRouteParameter(
-        string $route,
-        string $parameter,
-        (function(string): bool) $allows,
-    ): void {
-        invariant(
-            C\contains(
-                $this->getRouteByName($route)->parameterNames(),
-                $parameter,
-            ),
-            'Unknown route parameter',
-        );
-        $this->getRouteByName($route)->where(dict[$parameter => $allows]);
-    }
-
     public function resourceVerbs(
         dict<string, string> $verbs = dict[],
     ): dict<string, string> {
@@ -1458,10 +1441,12 @@ final class Router
                 throw $error;
             }
         };
-        $middleware = $request->middlewareStack->isDisabled()
-            ? vec[]
-            : $this->gatherRouteMiddleware($route);
-        $request->middlewareStack->selectRoute($middleware);
+        $request->middlewareStack->selectRoute(
+            $request->middlewareStack->isDisabled()
+                ? vec[]
+                : $this->gatherRouteMiddleware($route),
+        );
+        $middleware = $request->middlewareStack->routeMiddleware();
         return (new Pipeline($this->container, $renderException))
             ->send($request)
             ->through(HttpMiddlewareStack::handlers($middleware))

@@ -2250,7 +2250,7 @@ final class HttpRequestTest extends TestCase {
             'application/x-www-form-urlencoded',
             $request->header('content-type'),
         );
-        self::assertTrue($request->isForm());
+        self::assertSame('form', $request->getContentTypeFormat());
     }
 
     public function testCreateRejectsAmbiguousUris(): void {

@@ -494,7 +494,7 @@ function runtimeRoutes(
         ),
     );
     $routes->addRoute(Hacklar\Method::POST, '/login', async $r ==> {
-        $form = $r->isForm();
+        $form = $r->getContentTypeFormat() === 'form';
         if ($form) Hacklar\FormToken::verify($r);
         else if (($r->headers['x-lara-login'] ?? '') !== '1')
             throw new Hacklar\HttpError(403, 'Login header required');

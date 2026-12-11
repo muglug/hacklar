@@ -1408,12 +1408,20 @@ final class Application
             // withoutMiddleware(), skips every middleware.
             if ($this->shouldSkipMiddleware())
                 $request->middlewareStack->disable();
+            // The given middleware withoutMiddleware($middleware) disables.
+            if ($this->bound<\HackCompat\Foundation\DisabledMiddleware>())
+                $request->middlewareStack->exclude(
+                    $this->routes->resolveMiddleware(
+                        $this->get<\HackCompat\Foundation\DisabledMiddleware>()
+                            ->entries(),
+                    ),
+                );
             $request->middlewareStack->selectGlobal($this->middleware);
         }
         if ($request->method === 'POST') {
             // Symfony's method override reads _method from the request
             // body, form or JSON.
-            $method = $request->isForm()
+            $method = $request->getContentTypeFormat() === 'form'
                 ? ($request->form['_method'] ?? null)
                 : $request->input('_method');
             if (

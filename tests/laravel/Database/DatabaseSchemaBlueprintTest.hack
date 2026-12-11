@@ -69,8 +69,11 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             new Blueprint(self::grammar(shape(), $grammar), $table, $callback);
     }
 
-    private static function sql(Blueprint $blueprint): vec<string> {
-        $sqlite = $blueprint->getGrammar() is SQLiteGrammar;
+    private static function sql(
+        Blueprint $blueprint,
+        string $grammar,
+    ): vec<string> {
+        $sqlite = $grammar === 'SQLite';
         return Vec\map(
             $blueprint->toSql(),
             $statement ==> $sqlite
@@ -194,7 +197,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'users', $table ==> {
                 $table->dateTime('created')->useCurrent();
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -216,7 +219,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'users', $table ==> {
                 $table->timestamp('created')->useCurrent();
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -240,7 +243,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
                 $table->string('remove_this');
                 $table->removeColumn('remove_this');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -254,7 +257,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'users', $table ==> {
                 $table->dropColumn('foo');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -272,7 +275,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'comments', $table ==> {
                 $table->morphs('commentable');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -290,7 +293,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'comments', $table ==> {
                 $table->nullableMorphs('commentable');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -310,7 +313,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'comments', $table ==> {
                 $table->morphs('commentable');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -330,7 +333,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'comments', $table ==> {
                 $table->nullableMorphs('commentable');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -350,7 +353,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'comments', $table ==> {
                 $table->morphs('commentable');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -370,7 +373,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'comments', $table ==> {
                 $table->nullableMorphs('commentable');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -388,7 +391,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'posts', $table ==> {
                 $table->tinyText('note');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -406,7 +409,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'posts', $table ==> {
                 $table->tinyText('note')->nullable();
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -428,7 +431,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
                 )
                     ->nullable();
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(
@@ -451,7 +454,7 @@ final class DatabaseSchemaBlueprintTest extends TestCase {
             return self::blueprint($grammar, 'posts', $table ==> {
                 $table->comment('Look at my comment, it is amazing');
             })
-                |> self::sql($$);
+                |> self::sql($$, $grammar);
         };
 
         self::assertEquals(

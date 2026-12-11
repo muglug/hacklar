@@ -1345,13 +1345,6 @@ final class Request implements \HackCompat\Support\InteractsWithData {
         return false;
     }
 
-    public function isForm(): bool {
-        $type = Str\lowercase(
-            Str\trim(Str\split($this->header('content-type') ?? '', ';', 2)[0]),
-        );
-        return $type === 'application/x-www-form-urlencoded' ||
-            $type === 'multipart/form-data';
-    }
     // Body input with query values for keys the body doesn't set: Laravel's
     // input() with no key, typed.
     protected function mergedInput(): dict<arraykey, mixed> {

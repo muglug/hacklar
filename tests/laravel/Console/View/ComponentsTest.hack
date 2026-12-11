@@ -15,7 +15,8 @@ use type Illuminate\Console\View\TaskResult;
  * output, as Termwind's is, and render() returns an awaitable. Tasks
  * return TaskResult in place of MigrationResult, which the database
  * branch owns.
- * Added: decorated output writes ANSI sequences, a status line opens a
+ * Added: asking with a default and a multiline answer, read to the end
+ * of input. Decorated output writes ANSI sequences, a status line opens a
  * new block only when needed, and commands expose the factory.
  */
 final class ComponentsTest extends TestCase {
@@ -98,6 +99,36 @@ final class ComponentsTest extends TestCase {
             await (new Components\Choice(self::outputStyleWithAnswer('a')))
                 ->render('Question?', vec['a', 'b']);
         self::assertSame('a', $result);
+    }
+
+    public async function testAsk(): Awaitable<void> {
+        $result = await (new Components\Ask(self::outputStyleWithAnswer('')))
+            ->render('Question?', 'default');
+        self::assertSame('default', $result);
+
+        $result =
+            await (new Components\Ask(self::outputStyleWithAnswer("one\ntwo")))
+                ->render('Question?');
+        self::assertSame('one', $result);
+    }
+
+    public async function testAskMultiline(): Awaitable<void> {
+        $output = new IO\MemoryHandle();
+        $style = OutputStyle::scripted(
+            new IO\MemoryHandle("  first line\nsecond line\n\nthird\n"),
+            $output,
+            new IO\MemoryHandle(),
+            true,
+        );
+        $result =
+            await (new Components\Ask($style))->render('Question?', null, true);
+        self::assertSame("first line\nsecond line\n\nthird", $result);
+        self::assertStringContainsString('Ctrl+D', $output->getBuffer());
+
+        $result =
+            await (new Components\Factory(self::outputStyleWithAnswer('')))
+                ->ask('Question?', 'default', true);
+        self::assertSame('default', $result);
     }
 
     public async function testTask(): Awaitable<void> {

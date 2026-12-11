@@ -20,11 +20,14 @@ use type Illuminate\Routing\UrlGenerator;
  * The cases after testJsonRequestsSendTheBody are additions that cover
  * the session, exception handling and time helpers through requests.
  *
+ * testWithoutAndWithMiddlewareWithParameter disables middleware entries
+ * rather than container-built classes: a closure, an alias and a
+ * terminable middleware, which matches by class. It checks the request
+ * through a route rather than resolving the middleware class.
+ *
  * Left out:
  * - testAuthenticationCredentialsAreSensitiveParameters: HHVM has no
  *   SensitiveParameter attribute.
- * - testWithoutAndWithMiddlewareWithParameter: middleware are closures,
- *   so a single middleware class cannot be disabled.
  * - testQuerySendsRequestBodyUsingQueryMethod,
  *   testQueryJsonSendsJsonRequestBodyUsingQueryMethod: the router has no
  *   QUERY method.
@@ -140,6 +143,48 @@ final class MakesHttpRequestsTest extends ApplicationTestCase {
         (await $this->get('guarded'))->assertForbidden();
         $this->withoutMiddleware();
         (await $this->get('guarded'))->assertOk()->assertSee('ok');
+    }
+
+    public async function testWithoutAndWithMiddlewareWithParameter(
+    ): Awaitable<void> {
+        $blocking = async (Request $_request, \HackCompat\Handler $_next) ==>
+            new Response('blocked', 403);
+        $tagging = async (Request $request, \HackCompat\Handler $next) ==> {
+            $response = await $next($request);
+            return $response->header('X-Tagged', 'yes');
+        };
+        $router = $this->app->router();
+        $router->aliasMiddleware('tag', $tagging);
+        $router->get('guarded', async $_ ==> new Response('ok'))
+            ->middleware(vec[
+                $blocking,
+                \Hacklar\MiddlewareReference::alias('tag'),
+                new MakesHttpRequestsTestMiddleware(),
+            ]);
+
+        (await $this->get('guarded'))->assertForbidden();
+
+        $this->withoutMiddleware($blocking);
+        self::assertTrue(
+            $this->app->has<\HackCompat\Foundation\DisabledMiddleware>(),
+        );
+        (await $this->get('guarded'))
+            ->assertOk()
+            ->assertSee('okWithMiddleware')
+            ->assertHeader('X-Tagged', 'yes');
+
+        $this->withoutMiddleware(vec[
+            \Hacklar\MiddlewareReference::alias('tag'),
+            new MakesHttpRequestsTestMiddleware(),
+        ]);
+        (await $this->get('guarded'))
+            ->assertOk()
+            ->assertSee('ok')
+            ->assertDontSee('WithMiddleware')
+            ->assertHeaderMissing('X-Tagged');
+
+        $this->withMiddleware($blocking);
+        (await $this->get('guarded'))->assertForbidden();
     }
 
     public function testWithCookieSetCookie(): void {
@@ -354,4 +399,20 @@ final class TerminatingMiddleware implements \Hacklar\TerminableMiddleware {
 async function laravel_foundation_testing_makes_http_requests_test(
 ): Awaitable<void> {
     await (new MakesHttpRequestsTest())->run();
+}
+
+final class MakesHttpRequestsTestMiddleware
+    implements \Hacklar\TerminableMiddleware {
+    public async function handle(
+        Request $request,
+        \HackCompat\Handler $next,
+    ): Awaitable<Response> {
+        $response = await $next($request);
+        return new Response($response->getContent().'WithMiddleware');
+    }
+
+    public async function terminate(
+        Request $_request,
+        Response $_response,
+    ): Awaitable<void> {}
 }

@@ -49,7 +49,7 @@ function request_headers_and_cookies(): void {
         'application/x-www-form-urlencoded; charset=UTF-8';
     $request->cookies['Session'] = 'updated';
     invariant(
-        $request->isForm() &&
+        $request->getContentTypeFormat() === 'form' &&
             !$request->isJson() &&
             $request->cookie('Session') === 'updated',
         'Lookups reflect updates to the public input bags',

@@ -590,7 +590,8 @@ function accountRoutes(
     );
     // Forms carry the session's token; JSON clients send X-Lara-Login.
     $guestPost = (\Illuminate\Http\Request $r): void ==> {
-        if ($r->isForm()) Hacklar\FormToken::verify($r);
+        if ($r->getContentTypeFormat() === 'form')
+            Hacklar\FormToken::verify($r);
         else if (($r->headers['x-lara-login'] ?? '') !== '1')
             throw new Hacklar\HttpError(403, 'Login header required');
     };
@@ -650,7 +651,8 @@ function accountRoutes(
                     'The email has already been taken.',
                 );
             $response = await $resolveGuard()->login($r, $account);
-            if ($r->isForm()) return seeOther('/verify-email');
+            if ($r->getContentTypeFormat() === 'form')
+                return seeOther('/verify-email');
             $response->status = 201;
             return $response;
         },
@@ -724,7 +726,7 @@ function accountRoutes(
         $r ==> $browser->authenticate($r, async $r ==> {
             $account = await signedInAccount($browser, $r);
             if ($account->hasVerifiedEmail())
-                return $r->isForm()
+                return $r->getContentTypeFormat() === 'form'
                     ? seeOther('/account')
                     : \Illuminate\Http\Response::json(
                         shape('message' => 'Email address already verified'),
@@ -732,7 +734,7 @@ function accountRoutes(
             if (!await $throttle('account-verify:'.$account->email, 6, 60))
                 throw new Hacklar\HttpError(429, 'Too many requests');
             await $account->sendEmailVerificationNotification();
-            if ($r->isForm()) {
+            if ($r->getContentTypeFormat() === 'form') {
                 $r->session?->flash('status', 'verification-link-sent');
                 return seeOther('/verify-email');
             }
@@ -776,7 +778,7 @@ function accountRoutes(
                     ->sendResetLink(dict['email' => $email]);
             $message =
                 'If that address has an account, we have emailed a password reset link.';
-            if ($r->isForm()) {
+            if ($r->getContentTypeFormat() === 'form') {
                 $r->session?->flash('status', $message);
                 return seeOther('/forgot-password');
             }
@@ -824,7 +826,8 @@ function accountRoutes(
         'password.store',
         '/reset-password',
         async $r ==> {
-            if ($r->isForm()) Hacklar\FormToken::verify($r);
+            if ($r->getContentTypeFormat() === 'form')
+                Hacklar\FormToken::verify($r);
             $input = $r->array();
             $email = accountEmail($input['email'] ?? null);
             $token = $input['token'] ?? null;
@@ -852,7 +855,8 @@ function accountRoutes(
                     \Illuminate\Contracts\Auth\PasswordBroker::PASSWORD_RESET
             )
                 throw new Hacklar\HttpError(422, 'Invalid or expired token');
-            if ($r->isForm()) return seeOther('/login');
+            if ($r->getContentTypeFormat() === 'form')
+                return seeOther('/login');
             return \Illuminate\Http\Response::json(
                 shape('status' => 'Your password has been reset.'),
             );
@@ -919,7 +923,7 @@ function accountRoutes(
                     ->enqueue($queue, $tx);
             },
         );
-        if ($r->isForm()) return seeOther('/account');
+        if ($r->getContentTypeFormat() === 'form') return seeOther('/account');
         return \Illuminate\Http\Response::json(
             shape(
                 'message' => 'Check your new address for a confirmation link',
@@ -964,7 +968,7 @@ function accountRoutes(
                 accountEmail($input['email'] ?? null),
                 $input['token'] ?? null,
             );
-            if ($r->isForm()) {
+            if ($r->getContentTypeFormat() === 'form') {
                 $response->status = 303;
                 $response->body = '';
                 $response->headers['Location'] = '/account';
@@ -986,7 +990,8 @@ function accountRoutes(
                 await signedInAccount($browser, $r),
                 $current,
             );
-            if ($r->isForm()) return seeOther('/account');
+            if ($r->getContentTypeFormat() === 'form')
+                return seeOther('/account');
             return \Illuminate\Http\Response::json(
                 shape('message' => 'Other sessions revoked'),
             );

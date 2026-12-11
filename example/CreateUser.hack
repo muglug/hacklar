@@ -40,7 +40,11 @@ final class CreateUser
     ): dict<arraykey, mixed> {
         $data = $request->array();
         $id = $data['id'] ?? null;
-        if ($request->isForm() && $id is string && (string)(int)$id === $id)
+        if (
+            $request->getContentTypeFormat() === 'form' &&
+            $id is string &&
+            (string)(int)$id === $id
+        )
             $data['id'] = (int)$id;
         return $data;
     }

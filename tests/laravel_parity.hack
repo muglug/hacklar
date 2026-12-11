@@ -383,10 +383,8 @@ async function route_objects_parity(): Awaitable<void> {
                 ->name('show');
         },
     );
-    $router->whereRouteParameter(
-        'items.show',
-        'item',
-        $item ==> $item !== 'excluded',
+    ($router->getRoutes()->getByName('items.show') as nonnull)->where(
+        dict['item' => $item ==> $item !== 'excluded'],
     );
     $definition = $router->getRoutes()->getRoutes()[0];
     invariant(
