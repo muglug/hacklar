@@ -466,11 +466,11 @@ trait ForwardsRelationQueries<
     }
 
     public function firstWhere<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): Awaitable<?TModel> {
-        return $this->getQuery()->firstWhere<T>($key, $value, $operator);
+        return $this->getQuery()->firstWhere<T>($column, $value, $operator);
     }
 
     public function forNestedWhere(): this {
@@ -649,11 +649,11 @@ trait ForwardsRelationQueries<
     }
 
     public function having<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->having<T>($key, $value, $operator);
+        $this->getQuery()->having<T>($column, $value, $operator);
         return $this;
     }
 
@@ -1121,11 +1121,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orHaving<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orHaving<T>($key, $value, $operator);
+        $this->getQuery()->orHaving<T>($column, $value, $operator);
         return $this;
     }
 
@@ -1165,11 +1165,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhere<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhere<T>($key, $value, $operator);
+        $this->getQuery()->orWhere<T>($column, $value, $operator);
         return $this;
     }
 
@@ -1181,20 +1181,20 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereAll<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhereAll<T>($keys, $value, $operator);
+        $this->getQuery()->orWhereAll<T>($columns, $value, $operator);
         return $this;
     }
 
     public function orWhereAny<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhereAny<T>($keys, $value, $operator);
+        $this->getQuery()->orWhereAny<T>($columns, $value, $operator);
         return $this;
     }
 
@@ -1290,20 +1290,20 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereDate<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $date,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhereDate<T>($key, $date, $operator);
+        $this->getQuery()->orWhereDate<T>($column, $date, $operator);
         return $this;
     }
 
     public function orWhereDay<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $day,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhereDay<T>($key, $day, $operator);
+        $this->getQuery()->orWhereDay<T>($column, $day, $operator);
         return $this;
     }
 
@@ -1464,11 +1464,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereJsonContains<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): this {
-        $this->getQuery()->orWhereJsonContains<T>($key, $path, $values);
+        $this->getQuery()->orWhereJsonContains<T>($column, $path, $values);
         return $this;
     }
 
@@ -1481,11 +1481,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereJsonDoesntContain<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): this {
-        $this->getQuery()->orWhereJsonDoesntContain<T>($key, $path, $values);
+        $this->getQuery()->orWhereJsonDoesntContain<T>($column, $path, $values);
         return $this;
     }
 
@@ -1498,31 +1498,31 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereJsonDoesntOverlap<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): this {
-        $this->getQuery()->orWhereJsonDoesntOverlap<T>($key, $path, $values);
+        $this->getQuery()->orWhereJsonDoesntOverlap<T>($column, $path, $values);
         return $this;
     }
 
     public function orWhereJsonLength<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         \Hacklar\Comparison $comparison,
         int $length,
     ): this {
         $this->getQuery()
-            ->orWhereJsonLength<T>($key, $path, $comparison, $length);
+            ->orWhereJsonLength<T>($column, $path, $comparison, $length);
         return $this;
     }
 
     public function orWhereJsonOverlaps<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): this {
-        $this->getQuery()->orWhereJsonOverlaps<T>($key, $path, $values);
+        $this->getQuery()->orWhereJsonOverlaps<T>($column, $path, $values);
         return $this;
     }
 
@@ -1546,11 +1546,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereMonth<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $month,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhereMonth<T>($key, $month, $operator);
+        $this->getQuery()->orWhereMonth<T>($column, $month, $operator);
         return $this;
     }
 
@@ -1597,11 +1597,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereNone<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhereNone<T>($keys, $value, $operator);
+        $this->getQuery()->orWhereNone<T>($columns, $value, $operator);
         return $this;
     }
 
@@ -1757,11 +1757,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereTime<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $time,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhereTime<T>($key, $time, $operator);
+        $this->getQuery()->orWhereTime<T>($column, $time, $operator);
         return $this;
     }
 
@@ -1819,11 +1819,11 @@ trait ForwardsRelationQueries<
     }
 
     public function orWhereYear<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $year,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->orWhereYear<T>($key, $year, $operator);
+        $this->getQuery()->orWhereYear<T>($column, $year, $operator);
         return $this;
     }
 
@@ -2294,11 +2294,11 @@ trait ForwardsRelationQueries<
     }
 
     public function where<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->where<T>($key, $value, $operator);
+        $this->getQuery()->where<T>($column, $value, $operator);
         return $this;
     }
 
@@ -2310,20 +2310,20 @@ trait ForwardsRelationQueries<
     }
 
     public function whereAll<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->whereAll<T>($keys, $value, $operator);
+        $this->getQuery()->whereAll<T>($columns, $value, $operator);
         return $this;
     }
 
     public function whereAny<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->whereAny<T>($keys, $value, $operator);
+        $this->getQuery()->whereAny<T>($columns, $value, $operator);
         return $this;
     }
 
@@ -2426,20 +2426,20 @@ trait ForwardsRelationQueries<
     }
 
     public function whereDate<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $date,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->whereDate<T>($key, $date, $operator);
+        $this->getQuery()->whereDate<T>($column, $date, $operator);
         return $this;
     }
 
     public function whereDay<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $day,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->whereDay<T>($key, $day, $operator);
+        $this->getQuery()->whereDay<T>($column, $day, $operator);
         return $this;
     }
 
@@ -2608,12 +2608,13 @@ trait ForwardsRelationQueries<
     }
 
     public function whereJsonContains<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
         bool $present = true,
     ): this {
-        $this->getQuery()->whereJsonContains<T>($key, $path, $values, $present);
+        $this->getQuery()
+            ->whereJsonContains<T>($column, $path, $values, $present);
         return $this;
     }
 
@@ -2627,11 +2628,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereJsonDoesntContain<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): this {
-        $this->getQuery()->whereJsonDoesntContain<T>($key, $path, $values);
+        $this->getQuery()->whereJsonDoesntContain<T>($column, $path, $values);
         return $this;
     }
 
@@ -2644,11 +2645,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereJsonDoesntOverlap<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): this {
-        $this->getQuery()->whereJsonDoesntOverlap<T>($key, $path, $values);
+        $this->getQuery()->whereJsonDoesntOverlap<T>($column, $path, $values);
         return $this;
     }
 
@@ -2671,13 +2672,13 @@ trait ForwardsRelationQueries<
     }
 
     public function whereJsonLength<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         \Hacklar\Comparison $comparison,
         int $length,
     ): this {
         $this->getQuery()
-            ->whereJsonLength<T>($key, $path, $comparison, $length);
+            ->whereJsonLength<T>($column, $path, $comparison, $length);
         return $this;
     }
 
@@ -2698,12 +2699,13 @@ trait ForwardsRelationQueries<
     }
 
     public function whereJsonOverlaps<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
         bool $present = true,
     ): this {
-        $this->getQuery()->whereJsonOverlaps<T>($key, $path, $values, $present);
+        $this->getQuery()
+            ->whereJsonOverlaps<T>($column, $path, $values, $present);
         return $this;
     }
 
@@ -2737,11 +2739,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereMonth<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $month,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->whereMonth<T>($key, $month, $operator);
+        $this->getQuery()->whereMonth<T>($column, $month, $operator);
         return $this;
     }
 
@@ -2792,11 +2794,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereNone<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->whereNone<T>($keys, $value, $operator);
+        $this->getQuery()->whereNone<T>($columns, $value, $operator);
         return $this;
     }
 
@@ -3010,20 +3012,20 @@ trait ForwardsRelationQueries<
     public function whereSub<T, TOther>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Comparison $operator,
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
         string $boolean,
     ): this {
         $this->getQuery()
-            ->whereSub<T, TOther>($column, $operator, $query, $boolean);
+            ->whereSub<T, TOther>($column, $operator, $callback, $boolean);
         return $this;
     }
 
     public function whereTime<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $time,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->whereTime<T>($key, $time, $operator);
+        $this->getQuery()->whereTime<T>($column, $time, $operator);
         return $this;
     }
 
@@ -3101,11 +3103,11 @@ trait ForwardsRelationQueries<
     }
 
     public function whereYear<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $year,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        $this->getQuery()->whereYear<T>($key, $year, $operator);
+        $this->getQuery()->whereYear<T>($column, $year, $operator);
         return $this;
     }
 

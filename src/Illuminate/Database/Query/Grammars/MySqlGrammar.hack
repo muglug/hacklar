@@ -281,7 +281,7 @@ class MySqlGrammar extends Grammar {
     public function compileUpsert(
         string $table,
         vec<dict<string, \HackCompat\Scalar>> $values,
-        vec<string> $_uniqueBy,
+        vec<string> $uniqueBy,
         vec<string> $update,
     ): Sql {
         $alias = $this->connection?->getConfig('use_upsert_alias') === true;

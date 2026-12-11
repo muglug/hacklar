@@ -459,11 +459,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function firstWhere<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): Awaitable<?TModel> {
-        return static::forwardedQuery()->firstWhere<T>($key, $value, $operator);
+        return
+            static::forwardedQuery()->firstWhere<T>($column, $value, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -698,11 +699,11 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function having<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->having<T>($key, $value, $operator);
+        return static::forwardedQuery()->having<T>($column, $value, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -1193,11 +1194,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orHaving<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->orHaving<T>($key, $value, $operator);
+        return
+            static::forwardedQuery()->orHaving<T>($column, $value, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -1240,11 +1242,11 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhere<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->orWhere<T>($key, $value, $operator);
+        return static::forwardedQuery()->orWhere<T>($column, $value, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -1256,22 +1258,28 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereAll<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return
-            static::forwardedQuery()->orWhereAll<T>($keys, $value, $operator);
+        return static::forwardedQuery()->orWhereAll<T>(
+            $columns,
+            $value,
+            $operator,
+        );
     }
 
     <<__NeedsConcrete>>
     public static function orWhereAny<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return
-            static::forwardedQuery()->orWhereAny<T>($keys, $value, $operator);
+        return static::forwardedQuery()->orWhereAny<T>(
+            $columns,
+            $value,
+            $operator,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1374,20 +1382,22 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereDate<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $date,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->orWhereDate<T>($key, $date, $operator);
+        return
+            static::forwardedQuery()->orWhereDate<T>($column, $date, $operator);
     }
 
     <<__NeedsConcrete>>
     public static function orWhereDay<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $day,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->orWhereDay<T>($key, $day, $operator);
+        return
+            static::forwardedQuery()->orWhereDay<T>($column, $day, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -1561,12 +1571,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereJsonContains<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->orWhereJsonContains<T>(
-            $key,
+            $column,
             $path,
             $values,
         );
@@ -1583,12 +1593,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereJsonDoesntContain<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->orWhereJsonDoesntContain<T>(
-            $key,
+            $column,
             $path,
             $values,
         );
@@ -1607,12 +1617,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereJsonDoesntOverlap<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->orWhereJsonDoesntOverlap<T>(
-            $key,
+            $column,
             $path,
             $values,
         );
@@ -1620,13 +1630,13 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereJsonLength<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         \Hacklar\Comparison $comparison,
         int $length,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->orWhereJsonLength<T>(
-            $key,
+            $column,
             $path,
             $comparison,
             $length,
@@ -1635,12 +1645,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereJsonOverlaps<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->orWhereJsonOverlaps<T>(
-            $key,
+            $column,
             $path,
             $values,
         );
@@ -1675,12 +1685,15 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereMonth<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $month,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return
-            static::forwardedQuery()->orWhereMonth<T>($key, $month, $operator);
+        return static::forwardedQuery()->orWhereMonth<T>(
+            $column,
+            $month,
+            $operator,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1730,12 +1743,15 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereNone<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return
-            static::forwardedQuery()->orWhereNone<T>($keys, $value, $operator);
+        return static::forwardedQuery()->orWhereNone<T>(
+            $columns,
+            $value,
+            $operator,
+        );
     }
 
     <<__NeedsConcrete>>
@@ -1910,11 +1926,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereTime<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $time,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->orWhereTime<T>($key, $time, $operator);
+        return
+            static::forwardedQuery()->orWhereTime<T>($column, $time, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -1979,11 +1996,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function orWhereYear<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $year,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->orWhereYear<T>($key, $year, $operator);
+        return
+            static::forwardedQuery()->orWhereYear<T>($column, $year, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -2489,11 +2507,11 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function where<T as \HackCompat\Scalar>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->where<T>($key, $value, $operator);
+        return static::forwardedQuery()->where<T>($column, $value, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -2505,20 +2523,22 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereAll<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->whereAll<T>($keys, $value, $operator);
+        return
+            static::forwardedQuery()->whereAll<T>($columns, $value, $operator);
     }
 
     <<__NeedsConcrete>>
     public static function whereAny<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->whereAny<T>($keys, $value, $operator);
+        return
+            static::forwardedQuery()->whereAny<T>($columns, $value, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -2634,20 +2654,21 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereDate<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $date,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->whereDate<T>($key, $date, $operator);
+        return
+            static::forwardedQuery()->whereDate<T>($column, $date, $operator);
     }
 
     <<__NeedsConcrete>>
     public static function whereDay<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $day,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->whereDay<T>($key, $day, $operator);
+        return static::forwardedQuery()->whereDay<T>($column, $day, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -2828,13 +2849,13 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereJsonContains<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
         bool $present = true,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->whereJsonContains<T>(
-            $key,
+            $column,
             $path,
             $values,
             $present,
@@ -2856,12 +2877,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereJsonDoesntContain<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->whereJsonDoesntContain<T>(
-            $key,
+            $column,
             $path,
             $values,
         );
@@ -2880,12 +2901,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereJsonDoesntOverlap<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->whereJsonDoesntOverlap<T>(
-            $key,
+            $column,
             $path,
             $values,
         );
@@ -2911,13 +2932,13 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereJsonLength<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         \Hacklar\Comparison $comparison,
         int $length,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->whereJsonLength<T>(
-            $key,
+            $column,
             $path,
             $comparison,
             $length,
@@ -2942,13 +2963,13 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereJsonOverlaps<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
         bool $present = true,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->whereJsonOverlaps<T>(
-            $key,
+            $column,
             $path,
             $values,
             $present,
@@ -2999,11 +3020,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereMonth<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $month,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->whereMonth<T>($key, $month, $operator);
+        return
+            static::forwardedQuery()->whereMonth<T>($column, $month, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -3062,11 +3084,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereNone<T as \HackCompat\Scalar>(
-        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<\HH\EnumClass\Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->whereNone<T>($keys, $value, $operator);
+        return
+            static::forwardedQuery()->whereNone<T>($columns, $value, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -3308,24 +3331,25 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
     public static function whereSub<T, TOther>(
         \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Comparison $operator,
-        \Illuminate\Database\Query\Builder<TOther> $query,
+        \Illuminate\Database\Query\Builder<TOther> $callback,
         string $boolean,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
         return static::forwardedQuery()->whereSub<T, TOther>(
             $column,
             $operator,
-            $query,
+            $callback,
             $boolean,
         );
     }
 
     <<__NeedsConcrete>>
     public static function whereTime<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         string $time,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->whereTime<T>($key, $time, $operator);
+        return
+            static::forwardedQuery()->whereTime<T>($column, $time, $operator);
     }
 
     <<__NeedsConcrete>>
@@ -3415,11 +3439,12 @@ trait ForwardsModelQueries<TFields, TModel, TRelations, TInsert, TUpdate> {
 
     <<__NeedsConcrete>>
     public static function whereYear<T as ?string>(
-        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $key,
+        \HH\EnumClass\Label<TFields, \Hacklar\Column<T>> $column,
         int $year,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return static::forwardedQuery()->whereYear<T>($key, $year, $operator);
+        return
+            static::forwardedQuery()->whereYear<T>($column, $year, $operator);
     }
 
     <<__NeedsConcrete>>

@@ -1213,11 +1213,11 @@ trait HasAttributes<TFields> {
     }
 
     protected function mutateAttributeMarkedAttribute(
-        string $name,
+        string $key,
         Attribute<mixed> $accessor,
     ): mixed {
-        if (C\contains_key($this->attributeCastCache, $name)) {
-            $cached = $this->attributeCastCache[$name];
+        if (C\contains_key($this->attributeCastCache, $key)) {
+            $cached = $this->attributeCastCache[$key];
             if (
                 $accessor->withCaching ||
                 ($accessor->withObjectCaching && \is_object($cached))
@@ -1229,9 +1229,9 @@ trait HasAttributes<TFields> {
             $accessor->withCaching ||
             ($accessor->withObjectCaching && \is_object($value))
         ) {
-            $this->attributeCastCache[$name] = $value;
+            $this->attributeCastCache[$key] = $value;
         } else {
-            unset($this->attributeCastCache[$name]);
+            unset($this->attributeCastCache[$key]);
         }
         return $value;
     }

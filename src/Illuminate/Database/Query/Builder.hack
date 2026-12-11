@@ -170,12 +170,12 @@ abstract class Builder<TFields>
     }
 
     public function where<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->condition(
-            $this->compareColumn($this->name($key), $operator, $value),
+            $this->compareColumn($this->name($column), $operator, $value),
         );
     }
 
@@ -310,14 +310,14 @@ abstract class Builder<TFields>
     }
 
     public function whereJsonContains<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
         bool $present = true,
     ): this {
         return $this->condition(
             $this->getGrammar()->whereJsonContains(
-                $this->document($key),
+                $this->document($column),
                 $path,
                 $values,
                 !$present,
@@ -326,14 +326,14 @@ abstract class Builder<TFields>
     }
 
     public function whereJsonOverlaps<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
         bool $present = true,
     ): this {
         return $this->condition(
             $this->getGrammar()->whereJsonOverlaps(
-                $this->document($key),
+                $this->document($column),
                 $path,
                 $values,
                 !$present,
@@ -342,29 +342,30 @@ abstract class Builder<TFields>
     }
 
     public function orWhereJsonOverlaps<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        vec<\Hacklar\JsonScalar> $values,
-    ): this {
-        return
-            $this->orGroup($q ==> $q->whereJsonOverlaps($key, $path, $values));
-    }
-
-    public function whereJsonDoesntOverlap<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        vec<\Hacklar\JsonScalar> $values,
-    ): this {
-        return $this->whereJsonOverlaps($key, $path, $values, false);
-    }
-
-    public function orWhereJsonDoesntOverlap<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): this {
         return $this->orGroup(
-            $q ==> $q->whereJsonDoesntOverlap($key, $path, $values),
+            $q ==> $q->whereJsonOverlaps($column, $path, $values),
+        );
+    }
+
+    public function whereJsonDoesntOverlap<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return $this->whereJsonOverlaps($column, $path, $values, false);
+    }
+
+    public function orWhereJsonDoesntOverlap<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return $this->orGroup(
+            $q ==> $q->whereJsonDoesntOverlap($column, $path, $values),
         );
     }
 
@@ -490,14 +491,14 @@ abstract class Builder<TFields>
     }
 
     public function whereJsonLength<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         \Hacklar\Comparison $comparison,
         int $length,
     ): this {
         return $this->condition(
             $this->getGrammar()->whereJsonLength(
-                $this->document($key),
+                $this->document($column),
                 $path,
                 $comparison,
                 $length,
@@ -550,11 +551,11 @@ abstract class Builder<TFields>
     public function whereSub<T, TOther>(
         Label<TFields, \Hacklar\Column<T>> $column,
         \Hacklar\Comparison $operator,
-        Builder<TOther> $query,
+        Builder<TOther> $callback,
         string $boolean,
     ): this {
         $clause = $this->getGrammar()
-            ->whereSub($this->field($column), $operator, $query->toSql());
+            ->whereSub($this->field($column), $operator, $callback->toSql());
         return $boolean === 'or'
             ? $this->alternative($clause)
             : $this->condition($clause);
@@ -1307,24 +1308,24 @@ abstract class Builder<TFields>
     }
 
     public function having<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->addHaving(
             false,
-            $this->havingComparison($key, $value, $operator),
+            $this->havingComparison($column, $value, $operator),
         );
     }
 
     public function orHaving<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->addHaving(
             true,
-            $this->havingComparison($key, $value, $operator),
+            $this->havingComparison($column, $value, $operator),
         );
     }
 
@@ -1484,11 +1485,11 @@ abstract class Builder<TFields>
     }
 
     public function orWhere<T as \HackCompat\Scalar>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->where($key, $value, $operator));
+        return $this->orGroup($q ==> $q->where($column, $value, $operator));
     }
 
     public function orWhereRaw(\Hacklar\Sql $sql): this {
@@ -1767,64 +1768,67 @@ abstract class Builder<TFields>
 
     // Any of the columns matches the value.
     public function whereAny<T as \HackCompat\Scalar>(
-        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->condition(
-            \Hacklar\Sql::anyOf($this->comparisons($keys, $value, $operator)),
+            \Hacklar\Sql::anyOf(
+                $this->comparisons($columns, $value, $operator),
+            ),
         );
     }
 
     public function orWhereAny<T as \HackCompat\Scalar>(
-        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->whereAny($keys, $value, $operator));
+        return $this->orGroup($q ==> $q->whereAny($columns, $value, $operator));
     }
 
     // Every column matches the value.
     public function whereAll<T as \HackCompat\Scalar>(
-        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->condition(
-            \Hacklar\Sql::allOf($this->comparisons($keys, $value, $operator))
+            \Hacklar\Sql::allOf($this->comparisons($columns, $value, $operator))
                 ->parens(),
         );
     }
 
     public function orWhereAll<T as \HackCompat\Scalar>(
-        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->whereAll($keys, $value, $operator));
+        return $this->orGroup($q ==> $q->whereAll($columns, $value, $operator));
     }
 
     // None of the columns matches the value.
     public function whereNone<T as \HackCompat\Scalar>(
-        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->condition(
             \Hacklar\Sql::raw('NOT ')->then(
                 \Hacklar\Sql::anyOf(
-                    $this->comparisons($keys, $value, $operator),
+                    $this->comparisons($columns, $value, $operator),
                 ),
             ),
         );
     }
 
     public function orWhereNone<T as \HackCompat\Scalar>(
-        vec<Label<TFields, \Hacklar\Column<T>>> $keys,
+        vec<Label<TFields, \Hacklar\Column<T>>> $columns,
         T $value,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->whereNone($keys, $value, $operator));
+        return
+            $this->orGroup($q ==> $q->whereNone($columns, $value, $operator));
     }
 
     public function whereExists<TOther>(Builder<TOther> $callback): this {
@@ -1890,12 +1894,12 @@ abstract class Builder<TFields>
     }
 
     public function whereDate<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $date,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->compareDatePart(
-            $key,
+            $column,
             \HackCompat\Database\DatePart::Date,
             $date,
             $operator,
@@ -1903,20 +1907,20 @@ abstract class Builder<TFields>
     }
 
     public function orWhereDate<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $date,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->whereDate($key, $date, $operator));
+        return $this->orGroup($q ==> $q->whereDate($column, $date, $operator));
     }
 
     public function whereTime<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $time,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->compareDatePart(
-            $key,
+            $column,
             \HackCompat\Database\DatePart::Time,
             $time,
             $operator,
@@ -1924,20 +1928,20 @@ abstract class Builder<TFields>
     }
 
     public function orWhereTime<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $time,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->whereTime($key, $time, $operator));
+        return $this->orGroup($q ==> $q->whereTime($column, $time, $operator));
     }
 
     public function whereDay<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         int $day,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->compareDatePart(
-            $key,
+            $column,
             \HackCompat\Database\DatePart::Day,
             self::datePartValue(
                 \HackCompat\Database\DatePart::Day,
@@ -1948,20 +1952,20 @@ abstract class Builder<TFields>
     }
 
     public function orWhereDay<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         int $day,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->whereDay($key, $day, $operator));
+        return $this->orGroup($q ==> $q->whereDay($column, $day, $operator));
     }
 
     public function whereMonth<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         int $month,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->compareDatePart(
-            $key,
+            $column,
             \HackCompat\Database\DatePart::Month,
             self::datePartValue(
                 \HackCompat\Database\DatePart::Month,
@@ -1972,20 +1976,21 @@ abstract class Builder<TFields>
     }
 
     public function orWhereMonth<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         int $month,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->whereMonth($key, $month, $operator));
+        return
+            $this->orGroup($q ==> $q->whereMonth($column, $month, $operator));
     }
 
     public function whereYear<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         int $year,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
         return $this->compareDatePart(
-            $key,
+            $column,
             \HackCompat\Database\DatePart::Year,
             (string)$year,
             $operator,
@@ -1993,11 +1998,11 @@ abstract class Builder<TFields>
     }
 
     public function orWhereYear<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         int $year,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this {
-        return $this->orGroup($q ==> $q->whereYear($key, $year, $operator));
+        return $this->orGroup($q ==> $q->whereYear($column, $year, $operator));
     }
 
     public function orderByDesc<T>(
@@ -2151,29 +2156,30 @@ abstract class Builder<TFields>
     }
 
     public function orWhereJsonContains<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        vec<\Hacklar\JsonScalar> $values,
-    ): this {
-        return
-            $this->orGroup($q ==> $q->whereJsonContains($key, $path, $values));
-    }
-
-    public function whereJsonDoesntContain<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
-        vec<arraykey> $path,
-        vec<\Hacklar\JsonScalar> $values,
-    ): this {
-        return $this->whereJsonContains($key, $path, $values, false);
-    }
-
-    public function orWhereJsonDoesntContain<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         vec<\Hacklar\JsonScalar> $values,
     ): this {
         return $this->orGroup(
-            $q ==> $q->whereJsonDoesntContain($key, $path, $values),
+            $q ==> $q->whereJsonContains($column, $path, $values),
+        );
+    }
+
+    public function whereJsonDoesntContain<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return $this->whereJsonContains($column, $path, $values, false);
+    }
+
+    public function orWhereJsonDoesntContain<T as ?string>(
+        Label<TFields, \Hacklar\Column<T>> $column,
+        vec<arraykey> $path,
+        vec<\Hacklar\JsonScalar> $values,
+    ): this {
+        return $this->orGroup(
+            $q ==> $q->whereJsonDoesntContain($column, $path, $values),
         );
     }
 
@@ -2212,13 +2218,13 @@ abstract class Builder<TFields>
     }
 
     public function orWhereJsonLength<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         vec<arraykey> $path,
         \Hacklar\Comparison $comparison,
         int $length,
     ): this {
         return $this->orGroup(
-            $q ==> $q->whereJsonLength($key, $path, $comparison, $length),
+            $q ==> $q->whereJsonLength($column, $path, $comparison, $length),
         );
     }
 

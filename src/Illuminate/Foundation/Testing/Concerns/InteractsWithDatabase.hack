@@ -255,12 +255,12 @@ trait InteractsWithDatabase {
     }
 
     // The table's connection; Laravel reads it from a model.
-    protected function getTableConnection(string $_table): ?string {
+    protected function getTableConnection(string $table): ?string {
         return null;
     }
 
     protected function getDeletedAtColumn(
-        string $_table,
+        string $table,
         string $defaultColumnName = 'deleted_at',
     ): string {
         return $defaultColumnName;

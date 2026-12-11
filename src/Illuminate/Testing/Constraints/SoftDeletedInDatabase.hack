@@ -34,7 +34,7 @@ final class SoftDeletedInDatabase extends Constraint {
     }
 
     <<__Override>>
-    public function matches(mixed $_table): bool {
+    public function matches(mixed $table): bool {
         return $this->found;
     }
 

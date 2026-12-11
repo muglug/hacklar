@@ -14,7 +14,7 @@ trait BuildsWhereDateClauses<TFields> {
     abstract protected function condition(\Hacklar\Sql $clause): this;
     abstract protected function orGroup((function(this): this) $group): this;
     abstract public function whereDate<T as ?string>(
-        Label<TFields, \Hacklar\Column<T>> $key,
+        Label<TFields, \Hacklar\Column<T>> $column,
         string $date,
         \Hacklar\Comparison $operator = \Hacklar\Comparison::EQ,
     ): this;

@@ -714,12 +714,12 @@ final class DB extends Facade {
     }
 
     public static function transaction<T>(
-        (function(\Hacklar\Transaction): Awaitable<T>) $work,
+        (function(\Hacklar\Transaction): Awaitable<T>) $callback,
         int $attempts = 1,
         bool $immediate = false,
     ): Awaitable<T> {
         return static::getFacadeRoot()->connection()
-            ->transaction($work, $attempts, $immediate);
+            ->transaction($callback, $attempts, $immediate);
     }
 
     public static function transactionLevel(): int {

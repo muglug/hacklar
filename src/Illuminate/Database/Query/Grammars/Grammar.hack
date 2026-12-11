@@ -378,7 +378,7 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
 
     public function compileInsertOrIgnore(
         string $_table,
-        vec<dict<string, \HackCompat\Scalar>> $_values,
+        vec<dict<string, \HackCompat\Scalar>> $values,
     ): Sql {
         throw new \RuntimeException(
             'This database engine does not support inserting while ignoring errors.',
@@ -387,9 +387,9 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
 
     public function compileInsertOrIgnoreReturning(
         string $_table,
-        vec<dict<string, \HackCompat\Scalar>> $_values,
-        vec<string> $_returning,
-        ?vec<string> $_uniqueBy,
+        vec<dict<string, \HackCompat\Scalar>> $values,
+        vec<string> $returning,
+        ?vec<string> $uniqueBy,
     ): Sql {
         throw new \RuntimeException(
             'This database engine does not support insert or ignore with returning.',
@@ -420,7 +420,7 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
 
     public function compileInsertOrIgnoreUsing(
         string $_table,
-        vec<string> $_columns,
+        vec<string> $columns,
         Sql $_query,
     ): Sql {
         throw new \RuntimeException(
@@ -558,9 +558,9 @@ abstract class Grammar extends \Illuminate\Database\Grammar {
     /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
     public function compileUpsert(
         string $_table,
-        vec<dict<string, \HackCompat\Scalar>> $_values,
-        vec<string> $_uniqueBy,
-        vec<string> $_update,
+        vec<dict<string, \HackCompat\Scalar>> $values,
+        vec<string> $uniqueBy,
+        vec<string> $update,
     ): Sql {
         throw new \RuntimeException(
             'This database engine does not support upserts.',
