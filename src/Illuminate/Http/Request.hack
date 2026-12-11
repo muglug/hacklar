@@ -19,6 +19,8 @@ final class Request implements \HackCompat\Support\InteractsWithData {
 
     use Concerns\InteractsWithInput;
     use Concerns\InteractsWithContentTypes;
+    use Concerns\CanBePrecognitive;
+    use Concerns\InteractsWithFlashData;
 
     public \Illuminate\Support\Defer\DeferredCallbackCollection $deferred;
     public \Illuminate\Support\Defer\DeferredCallbackCollection
@@ -1291,10 +1293,6 @@ final class Request implements \HackCompat\Support\InteractsWithData {
                 'prefetch';
     }
 
-    public function isAttemptingPrecognition(): bool {
-        return $this->header('precognition') === 'true';
-    }
-
     public function acceptPrecognition(): void {
         $this->handlesPrecognition = true;
         $this->precognitive = $this->isAttemptingPrecognition();
@@ -1309,42 +1307,6 @@ final class Request implements \HackCompat\Support\InteractsWithData {
         return $header is null ? null : new PrecognitiveFields($header);
     }
 
-    public function filterPrecognitiveRules<TRule>(
-        dict<string, TRule> $rules,
-    ): dict<string, TRule> {
-        $header = $this->header('Precognition-Validate-Only');
-        if ($header is null) return $rules;
-        $validateOnly = $header === '' ? vec[] : Str\split($header, ',');
-        return Dict\filter_keys(
-            $rules,
-            $key ==>
-                $this->shouldValidatePrecognitiveAttribute($key, $validateOnly),
-        );
-    }
-
-    public function isPrecognitive(): bool {
-        return $this->precognitive;
-    }
-
-    // Laravel's CanBePrecognitive check: whether the attribute matches one
-    // of the patterns, where * stands for one dot segment.
-    protected function shouldValidatePrecognitiveAttribute(
-        string $attribute,
-        vec<string> $validateOnly,
-    ): bool {
-        foreach ($validateOnly as $pattern) {
-            $regex = '/^'.
-                Str\replace(
-                    \preg_quote($pattern, '/') as string,
-                    '\\*',
-                    '[^.]+',
-                ).
-                '$/';
-            if (\preg_match($regex, $attribute) === 1) return true;
-        }
-        return false;
-    }
-
     // Body input with query values for keys the body doesn't set: Laravel's
     // input() with no key, typed.
     protected function mergedInput(): dict<arraykey, mixed> {
@@ -1352,39 +1314,6 @@ final class Request implements \HackCompat\Support\InteractsWithData {
         foreach ($this->query as $key => $value)
             if (!C\contains_key($source, $key)) $source[$key] = $value;
         return $source;
-    }
-
-    public function old(?string $key = null, mixed $default = null): mixed {
-        $session = $this->session;
-        return $session is nonnull
-            ? $session->getOldInput($key, $default)
-            : $default;
-    }
-
-    public function flash(): void {
-        $this->flashInput($this->mergedInput());
-    }
-
-    public function flashOnly(DataKeys $keys, arraykey ...$more): void {
-        $this->flashInput(
-            self::onlyInputPaths($this->mergedInput(), $keys, $more),
-        );
-    }
-
-    public function flashExcept(DataKeys $keys, arraykey ...$more): void {
-        $input = $this->mergedInput();
-        foreach (self::keyList($keys, $more) as $key) {
-            // After removing the literal key, also remove its nested or numeric alias.
-            unset($input[$key]);
-            if ($key is string) {
-                self::removeInputPath(inout $input, $key);
-            }
-        }
-        $this->flashInput($input);
-    }
-
-    public function flush(): void {
-        $this->flashInput(dict[]);
     }
 
     private function flashInput(dict<arraykey, mixed> $input): void {

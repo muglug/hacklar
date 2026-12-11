@@ -2,7 +2,7 @@
 
 namespace Illuminate\Http;
 
-use namespace HH\Lib\{C, Dict, File, Regex, SecureRandom, Str};
+use namespace HH\Lib\{C, Dict, File, SecureRandom, Str};
 
 case type UploadedFileTree = UploadedFile
     | dict<arraykey, UploadedFileTree>
@@ -17,10 +17,11 @@ case type UploadedFileStoreOptions = string | dict<string, string>;
 // file made in test mode skips the is_uploaded_file() check.
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Testing\File extends it. */
 class UploadedFile {
+    use FileHelpers;
+
     private string $originalName;
     private string $originalPath;
     private int $error;
-    private ?string $hashName = null;
     private string $clientMimeType;
 
     public function __construct(
@@ -157,27 +158,10 @@ class UploadedFile {
             ($this->test || \is_uploaded_file($this->path));
     }
 
-    public function path(): string {
+    // The upload's path, which HHVM gives absolute (Symfony's
+    // getRealPath(), which FileHelpers::path() returns).
+    public function getRealPath(): string {
         return $this->path;
-    }
-
-    // A random file name with the extension for the file's type, under
-    // the given directory; the same name each time for one file.
-    public function hashName(?string $path = null): string {
-        $directory =
-            $path is null || $path === '' ? '' : Str\trim_right($path, '/').'/';
-        $hash = $this->hashName ??
-            Str\slice(
-                Str\replace_every(
-                    \base64_encode(SecureRandom\string(60)),
-                    dict['/' => '', '+' => '', '=' => ''],
-                ),
-                0,
-                40,
-            );
-        $this->hashName = $hash;
-        $extension = $this->guessExtension();
-        return $directory.$hash.($extension is null ? '' : '.'.$extension);
     }
 
     // The extension of the name the client sent, lowercased.
@@ -199,47 +183,16 @@ class UploadedFile {
         );
     }
 
-    public function extension(): ?string {
-        return $this->guessExtension();
-    }
-
     public function getSize(): int {
         $size = \filesize($this->path);
         invariant($size is int && $size >= 0, 'Cannot read file size');
         return $size;
     }
 
-    // The width and height of an image, or null for other files.
-    public function dimensions(): ?(int, int) {
-        $info = $this->imageInfo();
-        if (!($info is dict<_, _>)) return null;
-        $width = $info[0] ?? null;
-        $height = $info[1] ?? null;
-        return $width is int && $height is int ? tuple($width, $height) : null;
+    public function getMimeType(): string {
+        return \HackCompat\Mime\MimeTypes::guessMimeType($this->path);
     }
 
-    public function getMimeType(): string {
-        $info = \finfo_open(\FILEINFO_MIME_TYPE) as resource;
-        try {
-            $type = \finfo_file($info, $this->path);
-        } finally {
-            \finfo_close($info);
-        }
-        // HHVM's bundled libmagic reads an SVG without an XML declaration
-        // as text; newer libmagic, as PHP uses, reports image/svg+xml.
-        if ($type === 'text/plain' || $type === 'text/xml') {
-            $head = \file_get_contents($this->path, false, null, 0, 1024);
-            if (
-                $head is string &&
-                Regex\matches(
-                    $head,
-                    re"/^\s*(<\?xml[^>]*>\s*)?(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i",
-                )
-            )
-                return 'image/svg+xml';
-        }
-        return $type;
-    }
     // The file's contents. Laravel reads the whole file; a byte limit
     // also rejects larger files with a 413.
     public function get(?int $maxBytes = null): string {

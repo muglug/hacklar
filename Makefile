@@ -180,7 +180,9 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/OutputStyleTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationValidatorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationExceptionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Validation/ValidationFilterEmailValidationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpUploadedFileTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/HttpFileTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportInteractsWithDataTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationArrayMaintenanceModeTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/FoundationViteFontsTest.hack
@@ -221,6 +223,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Routing/ImplicitRouteBindingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Routing/ImplicitBackedEnumRouteBindingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Log/LogLoggerTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Log/JsonFormatterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Log/LogManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Log/ContextTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportStrTest.hack
@@ -285,6 +288,9 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheEventsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheManagerTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheMemoizedStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheMemcachedStoreTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheMemcachedLockTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheMemcachedConnectorTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/MemoizedTaggedCacheTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheTaggedCacheTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Cache/CacheSessionStoreTest.hack
@@ -487,6 +493,9 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/View/ComponentsTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/ResourceTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/Json/ResourceCollectionTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/JsonApi/JsonApiRequestTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/JsonApi/JsonApiResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/Resources/JsonApi/JsonApiCollectionTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/BroadcasterTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/BroadcastEventTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Broadcasting/PusherBroadcasterTest.hack
@@ -772,6 +781,7 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Foundation/Http/KernelTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Support/SupportHelpersTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Support/StorageFacadeTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Filesystem/ServeFileTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Filesystem/StorageTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Console/CommandTrapTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/EventStreamResponseTest.hack
@@ -920,6 +930,8 @@ test-sqlite: hhbc
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Database/DatabaseEloquentModelAttributeCastingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Database/EloquentModelCustomCastingTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/JsonResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Resources/JsonApi/JsonApiResourceTest.hack
+	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Http/Resources/JsonApi/RelationResolverTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Http/HttpClientTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Validation/Rules/FileValidationTest.hack
 	"$(HHVM_BIN)" $(HHBC_FLAGS) tests/laravel/Integration/Foundation/Testing/Concerns/InteractsWithAuthenticationTest.hack

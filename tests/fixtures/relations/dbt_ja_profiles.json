@@ -1,0 +1,3 @@
+{"class_name": "DbtJaProfile", "timestamps": false, "unguarded": true,
+  "resource": "\\Hacklar\\Test\\Laravel\\Integration\\Http\\Resources\\JsonApi\\Fixtures\\ProfileResource",
+  "belongs_to": {"user": {"table": "dbt_ja_users", "local": "user_id", "foreign": "id"}}}

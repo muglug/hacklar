@@ -10,6 +10,7 @@ use namespace HH\Lib\{C, Dict, Keyset, Math, Str, Vec};
 /* HAKANA_IGNORE[MissingFinalOrAbstract] Laravel subclasses Collection, as SortedMiddleware does. */
 class Collection<Tk as arraykey, Tv>
     implements
+        Enumerable<Tk, Tv>,
         \Illuminate\Contracts\Support\Arrayable<Tk, mixed>,
         \IteratorAggregate<Tv>,
         \Countable,

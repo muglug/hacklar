@@ -457,6 +457,7 @@ def main():
                 print("Resolved; refresh the baseline: " + item)
     if (failures or (args.check and (added or stale or summary["missing_methods_without_reason"]
                                      or summary["stale_method_omissions"] or signatures["stale"] or classes["stale"]
+                                     or classes["unexplained"]
                                      or signatures["unresolved"]))
             or (args.strict and findings)):
         raise SystemExit(1)

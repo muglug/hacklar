@@ -466,10 +466,6 @@ trait ForwardsRequestCalls {
         return $this->request()->prefetch();
     }
 
-    public function isAttemptingPrecognition(): bool {
-        return $this->request()->isAttemptingPrecognition();
-    }
-
     public function acceptPrecognition(): void {
         $this->request()->acceptPrecognition();
     }
@@ -480,42 +476,6 @@ trait ForwardsRequestCalls {
 
     public function precognitiveFields(): ?\Hacklar\PrecognitiveFields {
         return $this->request()->precognitiveFields();
-    }
-
-    public function filterPrecognitiveRules<TRule>(
-        dict<string, TRule> $rules,
-    ): dict<string, TRule> {
-        return $this->request()->filterPrecognitiveRules<TRule>($rules);
-    }
-
-    public function isPrecognitive(): bool {
-        return $this->request()->isPrecognitive();
-    }
-
-    public function old(?string $key = null, mixed $default = null): mixed {
-        return $this->request()->old($key, $default);
-    }
-
-    public function flash(): void {
-        $this->request()->flash();
-    }
-
-    public function flashOnly(
-        \Illuminate\Support\Traits\DataKeys $keys,
-        arraykey ...$more
-    ): void {
-        $this->request()->flashOnly($keys, ...$more);
-    }
-
-    public function flashExcept(
-        \Illuminate\Support\Traits\DataKeys $keys,
-        arraykey ...$more
-    ): void {
-        $this->request()->flashExcept($keys, ...$more);
-    }
-
-    public function flush(): void {
-        $this->request()->flush();
     }
 
     public function merge(dict<arraykey, mixed> $input): this {
@@ -689,5 +649,45 @@ trait ForwardsRequestCalls {
 
     public function acceptsMarkdown(): bool {
         return $this->request()->acceptsMarkdown();
+    }
+
+    public function filterPrecognitiveRules<TRule>(
+        dict<string, TRule> $rules,
+    ): dict<string, TRule> {
+        return $this->request()->filterPrecognitiveRules<TRule>($rules);
+    }
+
+    public function isAttemptingPrecognition(): bool {
+        return $this->request()->isAttemptingPrecognition();
+    }
+
+    public function isPrecognitive(): bool {
+        return $this->request()->isPrecognitive();
+    }
+
+    public function old(?string $key = null, mixed $default = null): mixed {
+        return $this->request()->old($key, $default);
+    }
+
+    public function flash(): void {
+        $this->request()->flash();
+    }
+
+    public function flashOnly(
+        \Illuminate\Support\Traits\DataKeys $keys,
+        arraykey ...$more
+    ): void {
+        $this->request()->flashOnly($keys, ...$more);
+    }
+
+    public function flashExcept(
+        \Illuminate\Support\Traits\DataKeys $keys,
+        arraykey ...$more
+    ): void {
+        $this->request()->flashExcept($keys, ...$more);
+    }
+
+    public function flush(): void {
+        $this->request()->flush();
     }
 }

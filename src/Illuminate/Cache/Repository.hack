@@ -62,6 +62,12 @@ type CacheStoreConfig = shape(
     ?'key' => string,
     // The storage driver's filesystem disk.
     ?'disk' => ?string,
+    // The memcached driver's persistent connection id, SASL credentials,
+    // options and servers.
+    ?'persistent_id' => ?string,
+    ?'sasl' => vec<string>,
+    ?'options' => dict<int, mixed>,
+    ?'servers' => vec<MemcachedServer>,
     ...
 );
 

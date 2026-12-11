@@ -17,13 +17,18 @@ use type Illuminate\Log\Context\Repository as ContextRepository;
  * as Laravel's resolution does. Services are keyed by type ('config'
  * becomes the config repository contract).
  *
- * Left out: the attributes not ported (Auth, Authenticated, CurrentUser,
+ * testAuthAttribute calls the attribute's typed resolve(), since
+ * resolveFromAttribute() returns mixed, and binds a recording auth factory through the Auth
+ * facade's AuthBinding instead of a PHPUnit double of the AuthManager,
+ * and takes string guard names (no UnitEnum names).
+ *
+ * Left out: the attributes not ported (Authenticated, CurrentUser,
  * RequestAttribute), cases built on PHPUnit doubles of the managers
  * (testCacheAttribute, testDatabaseAttribute, testLogAttribute,
  * testStorageAttribute, testRouteParameterAttribute...,
  * testContextAttributeInteractingWithHidden), attributes with after
  * callbacks, and the cases that resolve attributes on call() parameters.
- * By name: testAuthedAttribute, testAuthAttribute (attributes not ported);
+ * By name: testAuthedAttribute (attribute not ported);
  * testRouteParameterAttributeWithouthParameterName (a manager double);
  * testDependencyWithAfterCallbackAttributeCanBeResolved (after callbacks
  * on reflected parameters); testInjectionWithAttributeOnAppCall,
@@ -173,6 +178,28 @@ final class ContextualAttributeBindingTest extends TestCase {
         self::assertSame('production', $class->env);
     }
 
+    public function testAuthAttribute(): void {
+        $container = new Container();
+        $factory = new RecordingAuthFactory();
+        $container->singleton<\HackCompat\Support\Facades\AuthBinding>(
+            $_ ==> new \HackCompat\Support\Facades\AuthBinding($factory),
+        );
+        $container->bind<GuardTest>(
+            $c ==> new GuardTest(
+                (new \Illuminate\Container\Attributes\Auth('foo'))->resolve($c),
+                (new \Illuminate\Container\Attributes\Auth('bar'))->resolve($c),
+                (new \Illuminate\Container\Attributes\Auth())->resolve($c),
+            ),
+        );
+
+        $resolved = $container->make<GuardTest>();
+
+        self::assertSame(vec['foo', 'bar', null], $factory->requested);
+        self::assertSame('foo', ($resolved->foo as NamedGuard)->name);
+        self::assertSame('bar', ($resolved->bar as NamedGuard)->name);
+        self::assertNull(($resolved->default as NamedGuard)->name);
+    }
+
     public function testConfigAttribute(): void {
         $container = new Container();
         $container->singleton<ConfigRepository>(
@@ -278,6 +305,71 @@ final class GiveTestSimple {
 
 final class GiveTestComplex {
     public function __construct(public ComplexDependency $dependency) {}
+}
+
+final class NamedGuard implements \Illuminate\Contracts\Auth\Guard<nonnull> {
+    public function __construct(public ?string $name) {}
+
+    public async function user(
+        \Illuminate\Http\Request $_,
+    ): Awaitable<?nonnull> {
+        return null;
+    }
+
+    public async function id(\Illuminate\Http\Request $_): Awaitable<?string> {
+        return null;
+    }
+
+    public async function check(\Illuminate\Http\Request $_): Awaitable<bool> {
+        return false;
+    }
+
+    public async function guest(\Illuminate\Http\Request $_): Awaitable<bool> {
+        return true;
+    }
+
+    public function hasUser(\Illuminate\Http\Request $_): bool {
+        return false;
+    }
+
+    public async function validate(
+        dict<string, string> $_credentials = dict[],
+    ): Awaitable<bool> {
+        return false;
+    }
+
+    public async function setUser(
+        \Illuminate\Http\Request $_,
+        nonnull $_user,
+    ): Awaitable<this> {
+        return $this;
+    }
+}
+
+final class RecordingAuthFactory
+    implements \Illuminate\Contracts\Auth\Factory<nonnull> {
+    public vec<?string> $requested = vec[];
+
+    public function guard(
+        ?string $name = null,
+        ?\Illuminate\Http\Request $_request = null,
+    ): \Illuminate\Contracts\Auth\Guard<nonnull> {
+        $this->requested[] = $name;
+        return new NamedGuard($name);
+    }
+
+    public function shouldUse(
+        \Illuminate\Http\Request $_,
+        ?string $_name,
+    ): void {}
+}
+
+final class GuardTest {
+    public function __construct(
+        public \Illuminate\Contracts\Auth\Guard<nonnull> $foo,
+        public \Illuminate\Contracts\Auth\Guard<nonnull> $bar,
+        public \Illuminate\Contracts\Auth\Guard<nonnull> $default,
+    ) {}
 }
 
 final class ConfigTest {

@@ -24,6 +24,8 @@ SOURCES = [
     ROOT / "src/Illuminate/Http/Request.hack",
     ROOT / "src/Illuminate/Http/Concerns/InteractsWithInput.hack",
     ROOT / "src/Illuminate/Http/Concerns/InteractsWithContentTypes.hack",
+    ROOT / "src/Illuminate/Http/Concerns/CanBePrecognitive.hack",
+    ROOT / "src/Illuminate/Http/Concerns/InteractsWithFlashData.hack",
 ]
 FORM_REQUEST = ROOT / "src/Illuminate/Foundation/Http/FormRequest.hack"
 INHERITED = [

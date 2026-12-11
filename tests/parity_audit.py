@@ -463,6 +463,7 @@ class GateTest(unittest.TestCase):
         # A mapped class needs no entry; a class or namespace entry records one;
         # an unported class with neither is listed.
         self.assertIn("Upstream classes without a port: 2 with a recorded reason, 1 without a reason; 0 stale", run.stdout)
+        self.assertEqual(run.returncode, 1, run.stdout)
         self.assertIn("Upstream class without a port or a recorded reason: Illuminate\\D", run.stdout)
         omissions.write_text("Illuminate\\A\tmapped now\nIlluminate\\B\tleft out\nIlluminate\\Blade\\*\tleft out\nIlluminate\\D\tleft out\n")
         run = self.run_audit("--check")

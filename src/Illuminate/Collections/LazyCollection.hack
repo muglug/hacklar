@@ -17,6 +17,7 @@ use type HH\Lib\Ref;
 // before reading it.
 final class LazyCollection<Tk as arraykey, Tv>
     implements
+        Enumerable<Tk, Tv>,
         \Illuminate\Contracts\Support\Arrayable<Tk, mixed>,
         \IteratorAggregate<Tv>,
         \Countable,

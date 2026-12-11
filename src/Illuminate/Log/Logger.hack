@@ -285,7 +285,8 @@ final class Logger {
             if (self::PRIORITY[$level] < self::PRIORITY[$channel['level']])
                 continue;
             $line = $channel['format'] === \Hacklar\LogFormat::JSON
-                ? \json_encode($record, \JSON_PARTIAL_OUTPUT_ON_ERROR) as string
+                ? (new \Illuminate\Log\Formatters\JsonFormatter())
+                    ->format($record)
                 : 'time='.
                 $record['time'].
                 ' level='.
