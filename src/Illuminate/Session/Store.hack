@@ -216,6 +216,16 @@ class Store implements \Illuminate\Contracts\Session\Session {
         return $result;
     }
 
+    // Get the session cache instance: a repository over this session's
+    // items, where Laravel resolves the "session" cache store for the
+    // current request's session.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function cache(): \Illuminate\Cache\Repository {
+        return new \Illuminate\Cache\Repository(
+            new \Illuminate\Cache\SessionStore($this),
+        );
+    }
+
     public function all(): \Hacklar\SessionValues {
         return $this->attributes;
     }

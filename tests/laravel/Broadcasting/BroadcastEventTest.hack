@@ -45,6 +45,24 @@ type BroadcastCall = (?string, vec<string>, string, dict<string, mixed>);
  *   deleteWhenMissingModels and failed() are not proxied.
  */
 final class BroadcastEventTest extends TestCase {
+    // Hack addition: Dispatchable::broadcast() begins a pending broadcast
+    // on the Broadcast facade's manager.
+    public function testDispatchableBroadcastBeginsAPendingBroadcast(): void {
+        \Illuminate\Support\Facades\Broadcast::swap(
+            new \Illuminate\Broadcasting\BroadcastManager(
+                new \Illuminate\Container\Container(),
+            ),
+        );
+        try {
+            self::assertInstanceOf(
+                \Illuminate\Broadcasting\PendingBroadcast::class,
+                (new TestDispatchableBroadcastEvent())->broadcast(),
+            );
+        } finally {
+            \Illuminate\Support\Facades\Broadcast::clearResolvedInstance();
+        }
+    }
+
     public function testUniqueBroadcastEventUniqueForMethodOverridesAttribute(
     ): void {
         $job = new UniqueBroadcastEvent(
@@ -287,6 +305,20 @@ final class TestBroadcastEventWithChannelsPerConnection
             ],
             'second_connection' => dict['firstName' => 'Taylor'],
         ];
+    }
+}
+
+final class TestDispatchableBroadcastEvent implements ShouldBroadcast {
+    use \Illuminate\Foundation\Events\Dispatchable;
+
+    public static function dispatcher(
+    ): \Illuminate\Events\Dispatcher<TestDispatchableBroadcastEvent> {
+        return
+            new \Illuminate\Events\Dispatcher<TestDispatchableBroadcastEvent>();
+    }
+
+    public function broadcastOn(): vec<Channel> {
+        return vec[new Channel('test-channel')];
     }
 }
 

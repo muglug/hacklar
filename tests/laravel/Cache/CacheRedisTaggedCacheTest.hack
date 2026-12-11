@@ -223,6 +223,41 @@ final class CacheRedisTaggedCacheTest extends TestCase {
         self::assertSame('value', await $store->tags(vec['foo'])->get('fresh'));
     }
 
+    // Hack addition: a failover store flushes the stale tags of its first
+    // Redis backing store.
+    public async function testFailoverStoreFlushesStaleTagsOfItsRedisStore(
+    ): Awaitable<void> {
+        $store = $this->liveStore();
+        if ($store is null) return;
+        await $store->tags(vec['foo'])->put('expired', 'value', 1);
+        await $store->tags(vec['foo'])->put('fresh', 'value', 3600);
+        $connection = $store->connection();
+        $tagSet = $connection->prefixed($store->getPrefix().'tag:foo:entries');
+        $manager = new \Illuminate\Cache\CacheManager(
+            new \Illuminate\Container\Container(),
+            shape(
+                'default' => 'array',
+                'stores' => dict[
+                    'array' => shape('driver' => 'array'),
+                    'live' => shape('driver' => 'live'),
+                ],
+            ),
+        );
+        $manager->extend(
+            'live',
+            ($_container, $_config) ==>
+                new \Illuminate\Cache\Repository($store),
+        );
+        $failover = new \Illuminate\Cache\FailoverStore(
+            $manager,
+            null,
+            vec['array', 'live'],
+        );
+        await \HH\Asio\usleep(2000000);
+        await $failover->flushStaleTags();
+        self::assertSame(1, await $connection->command(vec['ZCARD', $tagSet]));
+    }
+
     private async function entries(
         RedisTaggedCache $cache,
     ): Awaitable<vec<string>> {

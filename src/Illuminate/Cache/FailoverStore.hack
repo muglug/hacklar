@@ -117,6 +117,19 @@ final class FailoverStore
         return $result;
     }
 
+    // Remove all expired tag set entries from the first Redis backing
+    // store.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public async function flushStaleTags(): Awaitable<void> {
+        foreach ($this->stores as $store) {
+            $underlyingStore = $this->store($store)->getStore();
+            if ($underlyingStore is RedisStore) {
+                await $underlyingStore->flushStaleTags();
+                break;
+            }
+        }
+    }
+
     public function hasSeparateLockStore(): bool {
         return true;
     }

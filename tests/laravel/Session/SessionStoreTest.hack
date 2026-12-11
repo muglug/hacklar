@@ -52,6 +52,15 @@ final class SessionStoreTest extends TestCase {
         self::assertTrue($session->has('baz'));
     }
 
+    // Hack addition: cache() stores items in this session.
+    public async function testCacheStoresItemsInTheSession(): Awaitable<void> {
+        $session = $this->getSession();
+        await $session->cache()->put('foo', 'bar', 60);
+
+        self::assertSame('bar', await $session->cache()->get('foo'));
+        self::assertTrue($session->has('_cache'));
+    }
+
     public async function testSessionMigration(): Awaitable<void> {
         $session = $this->getSession();
         $oldId = $session->getId();

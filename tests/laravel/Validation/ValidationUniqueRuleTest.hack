@@ -11,10 +11,11 @@ use type Illuminate\Validation\Rules\Unique;
  * - the Eloquent model cases of testItCorrectlyFormatsAStringVersionOfTheRule
  *   (EloquentModelStub, NoTableName, ClassWithNonEmptyConstructor,
  *   PrefixedTableEloquentModelStub, EloquentModelWithConnection class
- *   strings, and ignore($model)), and testItHandlesNullPrimaryKeyInIgnoreModel,
- *   as tables are named directly and ignoreModel() is not ported (both need
- *   classes constructed or read by name). The when()/unless() case runs
- *   against the 'table' table instead of EloquentModelStub;
+ *   strings, and ignore($model)), as tables are named directly (model
+ *   classes cannot be constructed by name). ignoreModel() takes the model;
+ *   testItHandlesNullPrimaryKeyInIgnoreModel uses the users model with a
+ *   null id. The when()/unless() case runs against the 'table' table
+ *   instead of EloquentModelStub;
  * - the cases that run the rule against a database
  *   (testItValidatesUniqueRuleWithBooleanWhere,
  *   testItComparesWhereValuesLiterally,
@@ -24,6 +25,29 @@ use type Illuminate\Validation\Rules\Unique;
  *   not read rule objects' where clauses.
  */
 final class ValidationUniqueRuleTest extends TestCase {
+    public async function testItHandlesNullPrimaryKeyInIgnoreModel(
+    ): Awaitable<void> {
+        $db = await \App\connect(null, ':memory:');
+        $model = new \App\Models\Users($db);
+
+        $rule = new Unique('table', 'column');
+        $rule->ignoreModel($model);
+        $rule->where('foo', 'bar');
+        self::assertSame(
+            'unique:table,column,NULL,id,foo,"bar"',
+            $rule->__toString(),
+        );
+
+        $model->setRawAttributes(dict['id' => 5]);
+        $rule = new Unique('table', 'column');
+        $rule->ignoreModel($model, 'id');
+        self::assertSame(
+            (new Unique('table', 'column'))->ignore('5', 'id')->__toString(),
+            $rule->__toString(),
+        );
+        await $db->close();
+    }
+
     public function testItCorrectlyFormatsAStringVersionOfTheRule(): void {
         $rule = new Unique('table');
         $rule->where('foo', 'bar');

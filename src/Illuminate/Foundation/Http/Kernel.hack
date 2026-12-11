@@ -119,6 +119,13 @@ final class Kernel implements HttpKernel {
         return $this->app;
     }
 
+    // Set the Laravel application instance.
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] Laravel API. */
+    public function setApplication(Application $app): this {
+        $this->app = $app;
+        return $this;
+    }
+
     // Laravel keeps the middleware stacks on the kernel and syncs them to
     // the router. Here the application owns the global stack and the
     // router owns groups, aliases and priority; these methods edit them.
