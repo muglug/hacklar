@@ -55,8 +55,13 @@ abstract final class RoutePath {
         string $path,
     ): ?dict<string, string> {
         // Laravel trims slashes from route URIs, so 'foo/{bar}' and
-        // '/foo/{bar}' match the same paths.
-        $segments = Str\split('/'.Str\trim_left($path, '/'), '/');
+        // '/foo/{bar}' match the same paths, and matches the request path
+        // without its trailing slash, so '/foo/' matches 'foo'.
+        $trimmed = Str\trim_right($path, '/');
+        $segments = Str\split(
+            '/'.Str\trim_left($trimmed === '' ? '/' : $trimmed, '/'),
+            '/',
+        );
         // Laravel also trims the trailing slash of a route URI.
         $parts = Str\split(
             '/'.

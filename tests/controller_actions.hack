@@ -22,6 +22,7 @@ async function controller_actions_tests(): Awaitable<void> {
                     $group->get('/greet', 'index');
                     $group->get('/greet/{name}', 'show');
                     $group->post('/leave', 'leave');
+                    $group->fallback('index');
                 });
             $router->controller(GuardedController::class)
                 ->group((Router $group) ==> {
@@ -54,6 +55,11 @@ async function controller_actions_tests(): Awaitable<void> {
 
     $index = await $app->handle(new Request('GET', '/greet'));
     invariant($index->getContent() === 'Hello', 'Sync action runs');
+    $slashed = await $app->handle(new Request('GET', '/greet/Taylor/'));
+    invariant(
+        $slashed->getContent() === 'Hello Taylor',
+        'A trailing slash matches the route, as in Laravel',
+    );
     $show = await $app->handle(new Request('GET', '/greet/Taylor'));
     invariant(
         $show->getContent() === 'Hello Taylor',
@@ -64,6 +70,11 @@ async function controller_actions_tests(): Awaitable<void> {
         $leave->getStatusCode() === 302 &&
             ($leave->headers['Location'] ?? '') === '/bye',
         'Redirect action',
+    );
+    $fallback = await $app->handle(new Request('GET', '/nowhere/at/all'));
+    invariant(
+        $fallback->getContent() === 'Hello',
+        'Fallback takes a string action',
     );
     $secret = await $app->handle(new Request('GET', '/secret'));
     invariant(

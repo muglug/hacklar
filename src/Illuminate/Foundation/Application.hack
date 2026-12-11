@@ -6,7 +6,11 @@ use type Illuminate\Contracts\Console\Kernel as ConsoleKernelContract;
 use type Illuminate\Contracts\Foundation\MaintenanceMode;
 use type Illuminate\Contracts\Http\Kernel as HttpKernel;
 use type Illuminate\Encryption\EncryptionServiceProvider;
-use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
+use type Illuminate\Foundation\Bootstrap\{
+    BootProviders,
+    RegisterFacades,
+    RegisterProviders,
+};
 use type Illuminate\Foundation\Configuration\ApplicationBuilder;
 use type Illuminate\Foundation\Configuration\Middleware;
 use type Illuminate\Console\CommandRouteLoader;
@@ -1463,9 +1467,11 @@ final class Application
         }
         $this->bootstrappingHttp = true;
         try {
-            $this->bootstrapWith(
-                vec[RegisterProviders::class, BootProviders::class],
-            );
+            $this->bootstrapWith(vec[
+                RegisterFacades::class,
+                RegisterProviders::class,
+                BootProviders::class,
+            ]);
             if ($this->isBooted()) $this->loadRouteFiles();
         } finally {
             $this->bootstrappingHttp = false;

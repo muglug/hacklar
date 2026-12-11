@@ -4,6 +4,7 @@ namespace TestControllers;
 // The controllers' actions, for Route::controller(Controller::class)
 // and string actions in its group.
 final class ControllerActions implements \Hacklar\ControllerActionRegistry {
+    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] The router calls it through the registry interface. */
     public function actions(
         \Illuminate\Container\Container $container,
         string $controller,

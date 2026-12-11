@@ -199,6 +199,7 @@ def render(namespace, name, found):
         + "// The controllers' actions, for Route::controller(Controller::class)\n"
         "// and string actions in its group.\n"
         f"final class {name} implements \\Hacklar\\ControllerActionRegistry {{\n"
+        "    /* HAKANA_IGNORE[UnusedPublicOrProtectedMethod] The router calls it through the registry interface. */\n"
         "    public function actions(\n"
         "        \\Illuminate\\Container\\Container $container,\n"
         "        string $controller,\n"
@@ -233,6 +234,9 @@ def main():
         namespace = namespaces.pop() if len(namespaces) == 1 else ""
     found = [c for c in found if c[0] != "\\" + (namespace + "\\" if namespace else "") + name]
     source = render(namespace, name, found)
+    if output.suffix == ".php":
+        # A .php file holds Hack only after the <?hh marker.
+        source = "<?hh\n" + source
     if args.check:
         if not output.exists() or output.read_text() != source:
             sys.exit(f"{output} is stale. Run bin/controller-actions.")

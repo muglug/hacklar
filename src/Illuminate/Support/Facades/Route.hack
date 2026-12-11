@@ -195,7 +195,7 @@ final class Route extends Facade {
     }
 
     public static function fallback(
-        \HackCompat\Handler $action,
+        \Illuminate\Routing\RouteHandlerInput $action,
     ): \Illuminate\Routing\Route {
         return static::getFacadeRoot()->fallback($action);
     }

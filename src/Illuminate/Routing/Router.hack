@@ -699,14 +699,14 @@ final class Router
     }
 
     /* HAKANA_IGNORE[UnusedReturnValue] Route registration returns its configurable definition. */
-    public function fallback(\HackCompat\Handler $action): Route {
+    public function fallback(RouteHandlerInput $action): Route {
         $uri = RouteUri::parse($this->path('/{fallbackPlaceholder...}'));
         RoutePath::validate($uri->uri);
         $domain = $this->groupDomain();
         $route = $this->newRoute(
             vec[\Hacklar\Method::GET, \Hacklar\Method::HEAD],
             $uri,
-            $action,
+            $this->convertToControllerAction($action),
             $this->group['middleware'] ?? vec[],
             null,
             $domain,

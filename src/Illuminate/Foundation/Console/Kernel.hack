@@ -5,7 +5,11 @@ use type Illuminate\Console\Application as Artisan;
 use type Illuminate\Console\OutputStyle;
 use type Illuminate\Contracts\Console\Kernel as KernelContract;
 use type Illuminate\Foundation\Application;
-use type Illuminate\Foundation\Bootstrap\{BootProviders, RegisterProviders};
+use type Illuminate\Foundation\Bootstrap\{
+    BootProviders,
+    RegisterFacades,
+    RegisterProviders,
+};
 
 type CommandLifecycleHandler = (function(
     \DateTimeImmutable,
@@ -278,7 +282,11 @@ final class Kernel implements KernelContract {
 
     // The bootstrappers bootstrap() runs.
     protected function bootstrappers(): vec<class<\Hacklar\Bootstrapper>> {
-        return vec[RegisterProviders::class, BootProviders::class];
+        return vec[
+            RegisterFacades::class,
+            RegisterProviders::class,
+            BootProviders::class,
+        ];
     }
 
     // Bootstrap the application without booting its service providers.
