@@ -678,7 +678,9 @@ final class SchemaBuilderTest extends TestCase {
             $table->foreignId('parent_id')->constrained();
         });
         await $db->statement(
-            Sql::raw("insert into parents (name) values ('foo')"),
+            Sql::raw('insert into parents (name) values (')
+                ->then(Sql::value('foo'))
+                ->then(Sql::raw(')')),
         );
         await $db->statement(
             Sql::raw('insert into children (parent_id) select id from parents'),
