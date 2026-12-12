@@ -127,4 +127,7 @@ jobs:
         run: make test-models HAKANA_BIN=../bin/hakana
       - name: Check Hakana types and negative fixtures
         working-directory: hacklar
-        run: make check-hakana HAKANA_BIN=../bin/hakana
+        run: |
+          # The debug analyzer can exhaust the default 8 MiB main-thread stack.
+          ulimit -s 65536
+          make check-hakana HAKANA_BIN=../bin/hakana
