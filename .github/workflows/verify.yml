@@ -90,7 +90,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      HAKANA_REVISION: 24a1030a404722dcd545ba095a05ba758f58d634
+      HAKANA_REVISION: 80f606d67777f6fad6d0ebd4584b5495731b4900
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,7 +127,4 @@ jobs:
         run: make test-models HAKANA_BIN=../bin/hakana
       - name: Check Hakana types and negative fixtures
         working-directory: hacklar
-        run: |
-          # The debug analyzer can exhaust the default 8 MiB main-thread stack.
-          ulimit -s 65536
-          make check-hakana HAKANA_BIN=../bin/hakana
+        run: make check-hakana HAKANA_BIN=../bin/hakana
