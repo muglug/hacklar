@@ -1,0 +1,5 @@
+use type Illuminate\Support\Facades\DB;
+
+function unknown_table(): void {
+    DB::table(#unknown_table);
+}

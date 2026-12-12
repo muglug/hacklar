@@ -4,6 +4,7 @@ __pycache__/
 *.sqlite-shm
 *.sqlite-wal
 /build/
+/generated/Tables.hack
 /node_modules/
 /example/public/build/
 /example/public/storage/

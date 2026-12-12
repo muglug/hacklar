@@ -1,5 +1,18 @@
 # Typed queries
 
+With a default database connection open, import `Illuminate\Support\Facades\DB` and use a [generated table label](schema.md) to start a query.
+
+```hack
+$user = await DB::table(#users)->where(#email, $email)->first();
+$names = await DB::table(#users, 'u')->orderBy(#id)->pluck(#name);
+```
+
+Each call creates a fresh `UsersQuery` on the facade's default connection. It retains the model's scopes, typed columns, projections and write shapes. The optional second argument sets the SQL alias. Labels follow SQL table names even when the model has a custom class name.
+
+Use `Users::query()` for the model's configured connection or `Users::query($tx)` for an explicit transaction. To migrate an existing `DB::table(Users::class, 'u')` call, use `DB::table(#users, 'u')` or `DB::query(Users::class)->from('u')`. The connection method `$db->table(Users::class, 'u')` still accepts a class.
+
+## Queries on an explicit connection
+
 The example assumes `$db` is a `\Illuminate\Database\Connection`. Import `App\Models\Users` and `Hacklar\Direction`.
 
 ```hack

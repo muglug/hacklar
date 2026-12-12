@@ -10,6 +10,10 @@ bin/models --table users
 bin/models --check
 ```
 
+`bin/models` also generates `generated/Tables.hack` for [DB::table()](queries.md). Even `--table users` refreshes the labels for the whole schema. The registry is ignored by Git. Run `make tables` before opening a fresh checkout in an editor. The build and check targets generate it automatically.
+
+Applications that generate models separately can run `bin/models --tables-only --source database/schema --output generated` without Hakana. Include the resulting file in the Hack build. Use `--no-tables` for additional fixture schemas in the same build so there is only one table enum.
+
 Row fields are required, including nullable fields. Generated insert fields become optional for nullable, defaulted, and explicitly auto-incrementing columns. SQLite's implicit rowid inference is outside the generator's DDL subset. Integer columns map to Hack `int`, approximate numerics to `float`, and text, binary, date, JSON and decimal columns to `string`. For exact decimals in SQLite, use TEXT storage to preserve precision. The HHBC build automatically includes new models.
 
 ## Migrations

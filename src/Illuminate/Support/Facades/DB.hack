@@ -35,6 +35,20 @@ final class DB extends Facade {
         static::whenResolved<\Illuminate\Database\DatabaseManager>($callback);
     }
 
+    // The schema's table labels carry the concrete generated query type.
+    public static function table<TQuery>(
+        \HH\EnumClass\Label<
+            \HackCompat\Database\Tables,
+            \HackCompat\Database\TableQuery<TQuery>,
+        > $table,
+        ?string $as = null,
+    ): TQuery {
+        return \HackCompat\Database\Tables::valueOf($table)->query(
+            static::connection(),
+            $as,
+        );
+    }
+
     // Laravel's prohibitDestructiveCommands(): stops migrate:fresh,
     // migrate:refresh, migrate:reset, migrate:rollback and db:wipe from
     // running, as in production.
@@ -660,20 +674,6 @@ final class DB extends Facade {
 
     public static function supportedDrivers(): vec<string> {
         return static::getFacadeRoot()->supportedDrivers();
-    }
-
-    public static function table<TFields, TInsert, TUpdate, TModel, TRelations>(
-        class<\Illuminate\Database\Eloquent\Model<
-            TFields,
-            TInsert,
-            TUpdate,
-            TModel,
-            TRelations,
-        >> $model,
-        ?string $as = null,
-    ): \Illuminate\Database\Eloquent\Builder<TFields, TModel, TRelations> {
-        return
-            static::getFacadeRoot()->connection()->writer()->table($model, $as);
     }
 
     public static function threadCount(): Awaitable<?int> {

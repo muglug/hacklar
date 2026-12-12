@@ -1,0 +1,5 @@
+use type Illuminate\Support\Facades\DB;
+
+function wrong_table_column_type(): void {
+    DB::table(#users)->where(#id, 'seven');
+}

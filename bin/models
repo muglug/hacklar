@@ -1623,33 +1623,67 @@ def render(path):
     }
 
 
+def render_tables(source):
+    """The application's table labels, including when regenerating a single model."""
+    lines = [HEADER.rstrip(), r"namespace HackCompat\Database;", "",
+             r"use namespace App\Models;", "", "enum class Tables: TableQuery<mixed> {"]
+    indent = indentation()
+    seen = set()
+    for path in sorted(source.glob("*.sql")):
+        table, _, _ = schema(path)
+        if table in seen:
+            raise ValueError(f"duplicate table: {table}")
+        seen.add(table)
+        cls = ident(options(path).get("class_name", camel(table)))
+        factory = f"TableQuery<Models\\{cls}Query>"
+        lines.extend([f"{indent}{factory} {table} = new {factory}(",
+                      f"{indent * 2}($db, $as)[defaults] ==> Models\\{cls}::query($db)->from($as),",
+                      f"{indent});"])
+    return "\n".join([*lines, "}", ""])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--table", type=ident)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--table", type=ident)
+    selection.add_argument("--tables-only", action="store_true",
+                           help="build just the table enum, also on runtime hosts without Hakana")
+    selection.add_argument("--no-tables", action="store_true",
+                           help="omit the application table enum for additional fixture models")
     # Test fixtures keep their own schema snapshots and generated models.
     parser.add_argument("--source", type=Path, default=ROOT / "database/schema")
     parser.add_argument("--output", type=Path, default=ROOT / "generated")
     args = parser.parse_args()
     source, output = args.source.resolve(), args.output.resolve()
     paths = sorted(source.glob("*.sql")) if not args.table else [source / (args.table + ".sql")]
+    if args.tables_only:
+        paths = []
     # Format every rendered file with one Hakana run rather than one per file.
     expected = {}
     with tempfile.TemporaryDirectory() as tmp:
         staged = {}
+        if not args.no_tables:
+            tables = Path(tmp) / "Tables.hack"
+            tables.write_text(render_tables(source))
+            staged[output / tables.name] = tables
         for snapshot in paths:
             for name, body in render(snapshot).items():
                 temp = Path(tmp) / snapshot.stem / name
                 temp.parent.mkdir(parents=True, exist_ok=True)
                 temp.write_text(body)
                 staged[output / snapshot.stem / name] = temp
-        if staged:
+        if staged and (not args.tables_only or shutil.which(str(HAKANA_BIN))):
             subprocess.run([HAKANA_BIN, "format", "-i", "--root", ROOT, tmp], check=True,
                            stdout=subprocess.DEVNULL)
         for path, temp in staged.items():
             expected[path] = temp.read_text()
-    if args.table:
-        candidates = [output / (args.table + ".hack"), *(output / args.table).glob("*.hack")]
+    if args.tables_only:
+        candidates = []
+    elif args.table:
+        candidates = list((output / args.table).glob("*.hack"))
+        if args.table.lower() != "tables":
+            candidates.append(output / (args.table + ".hack"))
     else:
         candidates = output.rglob("*.hack")
     obsolete = [p for p in candidates if p.is_file() and p not in expected and p.read_text().startswith(HEADER)]

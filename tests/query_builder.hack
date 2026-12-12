@@ -5,6 +5,8 @@ use namespace HH\Lib\{C, Str, Vec};
 use namespace Hacklar;
 
 use type Hacklar\Comparison;
+use type Illuminate\Database\DatabaseManager;
+use type Illuminate\Support\Facades\DB;
 
 async function query_ids(Models\UsersQuery $query): Awaitable<vec<int>> {
     return Vec\sort(await $query->pluck(#id));
@@ -74,6 +76,30 @@ async function query_builder_tests(): Awaitable<void> {
         $db,
     );
     $q = () ==> Models\Users::query($db);
+
+    $manager = new DatabaseManager();
+    $manager->add('main', $db, null);
+    DB::swap($manager);
+    try {
+        await expect_ids(
+            DB::table(#users)->where(#name, 'Ada'),
+            vec[1],
+            'A table label selects the generated users query',
+        );
+        invariant(
+            await DB::table(#users)->count() === 4,
+            'A fresh builder does not inherit the previous filter',
+        );
+        invariant(
+            Str\contains(
+                DB::table(#posts, 'p')->toSql()->text(),
+                'FROM `posts` AS `p`',
+            ),
+            'The second argument aliases the selected table',
+        );
+    } finally {
+        DB::clearResolvedInstance();
+    }
 
     // OR follows SQL precedence: a and b or c and d.
     await expect_ids(

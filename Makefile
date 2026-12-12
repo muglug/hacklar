@@ -5,12 +5,17 @@ export HHVM_BIN HAKANA_BIN
 
 HHBC_FLAGS = -vRepo.Authoritative=true -vRepo.Path="$(CURDIR)/build/hhvm.hhbc" -vServer.SourceRoot="$(CURDIR)"
 
-.PHONY: verify check-format check-hh check-hakana test test-models test-runtime test-sqlite test-http test-mysql models hhbc migrate serve serve-built worker-built dev-backend
+.PHONY: verify check-format check-hh check-hakana test test-models test-runtime test-sqlite test-http test-mysql models tables hhbc migrate serve serve-built worker-built dev-backend
 
 verify: check-format check-hh check-hakana test
 
 models:
 	bin/models
+
+tables:
+	bin/models --tables-only
+
+hhbc check-format check-hh check-hakana test-models: tables
 
 hhbc:
 	mkdir -p build
@@ -55,8 +60,8 @@ test-models:
 	bin/scaffold --check
 	bin/migration --check
 	bin/models --check
-	bin/models --check --source tests/fixtures/relations --output tests/fixtures/relations/generated
-	bin/models --check --source tests/fixtures/soft_deletes --output tests/fixtures/soft_deletes/generated
+	bin/models --check --no-tables --source tests/fixtures/relations --output tests/fixtures/relations/generated
+	bin/models --check --no-tables --source tests/fixtures/soft_deletes --output tests/fixtures/soft_deletes/generated
 	bin/relation-forwarding --check
 	bin/request-forwarding --check
 	bin/schedule-forwarding --check

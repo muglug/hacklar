@@ -168,6 +168,14 @@ BROADCAST_EXTRA = """
 """
 
 DB_EXTRA = """
+    // The schema's table labels carry the concrete generated query type.
+    public static function table<TQuery>(
+        \\HH\\EnumClass\\Label<\\HackCompat\\Database\\Tables, \\HackCompat\\Database\\TableQuery<TQuery>> $table,
+        ?string $as = null,
+    ): TQuery {
+        return \\HackCompat\\Database\\Tables::valueOf($table)->query(static::connection(), $as);
+    }
+
     // Laravel's prohibitDestructiveCommands(): stops migrate:fresh,
     // migrate:refresh, migrate:reset, migrate:rollback and db:wipe from
     // running, as in production.

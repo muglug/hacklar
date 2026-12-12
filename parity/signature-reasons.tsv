@@ -10684,7 +10684,8 @@ parameter_name:Illuminate\Support\Facades\Cache::flexible	Typed facades (bin/fac
 parameter_name:Illuminate\Support\Facades\DB::logQuery	Typed facades (bin/facades): the static forwarder copies the Hack signature of the service method, where the same difference is explained
 parameter_name:Illuminate\Support\Facades\DB::select	Typed connection: a Hacklar\Sql argument carries its bindings, so there is no separate $bindings parameter; reads go to the connection's read executor without a $useReadPdo flag, and PDO fetch modes ($fetchUsing) are not ported
 parameter_name:Illuminate\Support\Facades\DB::selectResultSets	Typed facades (bin/facades): the static forwarder copies the Hack signature of the service method, where the same difference is explained
-parameter_name:Illuminate\Support\Facades\DB::table	Typed facades (bin/facades): the static forwarder copies the Hack signature of the service method, where the same difference is explained
+parameter_type_0:Illuminate\Support\Facades\DB::table	The generated enum label selects a schema table and carries its query type so Hack can check column labels and values
+return_type:Illuminate\Support\Facades\DB::table	The label determines the concrete generated query builder, including its model, projections and write shapes
 parameter_name:Illuminate\Support\Facades\Event::until	Typed facades (bin/facades): the static forwarder copies the Hack signature of the service method, where the same difference is explained
 parameter_name:Illuminate\Support\Facades\Gate::resource	Typed facades (bin/facades): the static forwarder copies the Hack signature of the service method, where the same difference is explained
 parameter_name:Illuminate\Support\Facades\Http::send	Typed facades (bin/facades): the static forwarder copies the Hack signature of the service method, where the same difference is explained

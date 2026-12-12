@@ -360,6 +360,35 @@ class GeneratorTest(unittest.TestCase):
         self.assertEqual(self.run_models().returncode, 0)
         self.assertEqual(path.read_bytes(), expected)
 
+    def test_table_labels_follow_schema_and_custom_model_names(self):
+        pages = self.snapshot.with_name("pages.sql")
+        pages.write_text("CREATE TABLE pages (id INT PRIMARY KEY);")
+        self.assertEqual(self.run_models().returncode, 0)
+        tables = self.root / "generated/Tables.hack"
+        self.assertIn(r"TableQuery<Models\PagesQuery> pages", tables.read_text())
+        pages.with_suffix(".json").write_text('{"class_name": "Page"}')
+        self.assertNotEqual(self.run_models("--table", "pages", "--check").returncode, 0)
+        self.assertEqual(self.run_models("--table", "pages").returncode, 0)
+        self.assertIn(r"TableQuery<Models\PageQuery> pages", tables.read_text())
+        self.assertIn(r"Models\Page::query($db)", tables.read_text())
+        self.assertIn(r"Models\Notes::query($db)", tables.read_text())
+        pages.unlink()
+        self.assertEqual(self.run_models().returncode, 0)
+        self.assertNotIn("pages", tables.read_text())
+
+    def test_tables_only_without_formatter_leaves_models_alone(self):
+        self.assertEqual(self.run_models("--no-tables").returncode, 0)
+        tables = self.root / "generated/Tables.hack"
+        self.assertFalse(tables.exists())
+        model = self.root / "generated/notes/Notes.hack"
+        before = model.read_bytes()
+        subprocess.run(
+            [self.root / "bin/models", "--tables-only"], check=True,
+            env=dict(os.environ, HAKANA_BIN=str(self.root / "missing-hakana")),
+        )
+        self.assertIn(r"TableQuery<Models\NotesQuery> notes", tables.read_text())
+        self.assertEqual(model.read_bytes(), before)
+
     def test_table_regeneration_removes_obsolete_classes(self):
         self.assertEqual(self.run_models().returncode, 0)
         directory = self.root / "generated/notes"
